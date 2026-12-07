@@ -143,3 +143,8 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Każda lista `DataTable` na telefonie zamienia się w karty. Kolumny oznaczamy polem `mobile`: `'title'` (nazwa), `'sub'` (linia opisu), `'badge'` (status), `'meta'` (numer, termin). Opcjonalnie `mobileValue(row)` z krótkim tekstem. Bez oznaczeń: 1. kolumna = tytuł, 2. = opis.
 - Pasek filtrów `client-filter-bar` ma jako pierwszy element `<FilterToggle />`, a jako drugi pole szukania. Na telefonie widać tylko szukanie i przycisk „Filtry”.
 - Przyciski eksportu (CSV, PDF) mają klasę `phone-hide`. Na telefonie widać tylko główne akcje.
+
+## 6f. Telefon: widoki w „Filtrach”, bez bocznych paneli
+- Zakładki widoku listy (Aktywne / Po terminie / Zakończone…) mają klasę `module-view-tabs`. Na telefonie są ukryte, a ten sam wybór jest polem `PhoneViewSelect` w pasku filtrów (zaraz po polu Szukaj). Przy pasku zostaje jeden rząd: szukaj + „Filtry”. `FilterToggle active` pokazuje kropkę, gdy wybrany jest inny widok niż domyślny.
+- Na telefonie i tablecie (≤1024 px) nie ma bocznych paneli szczegółów ani zwijanych pasków. Klik w pozycję otwiera ją na pełnym ekranie, na górze przycisk powrotu „‹ Nazwa listy”. Wzór: Notatki (`notes-fullscreen-layout`) i Zadania i projekty (`projects-stacked`: lista → projekt → zadanie).
+- Status na karcie zawsze w jednej linii.

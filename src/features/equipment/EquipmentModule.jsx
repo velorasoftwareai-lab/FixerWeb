@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FilterToggle } from '../../shared/FilterToggle.jsx';
+import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { Package, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -390,11 +390,12 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
         {dashboardStatusFilter !== 'all' && <div className="notice">Filtr z Dashboardu: status {dashboardStatusFilter}. <button type="button" className="inline-notice-button" onClick={() => setDashboardStatusFilter('all')}>Pokaż wszystko</button></div>}
       </section>
       <section className="panel">
-        <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok magazynu">
+        <AppTabs className="record-tabs rentals-view-tabs module-view-tabs" aria-label="Widok magazynu">
           {EQUIPMENT_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={view === key ? 'active' : ''} onClick={() => { setView(key); setDashboardStatusFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key] ?? 0}</span></button>)}
         </AppTabs>
-        <div className="client-filter-bar equipment-filter-bar"><FilterToggle />
+        <div className="client-filter-bar equipment-filter-bar"><FilterToggle active={view !== EQUIPMENT_VIEWS[0][0]} />
           <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, nr seryjny, kod" /></label>
+          <PhoneViewSelect value={view} onChange={(key) => { setView(key); setDashboardStatusFilter('all'); }} items={EQUIPMENT_VIEWS.map(([key, label]) => ({ value: key, label, count: viewCounts[key] ?? 0 }))} />
           <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.categories.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Lokalizacja<AppSelect value={filters.location ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.locations.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Producent<AppSelect value={filters.brand ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))}><option value="all">Wszyscy</option>{equipmentFilterOptions.brands.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>

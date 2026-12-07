@@ -734,3 +734,45 @@
     flex-wrap:wrap;
   }
 }
+
+/* Telefon i tablet (≤1024px): bez bocznego panelu. Lista na całą szerokość,
+   klik w notatkę otwiera ją na pełnym ekranie z przyciskiem powrotu. */
+.notes-module-page.notes-fullscreen-layout .projects-workspace{
+  display:block;
+  position:static;
+  overflow:visible;
+}
+.notes-module-page.notes-fullscreen-layout .projects-list-pane{
+  width:100%;
+  min-width:0;
+}
+.notes-module-page.notes-fullscreen-layout .notes-details-panel.notes-details-fullscreen{
+  position:static;
+  inset:auto;
+  width:100%!important;
+  max-width:100%;
+  min-width:0;
+  height:auto;
+  min-height:calc(100dvh - 160px);
+  border-radius:var(--fw-round-lg);
+}
+.notes-details-fullscreen .notes-fullscreen-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--fw-gap-2);
+}
+.notes-details-fullscreen .notes-back-button{
+  min-height:var(--fw-control-md);
+  gap:var(--fw-gap-1);
+}
+.notes-details-fullscreen .notes-details-body{
+  overflow:visible;
+}
+.notes-module-page.notes-fullscreen-layout .notes-view-switch{
+  flex:0 0 auto;
+  display:inline-flex;
+}
+.notes-module-page.notes-fullscreen-layout .notes-view-switch button{
+  white-space:nowrap;
+}
