@@ -162,7 +162,7 @@ export function getCalendarRange(anchorDate, view) {
 
 export function formatCalendarRange(anchorDate, view) {
   const { start, end } = getCalendarRange(anchorDate, view);
-  if (view === 'day') return start.toLocaleDateString('pl-PL', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  if (view === 'day') return start.toLocaleDateString('pl-PL', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
   const last = addCalendarDays(end, -1);
   return `${start.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short' })} - ${last.toLocaleDateString('pl-PL', { day: '2-digit', month: 'short', year: 'numeric' })}`;
 }
