@@ -275,8 +275,8 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
       <div className="settings-config-card-header">
         <div>
           <p className="eyebrow">Administracja</p>
-          <h3>Użytkownicy i uprawnienia</h3>
-          <p className="muted">Prosty panel zarządzania kontami i przyszłymi permissions.</p>
+          <h3>Konta i uprawnienia</h3>
+          <p className="muted">Wybierz osobę z listy, aby zmienić jej rolę i dostęp do modułów.</p>
         </div>
         <div className="settings-action-row">
           <AppButton variant="primary" size="sm" onClick={() => setCreateModalOpen(true)} disabled={saving}><Plus size={14} />Dodaj użytkownika</AppButton>

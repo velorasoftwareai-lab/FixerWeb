@@ -1,0 +1,177 @@
+/* Ustawienia — układ v3 (grudzień 2026).
+   Jedna kolumna menu z grupami, nagłówek sekcji w panelu,
+   płaskie sekcje jak w kartotece klienta (tytuł WIELKIMI literami, linia oddzielająca),
+   pola w siatce 4 kolumn. Tylko tokeny. */
+
+.settings-v3 .settings-sidebar-layout{grid-template-columns:220px minmax(0,1fr);gap:var(--fw-gap-3);align-items:start}
+
+/* Menu */
+.settings-v3 .settings-v2-navigation{display:flex;flex-direction:column;gap:var(--fw-gap-2);padding:var(--fw-gap-2);position:sticky;top:0}
+.settings-v3 .settings-v2-search-wrap{position:relative;width:100%;min-width:0}
+.settings-v3 .settings-search-field{display:flex;align-items:center;gap:var(--fw-gap-1);position:relative}
+.settings-v3 .settings-search-field > svg{position:absolute;left:var(--fw-gap-2);color:var(--fw-color-text-muted);pointer-events:none}
+.settings-v3 .settings-search-field .app-input{width:100%;height:var(--fw-control-sm);min-height:var(--fw-control-sm);padding-left:28px;font-size:var(--fw-text-xs)}
+.settings-v3 .settings-v2-search-wrap .settings-search-results{position:absolute;inset:calc(100% + 4px) 0 auto;z-index:20;display:flex;flex-direction:column;padding:var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface-strong);box-shadow:var(--fw-shadow-menu)}
+.settings-v3 .settings-search-results button{text-align:left;padding:6px var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:none;color:var(--fw-color-text-strong);font-size:var(--fw-text-xs);cursor:pointer}
+.settings-v3 .settings-search-results button:hover{background:var(--fw-color-hover)}
+.settings-v3 .settings-sidebar-nav-list{display:flex;flex-direction:column;gap:1px;margin:0;padding:0;list-style:none}
+.settings-v3 .settings-nav-group-label{margin:var(--fw-gap-2) 0 2px;padding:0 var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
+.settings-v3 .settings-nav-group-label:first-child{margin-top:var(--fw-gap-1)}
+.settings-v3 .settings-sidebar-item{min-height:32px;padding:0 var(--fw-gap-2);gap:var(--fw-gap-2);font-size:var(--fw-text-sm);white-space:nowrap}
+
+/* Panel i nagłówek sekcji */
+.settings-v3 .settings-main-panel{padding:var(--fw-gap-4);gap:var(--fw-gap-3)}
+.settings-v3 .settings-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--fw-gap-3);padding-bottom:var(--fw-gap-3);border-bottom:1px solid var(--fw-color-border)}
+.settings-v3 .settings-section-head h2{margin:0;font-size:var(--fw-text-lg);font-weight:600;line-height:1.2;color:var(--fw-color-text-strong)}
+.settings-v3 .settings-section-head p{margin:2px 0 0;font-size:var(--fw-text-sm);color:var(--fw-color-text-muted);max-width:720px}
+.settings-v3 .settings-section-head-actions{display:flex;gap:var(--fw-gap-2);flex:0 0 auto}
+.settings-v3 .settings-sub-tabs-bar{margin:0;padding:0 0 var(--fw-gap-2)}
+
+/* Płaskie sekcje */
+.settings-v3 .settings-flat-sections{display:flex;flex-direction:column;gap:var(--fw-gap-3);min-width:0}
+.settings-v3 .settings-flat-section{display:flex;flex-direction:column;gap:var(--fw-gap-2);min-width:0}
+.settings-v3 .settings-flat-section + .settings-flat-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-3)}
+.settings-v3 .settings-flat-title,
+.settings-v3 .settings-config-card-header h3{margin:0;font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
+
+/* Stare karty (Dokumenty) — też płaskie, bez ramek w ramkach */
+.settings-v3 .settings-config-card{border:0;background:none;box-shadow:none;padding:0;border-radius:0}
+.settings-v3 .settings-config-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--fw-gap-3);margin-bottom:var(--fw-gap-2)}
+.settings-v3 .settings-config-card-header .eyebrow{display:none}
+.settings-v3 .settings-config-card-header .muted{margin:2px 0 0;font-size:var(--fw-text-xs)}
+.settings-v3 .documents-v2-workspace{display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.settings-v3 .documents-detail-panel{padding:0;border:0;background:none}
+
+/* Siatka pól */
+.settings-v3 .settings-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3);align-items:start}
+.settings-v3 .settings-grid4 > *{min-width:0}
+.settings-v3 .settings-grid4 > .sg-span-2{grid-column:span 2}
+.settings-v3 .settings-grid4 > .sg-span-4{grid-column:1 / -1}
+.settings-v3 .firm-field{display:flex;flex-direction:column;gap:2px;font-size:var(--fw-text-xs);font-weight:500;color:var(--fw-color-text-soft)}
+.settings-v3 .firm-field .app-input,
+.settings-v3 .firm-field .app-select{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm)}
+.settings-v3 .firm-field textarea{min-height:56px;font-size:var(--fw-text-sm)}
+
+/* Dane firmy */
+.settings-v3 .settings-company-v3{display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.settings-v3 .settings-company-v3-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:var(--fw-gap-4);align-items:start}
+.settings-v3 .settings-company-preview{position:sticky;top:0;display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.settings-v3 .settings-company-preview .firm-document-preview{padding:var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-section-soft);font-size:var(--fw-text-xs);display:flex;flex-direction:column;gap:2px}
+.settings-v3 .settings-company-preview .firm-document-preview img{max-width:120px;max-height:48px;object-fit:contain;margin-bottom:var(--fw-gap-1)}
+.settings-v3 .settings-company-preview dl{display:grid;grid-template-columns:auto 1fr;gap:2px var(--fw-gap-2);margin:var(--fw-gap-2) 0 0}
+.settings-v3 .settings-company-preview dt{color:var(--fw-color-text-muted)}
+.settings-v3 .settings-company-preview dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.settings-v3 .settings-company-logo-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--fw-gap-2)}
+.settings-v3 .settings-company-logo-row .firm-logo-preview{width:72px;height:40px;min-height:0;display:grid;place-items:center;border:1px dashed var(--fw-color-border);border-radius:var(--fw-round-sm);font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.settings-v3 .settings-company-logo-row .firm-logo-preview img{max-width:100%;max-height:100%;object-fit:contain}
+
+/* Checkboxy */
+.settings-v3 .settings-check.compact-check{display:inline-flex;align-items:center;gap:var(--fw-gap-2);min-height:0;font-size:var(--fw-text-sm);font-weight:400;color:var(--fw-color-text-strong);cursor:pointer}
+.settings-v3 .settings-check.compact-check input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--fw-color-primary)}
+.settings-v3 .settings-check-list{display:grid;grid-template-columns:repeat(3,minmax(0,max-content));gap:var(--fw-gap-2) var(--fw-gap-4)}
+
+/* Kopie i eksport */
+.settings-v3 .settings-action-line{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-4)}
+.settings-v3 .settings-action-line p{margin:0;font-size:var(--fw-text-sm);color:var(--fw-color-text-soft);max-width:680px}
+.settings-v3 .settings-action-line .app-button{flex:0 0 auto}
+.settings-v3 .settings-inline-details summary{cursor:pointer;font-size:var(--fw-text-xs);color:var(--fw-color-primary);width:max-content}
+.settings-v3 .settings-inline-details[open] summary{margin-bottom:var(--fw-gap-2)}
+.settings-v3 .settings-subblock{display:flex;flex-direction:column;gap:var(--fw-gap-1)}
+.settings-v3 .settings-subblock-label{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.settings-v3 .settings-subblock .muted{margin:0;font-size:var(--fw-text-xs)}
+.settings-v3 .settings-button-row{display:flex;flex-wrap:wrap;gap:var(--fw-gap-2)}
+.settings-v3 .backup-scope-list{display:flex;flex-wrap:wrap;gap:var(--fw-gap-1)}
+.settings-v3 .compact-scope-list span{padding:2px var(--fw-gap-2);border-radius:var(--fw-round-pill);background:var(--fw-color-section-soft);border:1px solid var(--fw-color-border);font-size:var(--fw-text-xs);color:var(--fw-color-text-soft)}
+
+/* Kalendarz — źródła */
+.settings-v3 .settings-source-list{display:flex;flex-direction:column;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);max-width:640px}
+.settings-v3 .settings-source-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;gap:var(--fw-gap-3);padding:6px var(--fw-gap-3);font-size:var(--fw-text-sm)}
+.settings-v3 .settings-source-row + .settings-source-row{border-top:1px solid var(--fw-color-border)}
+.settings-v3 .settings-source-row strong{font-weight:500;color:var(--fw-color-text-strong)}
+.settings-v3 .settings-source-dot{width:12px;height:12px;border-radius:var(--fw-round-pill)}
+.settings-v3 .settings-source-color{display:inline-flex;align-items:center;gap:var(--fw-gap-1);font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.settings-v3 .settings-source-color input{width:28px;height:22px;padding:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);background:none;cursor:pointer}
+
+/* Motyw i kolory */
+.settings-v3 .theme-choice-row{display:flex;gap:var(--fw-gap-2);flex-wrap:wrap}
+.settings-v3 .ui-theme-toolbar{display:flex;align-items:flex-end;gap:var(--fw-gap-3);max-width:720px}
+.settings-v3 .ui-theme-toolbar .firm-field{flex:1 1 280px}
+
+/* Słowniki — listy w siatce 2 kolumn, bez podwójnych ramek */
+.settings-v3 .compact-settings-grid{gap:var(--fw-gap-3)}
+
+@media (max-width: 1024px){
+  .settings-v3 .settings-sidebar-layout{grid-template-columns:1fr}
+  .settings-v3 .settings-v2-navigation{position:static}
+  .settings-v3 .settings-company-v3-layout{grid-template-columns:1fr}
+  .settings-v3 .settings-check-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width: 640px){
+  .settings-v3 .settings-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .settings-v3 .settings-grid4 > .sg-span-2{grid-column:1 / -1}
+  .settings-v3 .settings-action-line{flex-direction:column;align-items:flex-start}
+  .settings-v3 .settings-section-head{flex-direction:column}
+}
+
+/* Nadpisania motywów: w Ustawieniach v3 nie ma kart w kartach */
+.app-shell .settings-v3 .settings-main-panel .settings-config-card,
+.app-shell .settings-v3 .settings-main-panel .documents-detail-panel,
+.app-shell .settings-v3 .settings-main-panel .settings-preview-panel{background:transparent;border:0;box-shadow:none;padding:0;border-radius:0}
+.settings-v3 .settings-main-panel .app-button{white-space:nowrap}
+.app-shell .settings-v3 .settings-source-color input[type="color"]{width:32px;height:22px;min-height:0;padding:1px}
+.app-shell .settings-v3 .firm-field textarea{min-height:56px;height:auto}
+
+/* Numeracja dokumentów — jedna tabela */
+.settings-v3 .settings-numbering-table{display:flex;flex-direction:column;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);max-width:900px}
+.settings-v3 .settings-numbering-head,
+.settings-v3 .settings-numbering-row{display:grid;grid-template-columns:140px 120px minmax(180px,1fr) 72px 190px;gap:var(--fw-gap-2);align-items:center;padding:6px var(--fw-gap-3)}
+.settings-v3 .settings-numbering-head{font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted);background:var(--fw-color-section-soft);border-radius:var(--fw-round-md) var(--fw-round-md) 0 0}
+.settings-v3 .settings-numbering-row{border-top:1px solid var(--fw-color-border);font-size:var(--fw-text-sm)}
+.settings-v3 .settings-numbering-row strong{font-weight:500;color:var(--fw-color-text-strong)}
+.settings-v3 .settings-numbering-row .app-input,
+.settings-v3 .settings-numbering-row .app-select{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm);width:100%}
+.settings-v3 .settings-numbering-preview{font-family:inherit;font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settings-v3 .settings-numbering-row .settings-field-error{font-size:var(--fw-text-xs)}
+.settings-v3 .documents-v2-workspace{width:100%}
+
+/* Słowniki — zwarte listy */
+.app-shell .settings-v3 .dictionary-editor{display:flex;flex-direction:column;gap:var(--fw-gap-2);padding:var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:transparent;box-shadow:none;min-height:0}
+.app-shell .settings-v3 .dictionary-editor-header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--fw-gap-2);padding:0;margin:0;border:0}
+.app-shell .settings-v3 .dictionary-editor-header h3{margin:0;font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
+.app-shell .settings-v3 .dictionary-editor-header .muted{margin:2px 0 0;font-size:var(--fw-text-xs);line-height:1.35}
+.app-shell .settings-v3 .dictionary-reset-button{height:26px;min-height:26px;padding:0 var(--fw-gap-2);font-size:var(--fw-text-xs)}
+.app-shell .settings-v3 .dictionary-editor-add{display:flex;gap:var(--fw-gap-1);margin:0}
+.app-shell .settings-v3 .dictionary-editor-add .app-input{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm)}
+.app-shell .settings-v3 .dictionary-editor-add .dictionary-icon-button.add{width:var(--fw-control-sm);height:var(--fw-control-sm);min-height:0;flex:0 0 auto}
+.app-shell .settings-v3 .dictionary-editor-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);overflow:hidden}
+.app-shell .settings-v3 .dictionary-editor-row{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-2);min-height:32px;height:auto;padding:2px var(--fw-gap-1) 2px var(--fw-gap-2);margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.app-shell .settings-v3 .dictionary-editor-row + .dictionary-editor-row{border-top:1px solid var(--fw-color-border)}
+.app-shell .settings-v3 .dictionary-editor-row:hover{background:var(--fw-color-hover)}
+.app-shell .settings-v3 .dictionary-name-button{font-size:var(--fw-text-sm);font-weight:400;color:var(--fw-color-text-strong);padding:0;min-height:0;height:auto;background:none;border:0;text-align:left}
+.app-shell .settings-v3 .dictionary-editor-row .dictionary-icon-button{width:26px;height:26px;min-height:0;border-color:transparent;background:transparent;opacity:.55}
+.app-shell .settings-v3 .dictionary-editor-row:hover .dictionary-icon-button:not(:disabled){opacity:1}
+.app-shell .settings-v3 .dictionary-editor-row .dictionary-icon-button:disabled{opacity:.2}
+.app-shell .settings-v3 .dictionary-editor-row .dictionary-icon-button:hover:not(:disabled){background:var(--fw-color-surface-strong);border-color:var(--fw-color-border)}
+.app-shell .settings-v3 .dictionary-editor-row .app-input{height:26px;min-height:26px;font-size:var(--fw-text-sm)}
+.app-shell .settings-v3 .compact-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--fw-gap-3);align-items:start}
+@media (max-width: 1024px){ .app-shell .settings-v3 .compact-settings-grid{grid-template-columns:1fr} }
+
+/* Tablet / telefon: menu jako przewijany pasek nad treścią */
+.settings-module-page .settings-v3 .settings-sidebar-layout{grid-template-columns:220px minmax(0,1fr)}
+@media (max-width: 1024px){
+  .settings-module-page .settings-v3 .settings-sidebar-layout{grid-template-columns:minmax(0,1fr)}
+  .settings-module-page .settings-v3 .settings-v2-navigation{position:static;padding:var(--fw-gap-2)}
+  .settings-module-page .settings-v3 .settings-sidebar-nav-list{flex-direction:row;overflow-x:auto;gap:var(--fw-gap-1);padding-bottom:2px}
+  .settings-module-page .settings-v3 .settings-nav-group-label{display:none}
+  .settings-module-page .settings-v3 .settings-sidebar-item{flex:0 0 auto;min-height:var(--fw-control-md);border:1px solid var(--fw-color-border)}
+  .settings-module-page .settings-v3 .settings-main-panel{padding:var(--fw-gap-3)}
+  .settings-v3 .settings-numbering-table{overflow-x:auto}
+  .settings-v3 .settings-numbering-head,.settings-v3 .settings-numbering-row{min-width:680px}
+  .settings-v3 .settings-source-row{grid-template-columns:12px minmax(0,1fr) auto;row-gap:var(--fw-gap-1)}
+  .settings-v3 .settings-source-row .settings-source-color{grid-column:2 / -1}
+}
+@media (max-width: 640px){
+  .settings-v3 .settings-section-head-actions{width:100%}
+  .settings-v3 .settings-section-head-actions .app-button{flex:1 1 0}
+  .settings-v3 .settings-check-list{grid-template-columns:1fr}
+}
