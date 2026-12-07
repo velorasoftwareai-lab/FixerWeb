@@ -136,3 +136,10 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Tytuł i opis sekcji pokazuje panel (`SettingsSectionShell` z `title`, `description`, `actions`). Nie powtarzamy go w treści.
 - Treść to płaskie sekcje `.settings-flat-section` z tytułem `.settings-flat-title` (małe, WIELKIE litery) i polami w siatce `.settings-grid4` (`sg-span-2`, `sg-span-4`). Bez kart w kartach.
 - Style: `src/styles/modules/settings-v3.css`.
+
+## 6e. Telefon (do 640 px)
+
+- Telefon ma osobny, prosty widok, nie zmniejszony komputer. Style: `src/styles/modules/responsive-phone.css`.
+- Każda lista `DataTable` na telefonie zamienia się w karty. Kolumny oznaczamy polem `mobile`: `'title'` (nazwa), `'sub'` (linia opisu), `'badge'` (status), `'meta'` (numer, termin). Opcjonalnie `mobileValue(row)` z krótkim tekstem. Bez oznaczeń: 1. kolumna = tytuł, 2. = opis.
+- Pasek filtrów `client-filter-bar` ma jako pierwszy element `<FilterToggle />`, a jako drugi pole szukania. Na telefonie widać tylko szukanie i przycisk „Filtry”.
+- Przyciski eksportu (CSV, PDF) mają klasę `phone-hide`. Na telefonie widać tylko główne akcje.
