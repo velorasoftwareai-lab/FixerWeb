@@ -152,9 +152,9 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
           historyError={clientHistoryError}
           onEdit={() => setActiveTab('data')}
           onShowHistory={() => setActiveTab('history')}
-          onOpenRow={openHistoryRow}
-          onNewRental={() => onNavigate?.('rentals', { type: 'rentals', action: 'create', clientId: form.id })}
-          onNewService={() => onNavigate?.('service', { type: 'service', action: 'create', clientId: form.id })}
+          onOpenRow={onNavigate ? openHistoryRow : null}
+          onNewRental={onNavigate ? () => onNavigate('rentals', { type: 'rentals', action: 'create', clientId: form.id }) : null}
+          onNewService={onNavigate ? () => onNavigate('service', { type: 'service', action: 'create', clientId: form.id }) : null}
         />}
         {activeTab === 'data' && <div className="client-card-form">
           <section className="client-card-section">
@@ -240,8 +240,8 @@ function ClientOverview({ client, historyRows, historyLoading, historyError, onE
       </div>
       <div className="client-overview-actions">
         <AppButton variant="secondary" size="sm" onClick={onEdit}><Pencil size={15} />Edytuj dane</AppButton>
-        <AppButton variant="secondary" size="sm" onClick={onNewService}><Wrench size={15} />Nowy serwis</AppButton>
-        <AppButton variant="primary" size="sm" onClick={onNewRental}><Plus size={15} />Nowe wypożyczenie</AppButton>
+        {onNewService && <AppButton variant="secondary" size="sm" onClick={onNewService}><Wrench size={15} />Nowy serwis</AppButton>}
+        {onNewRental && <AppButton variant="primary" size="sm" onClick={onNewRental}><Plus size={15} />Nowe wypożyczenie</AppButton>}
       </div>
     </div>
 
@@ -271,7 +271,7 @@ function ClientOverview({ client, historyRows, historyLoading, historyError, onE
         : historyRows.length
           ? <ul className="client-overview-list">
               {historyRows.slice(0, 5).map((row) => <li key={row.id}>
-                <button type="button" onClick={() => onOpenRow(row)}>
+                <button type="button" onClick={() => onOpenRow?.(row)} disabled={!onOpenRow}>
                   <span className="client-overview-list-date">{row.date}</span>
                   <span className="client-overview-list-type">{row.type}</span>
                   <span className="client-overview-list-desc">{row.description}</span>

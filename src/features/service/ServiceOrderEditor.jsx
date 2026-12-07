@@ -7,6 +7,7 @@ import { createClientRecord } from '../../services/clientsService';
 import { createServiceOrderProgress, deleteServiceOrderProgress, fetchServiceOrderProgress, SERVICE_ESTIMATE_STATUSES, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderProgress } from '../../services/serviceOrdersService';
 import { DEFAULT_SERVICE_DEVICE_CATEGORIES, DEFAULT_SERVICE_EXTERNAL_SERVICES, DEFAULT_SERVICE_INTAKE_CONDITIONS, DEFAULT_SERVICE_PROGRESS_TEMPLATES } from '../../services/serviceDictionariesService';
 import { ClientEditor } from '../clients/ClientEditor.jsx';
+import { saveClientRecord } from '../clients/clientSave.js';
 import { isEquipmentSetComponent } from '../equipment/equipmentHelpers.jsx';
 import { ClientChoiceCard, ClientPickerModal, EquipmentPickerModal } from '../rentals/RentalPickers.jsx';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
@@ -89,6 +90,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
   const [localClients, setLocalClients] = useState(clients);
   const [clientPickerOpen, setClientPickerOpen] = useState(false);
   const [clientEditorOpen, setClientEditorOpen] = useState(false);
+  const [clientCardOpen, setClientCardOpen] = useState(false);
   const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);
   const [progressRows, setProgressRows] = useState([]);
   const [progressNotice, setProgressNotice] = useState('');
@@ -162,39 +164,25 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     setClientEditorOpen(true);
   };
 
+  const applySavedClient = (saved) => {
+    setLocalClients((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+    setForm((current) => ({ ...current, client_id: saved.id }));
+  };
+
   const saveNewClientFromService = async (client) => {
-    const payload = {
-      name: client.name,
-      type: client.type,
-      client_kind: client.client_kind,
-      phone: client.phone,
-      email: client.email,
-      street: client.street,
-      building_number: client.building_number,
-      apartment_number: client.apartment_number,
-      postal_code: client.postal_code,
-      city: client.city,
-      country: client.country,
-      nip: client.type === 'Firma' ? client.nip : '',
-      regon: client.type === 'Firma' ? client.regon : '',
-      notes: client.notes
-    };
-    if (!client.name.trim()) {
-      alert('Nazwa klienta jest wymagana.');
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      alert('Brak konfiguracji bazy danych Supabase. Dane klientów nie mogą zostać zapisane.');
-      return;
-    }
-    const result = await createClientRecord(payload);
-    if (result.error) {
-      alert(humanizeError(result.error, 'client'));
-      return;
-    }
+    const result = await saveClientRecord(client);
+    if (result.error) return { error: result.error };
     setClientEditorOpen(false);
-    setLocalClients((current) => [result.data, ...current.filter((item) => item.id !== result.data.id)]);
-    setForm((current) => ({ ...current, client_id: result.data.id }));
+    applySavedClient(result.data);
+    return { error: null };
+  };
+
+  const saveClientFromCard = async (client) => {
+    const result = await saveClientRecord(client);
+    if (result.error) return { error: result.error };
+    setClientCardOpen(false);
+    applySavedClient(result.data);
+    return { error: null };
   };
 
   const chooseEquipment = (items) => {
@@ -299,6 +287,10 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
 
   const removeAttachment = (index) => update('attachments', form.attachments.filter((_, itemIndex) => itemIndex !== index));
 
+  if (clientCardOpen && selectedClient) {
+    return <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
+  }
+
   if (clientPickerOpen) {
     return <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
   }
@@ -348,7 +340,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
   >
     {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}
     <div className="service-card-head">
-      <div className="service-card-client"><ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} className="service-client-chip" /></div>
+      <div className="service-card-client"><ClientChoiceCard client={selectedClient} onOpen={() => setClientCardOpen(true)} onChange={() => setClientPickerOpen(true)} className="service-client-chip" /></div>
       <div className="service-card-head-grid">
         {field('service_number', 'Numer zlecenia')}
         <FormField label="Typ zgłoszenia"><AppSelect value={form.claim_type} onChange={(event) => update('claim_type', event.target.value)}><option>Gwarancyjna</option><option>Pogwarancyjna</option></AppSelect></FormField>

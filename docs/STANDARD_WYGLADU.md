@@ -99,6 +99,17 @@ Style w `src/styles/modules/responsive.css`:
 
 Nowy ekran sprawdzaj też na szerokości telefonu (390 px) i tabletu (810 px).
 
+## 6b. Powiązane rekordy (kafelek klienta, sprzętu itp.)
+
+Gdy rekord pokazuje powiązany rekord (np. klienta w wypożyczeniu, serwisie, projekcie):
+
+- kliknięcie w kafelek albo nazwę **otwiera kartotekę** tego rekordu (np. kartotekę klienta);
+- zmiana powiązania **tylko przyciskiem „Zmień”** obok kafelka (otwiera listę wyboru);
+- gdy nic nie jest wybrane, kafelek pokazuje „Wybierz” i kliknięcie otwiera listę wyboru.
+
+Dla klienta używaj `ClientChoiceCard` z `onOpen` (kartoteka) i `onChange` (wybór);
+zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`).
+
 ## 7. Jak pilnujemy standardu
 
 - `npm run verify:design` (część `npm run check`, uruchamiane też na GitHubie):

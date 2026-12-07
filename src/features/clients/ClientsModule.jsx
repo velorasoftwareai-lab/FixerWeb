@@ -4,6 +4,7 @@ import { AppButton, AppInput, AppSelect } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord, deleteClientRecord, fetchClients, updateClientRecord } from '../../services/clientsService';
 import { ClientEditor } from './ClientEditor.jsx';
+import { saveClientRecord } from './clientSave.js';
 import { DEFAULT_CLIENT_TYPES } from './clientTypes.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
@@ -102,26 +103,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
   };
 
   const handleSave = async (client) => {
-    const payload = {
-      name: client.name,
-      type: client.type,
-      client_kind: client.client_kind,
-      contact_person: client.contact_person,
-      phone: client.phone,
-      email: client.email,
-      street: client.street,
-      building_number: client.building_number,
-      apartment_number: client.apartment_number,
-      postal_code: client.postal_code,
-      city: client.city,
-      country: client.country,
-      nip: client.type === 'Firma' ? client.nip : '',
-      regon: client.type === 'Firma' ? client.regon : '',
-      notes: client.notes
-    };
-    if (!client.name.trim()) return { error: new Error('Nazwa klienta jest wymagana.') };
-    if (!isSupabaseConfigured) return { error: new Error('Brak konfiguracji bazy danych Supabase. Dane klientów nie mogą zostać zapisane.') };
-    const result = client.id ? await updateClientRecord(client.id, payload) : await createClientRecord(payload);
+    const result = await saveClientRecord(client);
     if (result.error) return { error: result.error };
     await loadClients();
     setEditorOpen(false);

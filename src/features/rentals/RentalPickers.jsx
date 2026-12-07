@@ -72,14 +72,27 @@ export function RentalEquipmentPreviewModal({ equipment, onClose }) {
   </ModalFrame>;
 }
 
-export function ClientChoiceCard({ client, onClick, className = '' }) {
+// Kafelek klienta w oknach dokumentów. Zasada programu (docs/STANDARD_WYGLADU.md):
+// kliknięcie w kafelek otwiera kartotekę klienta, zmiana klienta tylko przyciskiem „Zmień”.
+export function ClientChoiceCard({ client, onOpen, onChange, onClick, className = '' }) {
   const contact = [client?.phone, client?.email].filter(Boolean);
-  return <button type="button" className={`client-choice-card ${client ? 'selected' : ''} ${className}`.trim()} onClick={onClick}>
-    <span>Klient</span>
-    <strong>{client?.name || 'Wybierz klienta'}</strong>
-    <small>{contact.length ? contact.join(' · ') : 'Kliknij, aby wybrać'}</small>
-    <em>Zmień</em>
-  </button>;
+  const change = onChange ?? onClick;
+  if (!client) {
+    return <button type="button" className={`client-choice-card ${className}`.trim()} onClick={change}>
+      <span>Klient</span>
+      <strong>Wybierz klienta</strong>
+      <small>Kliknij, aby wybrać z listy</small>
+      <em>Wybierz</em>
+    </button>;
+  }
+  return <div className={`client-choice-card selected has-actions ${className}`.trim()}>
+    <button type="button" className="client-choice-open" onClick={onOpen ?? change} title={onOpen ? 'Otwórz kartotekę klienta' : 'Zmień klienta'}>
+      <span>Klient</span>
+      <strong>{client.name || 'Klient bez nazwy'}</strong>
+      <small>{contact.length ? contact.join(' · ') : 'brak telefonu i e-maila'}</small>
+    </button>
+    <button type="button" className="client-choice-change" onClick={change}>Zmień</button>
+  </div>;
 }
 
 export function ClientPickerModal({ clients, selectedClientId, onClose, onConfirm, onCreateClient = null }) {

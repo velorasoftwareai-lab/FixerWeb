@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord } from '../../services/clientsService';
 import { DEFAULT_CONFIG_DICTIONARIES, getActiveConfigDictionaryNames, getRentalNumberingSettings } from '../../documents/numbering.js';
 import { ClientEditor } from '../clients/ClientEditor.jsx';
+import { saveClientRecord } from '../clients/clientSave.js';
 import { isEquipmentSet, isEquipmentSetComponent } from '../equipment/equipmentHelpers.jsx';
 import { ClientChoiceCard, ClientPickerModal, EquipmentPickerModal, RentalEquipmentBlockedDialog, RentalEquipmentPreviewModal, RentalManualItemModal } from './RentalPickers.jsx';
 import { RENTAL_VAT_RATE_OPTIONS, canCreateRentalAgreement, normalizeRentalVatRate } from './rentalAgreement.js';
@@ -107,6 +108,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
   }, [clients, form.client_id]);
   const [clientPickerOpen, setClientPickerOpen] = useState(false);
   const [clientEditorOpen, setClientEditorOpen] = useState(false);
+  const [clientCardOpen, setClientCardOpen] = useState(false);
   const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);
   const [manualItemEditorOpen, setManualItemEditorOpen] = useState(false);
   const [equipmentPickerInitialQuery, setEquipmentPickerInitialQuery] = useState('');
@@ -224,40 +226,26 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     setClientPickerOpen(false);
     setClientEditorOpen(true);
   };
+  const applySavedClient = (saved) => {
+    setLocalClients((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+    setSelectedClient(saved);
+    update('client_id', saved.id);
+  };
+
   const saveNewClientFromRental = async (client) => {
-    const payload = {
-      name: client.name,
-      type: client.type,
-      client_kind: client.client_kind,
-      phone: client.phone,
-      email: client.email,
-      street: client.street,
-      building_number: client.building_number,
-      apartment_number: client.apartment_number,
-      postal_code: client.postal_code,
-      city: client.city,
-      country: client.country,
-      nip: client.type === 'Firma' ? client.nip : '',
-      regon: client.type === 'Firma' ? client.regon : '',
-      notes: client.notes
-    };
-    if (!client.name.trim()) {
-      alert('Nazwa klienta jest wymagana.');
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      alert('Brak konfiguracji bazy danych Supabase. Dane klientów nie mogą zostać zapisane.');
-      return;
-    }
-    const result = await createClientRecord(payload);
-    if (result.error) {
-      alert(humanizeError(result.error, 'client'));
-      return;
-    }
+    const result = await saveClientRecord(client);
+    if (result.error) return { error: result.error };
     setClientEditorOpen(false);
-    setLocalClients((current) => [result.data, ...current.filter((item) => item.id !== result.data.id)]);
-    setSelectedClient(result.data);
-    update('client_id', result.data.id);
+    applySavedClient(result.data);
+    return { error: null };
+  };
+
+  const saveClientFromCard = async (client) => {
+    const result = await saveClientRecord(client);
+    if (result.error) return { error: result.error };
+    setClientCardOpen(false);
+    applySavedClient(result.data);
+    return { error: null };
   };
   const showEquipmentBlockedDialog = (item) => {
     setEquipmentBlockedDialog({ message: getEquipmentUnavailableForRentalMessage(item) });
@@ -422,8 +410,8 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
   useEffect(() => { setLocalClients(clients); }, [clients]);
 
   useEffect(() => {
-    if (!equipmentPickerOpen && !clientPickerOpen && !clientEditorOpen && !previewEquipment) focusIssueScanner();
-  }, [equipmentPickerOpen, clientPickerOpen, clientEditorOpen, previewEquipment]);
+    if (!equipmentPickerOpen && !clientPickerOpen && !clientEditorOpen && !clientCardOpen && !previewEquipment) focusIssueScanner();
+  }, [equipmentPickerOpen, clientPickerOpen, clientEditorOpen, clientCardOpen, previewEquipment]);
 
   useEffect(() => {
     if (!rentalItemContextMenu) return undefined;
@@ -437,6 +425,10 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       window.removeEventListener('resize', closeMenu);
     };
   }, [rentalItemContextMenu]);
+
+  if (clientCardOpen && selectedClient) {
+    return <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
+  }
 
   if (clientPickerOpen) {
     return <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
@@ -496,7 +488,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       <div ref={rentalRecordLayoutRef} className="rental-record-layout rental-card-layout">
         <section className="rental-card-section rental-card-head">
           <div className="rental-card-client">
-            <ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} />
+            <ClientChoiceCard client={selectedClient} onOpen={() => setClientCardOpen(true)} onChange={() => setClientPickerOpen(true)} />
           </div>
           <div className="rental-card-head-grid">
             <FormField label="Numer"><AppInput value={form.rental_number} onChange={(event) => update('rental_number', event.target.value)} placeholder="automatycznie" /></FormField>
