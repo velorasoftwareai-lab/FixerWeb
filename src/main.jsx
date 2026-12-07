@@ -125,7 +125,7 @@ import {
   updateWorkDictionaryRecord,
   WORK_DICTIONARY_TYPES
 } from './services/workDictionariesService';
-import { BACKUP_FULL_ERROR_MESSAGE, BACKUP_INCLUDED_TABLES, createBackupArchive, createCsvExport, parseBackupText, restoreBackupArchive } from './services/backupService';
+import { BACKUP_FULL_ERROR_MESSAGE, BACKUP_INCLUDED_TABLES, createBackupArchive, createCsvExport, downloadBackupSnapshot, listBackupSnapshots, parseBackupText, restoreBackupArchive } from './services/backupService';
 import {
   APP_SETTING_KEYS,
   getAppSetting,
@@ -758,7 +758,17 @@ const BACKUP_TABLE_LABELS = {
   projects: 'Projekty',
   project_tasks: 'Zadania projektów',
   project_task_sections: 'Sekcje zadań projektów',
-  project_task_comments: 'Komentarze zadań projektów'
+  project_task_comments: 'Komentarze zadań projektów',
+  calendar_events: 'Wydarzenia kalendarza',
+  notes: 'Notatki',
+  app_settings: 'Ustawienia firmy i wzory umów',
+  profiles: 'Użytkownicy',
+  user_permissions: 'Uprawnienia użytkowników',
+  user_table_preferences: 'Układ tabel użytkowników',
+  chat_conversations: 'Rozmowy czatu',
+  chat_conversation_members: 'Uczestnicy rozmów',
+  chat_messages: 'Wiadomości czatu',
+  chat_read_state: 'Stan przeczytania czatu'
 };
 
 function formatBackupTableLabel(table) {
@@ -1819,7 +1829,7 @@ function App() {
             <RentalsModule isActive={activeModule === 'rentals'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="service" activeModule={activeModule} mounted={allowedModuleIds.has('service') && visitedModuleIds.has('service')}>
-            <ServiceModule isActive={activeModule === 'service'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} />
+            <ServiceModule isActive={activeModule === 'service'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} currentUserName={currentUser?.name} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="calendar" activeModule={activeModule} mounted={allowedModuleIds.has('calendar') && visitedModuleIds.has('calendar')}>
             <CalendarModule isActive={activeModule === 'calendar'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} onNavigate={navigateToModule} />
@@ -6482,7 +6492,7 @@ function generateServiceNumber(existingRows = []) {
   return formatDocumentNumber({ ...settings, format: effectiveFormat }, sequence, today);
 }
 
-function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent }) {
+function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, currentUserName = '' }) {
   const [rows, setRows] = useState([]);
   const [clients, setClients] = useState([]);
   const [equipmentRows, setEquipmentRows] = useState([]);
@@ -6830,7 +6840,7 @@ function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIn
         ]}
       />
     </HistorySection>
-    {editorOpen && <ServiceOrderEditor order={editingOrder} clients={clients} equipmentRows={equipmentRows} existingRows={rows} serviceStatuses={serviceStatuses} servicePriorities={servicePriorities} serviceDeviceCategories={serviceDeviceCategories} serviceIntakeConditions={serviceIntakeConditions} serviceExternalServices={serviceExternalServices} serviceProgressTemplates={serviceProgressTemplates} onClose={() => setEditorOpen(false)} onSave={saveServiceOrder} />}
+    {editorOpen && <ServiceOrderEditor order={editingOrder} clients={clients} equipmentRows={equipmentRows} existingRows={rows} serviceStatuses={serviceStatuses} servicePriorities={servicePriorities} serviceDeviceCategories={serviceDeviceCategories} serviceIntakeConditions={serviceIntakeConditions} serviceExternalServices={serviceExternalServices} serviceProgressTemplates={serviceProgressTemplates} currentUserName={currentUserName} onClose={() => setEditorOpen(false)} onSave={saveServiceOrder} />}
     {confirmDialog && <ConfirmDialog
       title={confirmDialog.title}
       message={confirmDialog.message}
@@ -6904,7 +6914,7 @@ function buildServiceEstimateItems(order) {
   ].filter((item) => parseServiceAmount(item.amount) > 0).map((item) => ({ ...item, id: crypto.randomUUID() }));
 }
 
-function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, onClose, onSave }) {
+function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', onClose, onSave }) {
   const [activeTab, setActiveTab] = useState('basic');
   const [form, setForm] = useState(() => ({
     service_number: order?.service_number || generateServiceNumber(existingRows),
@@ -7101,7 +7111,7 @@ function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, servi
       setProgressNotice('Najpierw zapisz zlecenie, potem dodaj wpis postępu.');
       return;
     }
-    const { error, local } = await createServiceOrderProgress(orderId, newProgressText, demoUser.name);
+    const { error, local } = await createServiceOrderProgress(orderId, newProgressText, currentUserName || demoUser.name);
     if (error) {
       setProgressNotice(`Nie udało się zapisać postępu w Supabase: ${error.message}`);
       return;
@@ -7116,7 +7126,7 @@ function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, servi
       setProgressNotice('Najpierw zapisz zlecenie, potem dodaj wpis z szablonu.');
       return;
     }
-    const { error, local } = await createServiceOrderProgress(orderId, template, demoUser.name);
+    const { error, local } = await createServiceOrderProgress(orderId, template, currentUserName || demoUser.name);
     if (error) {
       setProgressNotice(`Nie udało się zapisać wpisu z szablonu w Supabase: ${error.message}`);
       return;
@@ -13344,9 +13354,9 @@ function SettingsModule({ isActive = false, dashboardIntent, onConsumeDashboardI
   </div>;
 }
 
-function DocumentsModule({ dashboardIntent, onConsumeDashboardIntent, colorTheme, onChangeColorTheme, onApplyUiThemePreset, statusColors, onStatusColorChange, activeUiTheme, onChangeActiveUiTheme, appSettingsReady = true }) {
+function DocumentsModule({ dashboardIntent, onConsumeDashboardIntent, colorTheme, onChangeColorTheme, onApplyUiThemePreset, statusColors, onStatusColorChange, activeUiTheme, onChangeActiveUiTheme, appSettingsReady = true, currentUser = null }) {
   return <div className="module-page settings-module-page compact-settings-page documents-module-page">
-    <SettingsV2 mode="documents" dashboardIntent={dashboardIntent} onConsumeDashboardIntent={onConsumeDashboardIntent} colorTheme={colorTheme} onChangeColorTheme={onChangeColorTheme} onApplyUiThemePreset={onApplyUiThemePreset} statusColors={statusColors} onStatusColorChange={onStatusColorChange} activeUiTheme={activeUiTheme} onChangeActiveUiTheme={onChangeActiveUiTheme} appSettingsReady={appSettingsReady} />
+    <SettingsV2 mode="documents" dashboardIntent={dashboardIntent} onConsumeDashboardIntent={onConsumeDashboardIntent} colorTheme={colorTheme} onChangeColorTheme={onChangeColorTheme} onApplyUiThemePreset={onApplyUiThemePreset} statusColors={statusColors} onStatusColorChange={onStatusColorChange} activeUiTheme={activeUiTheme} onChangeActiveUiTheme={onChangeActiveUiTheme} appSettingsReady={appSettingsReady} currentUser={currentUser} />
   </div>;
 }
 function getStoredJson(key, fallback) {
@@ -19345,6 +19355,8 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
   const [backupNotice, setBackupNotice] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
   const [restoreCandidate, setRestoreCandidate] = useState(null);
+  const [backupSnapshots, setBackupSnapshots] = useState([]);
+  const isBackupAdmin = !isSupabaseConfigured || currentUser?.profile?.role === 'admin';
   const restoreInputRef = useRef(null);
   const [dashboardSettings, setDashboardSettings] = useState(getDashboardSettings);
   const [organizerCategoryItems, setOrganizerCategoryItems] = useState([]);
@@ -19679,7 +19691,7 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
         number: String(number || '—'),
         createdAt: new Date().toISOString(),
         relation: String(relation || 'Ręcznie'),
-        createdBy: demoUser.name
+        createdBy: currentUser?.name || demoUser.name
       }, ...current].slice(0, 500);
       localStorage.setItem('fixer:pdf-archive', JSON.stringify(next));
       return next;
@@ -19972,6 +19984,33 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
     }
   };
 
+  const loadBackupSnapshots = async () => {
+    if (!isSupabaseConfigured || !isBackupAdmin) return;
+    const { data, error } = await listBackupSnapshots();
+    if (error) {
+      console.warn('Failed to load backup snapshots', error);
+      return;
+    }
+    setBackupSnapshots(data);
+  };
+
+  useEffect(() => {
+    if (activeSection === 'system' && activeSystemPanel === 'restore') loadBackupSnapshots();
+  }, [activeSection, activeSystemPanel, isBackupAdmin]);
+
+  const downloadSnapshotFile = async (snapshotId) => {
+    setBackupBusy(true);
+    setBackupNotice('');
+    try {
+      const { backup, fileName } = await downloadBackupSnapshot(snapshotId);
+      downloadTextFile(fileName, JSON.stringify(backup, null, 2), 'application/json;charset=utf-8');
+    } catch (error) {
+      setBackupNotice(error.message || 'Nie udało się pobrać kopii automatycznej.');
+    } finally {
+      setBackupBusy(false);
+    }
+  };
+
   const handleRestoreFile = (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -19998,23 +20037,29 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
     setBackupNotice('');
     try {
       if (makeCurrentBackup) await createBackupFile({ silent: true });
-      const { warnings } = await restoreBackupArchive(restoreCandidate.backup);
+      const { warnings, restoredAppSettings } = await restoreBackupArchive(restoreCandidate.backup);
+      if (isSupabaseConfigured && restoredAppSettings) {
+        // Kopia w nowym formacie przywraca ustawienia i wzory umów w bazie: wczytaj je stamtąd.
+        await hydrateAppSettings({ force: true }).catch((error) => {
+          console.warn('Failed to reload restored app settings', error);
+        });
+      }
       setCompanyProfile(getCompanyProfile());
       setDocumentSettings(getDocumentSettings());
       setRentalNumbering(getRentalNumberingSettings());
       setConfigDictionaries(getConfigDictionaries());
       setDashboardSettings(getDashboardSettings());
-      if (isSupabaseConfigured) {
+      if (isSupabaseConfigured && !restoredAppSettings) {
+        // Starsze kopie (wersja 1.0.0) trzymały ustawienia firmy tylko w pliku.
         await Promise.all([
           persistAppSetting(APP_SETTING_KEYS.companyProfile, getCompanyProfile()),
           persistAppSetting(APP_SETTING_KEYS.documentSettings, getDocumentSettings()),
-          persistAppSetting(APP_SETTING_KEYS.rentalNumbering, getRentalNumberingSettings()),
-          persistAppSetting(APP_SETTING_KEYS.documentTemplates, getDocumentTemplateLibrary()),
-          persistAppSetting(APP_SETTING_KEYS.documentDesigner, getDocumentDesignerState())
+          persistAppSetting(APP_SETTING_KEYS.rentalNumbering, getRentalNumberingSettings())
         ].map((promise) => promise.catch((error) => {
           console.warn('Failed to sync restored app settings to Supabase', error);
         })));
       }
+      loadBackupSnapshots();
       setRestoreCandidate(null);
       setBackupNotice(warnings.length ? `Backup przywrócony z ostrzeżeniami: ${warnings.length}.` : 'Backup został przywrócony.');
     } catch (error) {
@@ -21543,9 +21588,9 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
               <div><p className="eyebrow">System</p><h3>Backup</h3><p className="muted">Pełna kopia danych, relacji i ustawień programu do jednego pliku JSON.</p></div>
             </div>
             <div className="system-action-grid">
-              <button type="button" className="backup-action-button primary" onClick={() => createBackupFile()} disabled={backupBusy}>
+              <button type="button" className="backup-action-button primary" onClick={() => createBackupFile()} disabled={backupBusy || !isBackupAdmin}>
                 <Download size={18} />
-                <span><strong>Utwórz pełną kopię</strong><small>Plik obejmuje dane aplikacji, relacje oraz ustawienia lokalne.</small></span>
+                <span><strong>Utwórz pełną kopię</strong><small>{isBackupAdmin ? 'Plik obejmuje wszystkie dane programu: także notatki, czat, użytkowników i wzory umów.' : 'Kopię zapasową może zrobić tylko administrator.'}</small></span>
               </button>
               <div className="system-info-panel">
                 <strong>Zakres kopii</strong>
@@ -21562,14 +21607,25 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
               <div><p className="eyebrow">System</p><h3>Restore</h3><p className="muted">Przywracanie danych z pliku backupu. Przed nadpisaniem danych pojawi się potwierdzenie.</p></div>
             </div>
             <div className="system-action-grid one-column">
-              <button type="button" className="backup-action-button" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy}>
+              <button type="button" className="backup-action-button" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy || !isBackupAdmin}>
                 <FolderOpen size={18} />
-                <span><strong>Przywróć z backupu</strong><small>Po wybraniu pliku system pokaże podsumowanie i poprosi o potwierdzenie importu.</small></span>
+                <span><strong>Przywróć z backupu</strong><small>{isBackupAdmin ? 'Po wybraniu pliku system pokaże podsumowanie i poprosi o potwierdzenie importu.' : 'Przywracać kopię może tylko administrator.'}</small></span>
               </button>
               <div className="system-warning-panel">
                 <strong>Bezpieczny import</strong>
-                <p>Restore może zastąpić obecne dane. Istniejący modal potwierdzenia pozostaje bez zmian i blokuje przypadkowe nadpisanie.</p>
+                <p>Przywracanie niczego nie kasuje. Wpisy z kopii wracają na swoje miejsce, a wpisy dodane później zostają. Przed każdym przywróceniem program sam zapisuje kopię obecnego stanu (poniżej).</p>
               </div>
+              {isSupabaseConfigured && isBackupAdmin && <div className="system-info-panel">
+                <strong>Kopie automatyczne</strong>
+                <p className="muted">Stan danych sprzed ostatnich przywróceń (10 ostatnich). Pobrany plik można przywrócić jak zwykły backup.</p>
+                {backupSnapshots.length === 0
+                  ? <p className="muted">Brak kopii automatycznych.</p>
+                  : <div className="backup-scope-list">
+                    {backupSnapshots.map((snapshot) => <AppButton key={snapshot.id} variant="secondary" size="sm" onClick={() => downloadSnapshotFile(snapshot.id)} disabled={backupBusy}>
+                      {new Date(snapshot.created_at).toLocaleString('pl-PL')}{snapshot.created_by_name ? ` · ${snapshot.created_by_name}` : ''}
+                    </AppButton>)}
+                  </div>}
+              </div>}
             </div>
           </section>}
 
@@ -21658,7 +21714,7 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
         className="backup-restore-modal"
         eyebrow="Kopie bezpieczeństwa"
         title="Przywrócić backup?"
-        description={`Plik: ${restoreCandidate.fileName}. Import zastąpi obecne dane w tabelach objętych backupem.`}
+        description={`Plik: ${restoreCandidate.fileName}. Wpisy z kopii wrócą na swoje miejsce, a wpisy dodane później zostaną. Nic nie zostanie skasowane.`}
         onClose={() => setRestoreCandidate(null)}
         footer={<>
           <ButtonSecondary onClick={() => setRestoreCandidate(null)} disabled={backupBusy}>Anuluj</ButtonSecondary>
@@ -21668,7 +21724,7 @@ function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onCo
       >
         <div className="backup-restore-question">
           <strong>Czy wykonać kopię obecnych danych przed importem?</strong>
-          <p>Opcja „Tak” zapisze aktualny stan do pliku JSON, a dopiero potem rozpocznie przywracanie wybranego backupu.</p>
+          <p>Opcja „Tak” zapisze dodatkowo aktualny stan do pliku JSON na tym komputerze. Niezależnie od wyboru program zapisze też kopię automatyczną w bazie.</p>
         </div>
       </ModalFrame>}
 

@@ -6,7 +6,8 @@ import { fetchProjects, fetchAllProjectTasks } from './projectsService';
 import { fetchRentals } from './rentalsService';
 import { fetchServiceOrders } from './serviceOrdersService';
 
-export const BACKUP_VERSION = '1.0.0';
+export const BACKUP_VERSION = '2.0.0';
+const SUPPORTED_BACKUP_VERSIONS = ['1.0.0', BACKUP_VERSION];
 
 function formatRentalStatusLabel(status) {
   if (status === 'returned') return 'Zwrócone';
@@ -15,6 +16,9 @@ function formatRentalStatusLabel(status) {
   return status ?? '';
 }
 
+// Pełna lista obszarów w kopii (wersja 2). Kopię robi funkcja w bazie
+// export_fixer_backup(), więc obejmuje też dane, których zwykły użytkownik nie widzi
+// (np. prywatne rozmowy czatu innych osób).
 const BACKUP_TABLES = [
   'clients',
   'client_types',
@@ -33,49 +37,16 @@ const BACKUP_TABLES = [
   'projects',
   'project_tasks',
   'project_task_sections',
-  'project_task_comments'
-];
-
-const DELETE_ORDER = [
-  'service_order_attachments',
-  'service_order_progress',
-  'rental_items',
-  'calendar_events',
-  'organizer_task_comments',
-  'organizer_tasks',
   'project_task_comments',
-  'project_tasks',
-  'project_task_sections',
-  'projects',
-  'service_orders',
-  'rentals',
-  'organizer_categories',
-  'service_dictionaries',
-  'equipment_dictionaries',
-  'client_types',
-  'equipment',
-  'clients'
-];
-
-const INSERT_ORDER = [
-  'clients',
-  'equipment',
-  'client_types',
-  'equipment_dictionaries',
-  'service_dictionaries',
-  'organizer_categories',
-  'projects',
-  'project_task_sections',
-  'rentals',
-  'rental_items',
-  'service_orders',
-  'service_order_progress',
-  'service_order_attachments',
-  'organizer_tasks',
-  'organizer_task_comments',
-  'calendar_events',
-  'project_tasks',
-  'project_task_comments'
+  'notes',
+  'app_settings',
+  'profiles',
+  'user_permissions',
+  'user_table_preferences',
+  'chat_conversations',
+  'chat_conversation_members',
+  'chat_messages',
+  'chat_read_state'
 ];
 
 const SETTINGS_KEYS = [
@@ -261,13 +232,6 @@ function writeLocalStorageSettings(settings = {}) {
   });
 }
 
-async function fetchTable(table) {
-  if (!isSupabaseConfigured) return { rows: [], error: new Error('Supabase nie jest skonfigurowany.') };
-  const { data, error } = await supabase.from(table).select('*');
-  if (error) return { rows: [], error };
-  return { rows: data ?? [], error: null };
-}
-
 function buildPayload(backup) {
   const { checksum: _checksum, ...payload } = backup;
   return payload;
@@ -278,22 +242,20 @@ export function getBackupFileName(date = new Date()) {
 }
 
 export async function createBackupArchive() {
-  const tables = {};
-  const failures = [];
-
-  for (const table of BACKUP_TABLES) {
-    const result = await fetchTable(table);
-    if (result.error) {
-      failures.push(`${table}: ${result.error.message}`);
-      continue;
-    }
-    tables[table] = result.rows;
-  }
-
-  if (failures.length) {
-    console.error('Full backup failed', failures);
+  if (!isSupabaseConfigured) throw new Error(FULL_BACKUP_ERROR);
+  const { data, error } = await supabase.rpc('export_fixer_backup');
+  if (error || !data || typeof data !== 'object') {
+    console.error('Full backup failed', error);
+    if (error?.code === '42501') throw new Error('Kopię zapasową może zrobić tylko administrator.');
     throw new Error(FULL_BACKUP_ERROR);
   }
+
+  const tables = {};
+  const missing = [];
+  BACKUP_TABLES.forEach((table) => {
+    if (Array.isArray(data[table])) tables[table] = data[table];
+    else missing.push(table);
+  });
 
   const settings = readLocalStorageSettings();
   REQUIRED_SETTINGS_KEYS.forEach((key) => {
@@ -307,7 +269,8 @@ export async function createBackupArchive() {
     tables,
     settings,
     meta: {
-      tables: BACKUP_TABLES,
+      tables: Object.keys(tables),
+      missing,
       warnings: [],
       type: 'full'
     }
@@ -316,10 +279,8 @@ export async function createBackupArchive() {
   return { backup, fileName: getBackupFileName(), warnings: [] };
 }
 
-function ensureArrayTable(tables, table) {
-  if (!Object.prototype.hasOwnProperty.call(tables, table)) throw new Error(`Backup nie zawiera wymaganej tabeli: ${table}.`);
-  if (!Array.isArray(tables[table])) throw new Error(`Tabela ${table} w backupie ma nieprawidłowy format.`);
-}
+// Główne tabele programu (także w starszych kopiach w wersji 1.0.0).
+const CORE_TABLES = BACKUP_TABLES.slice(0, 18);
 
 function ensureReference(rows, field, allowedIds, message) {
   rows.forEach((row) => {
@@ -329,9 +290,16 @@ function ensureReference(rows, field, allowedIds, message) {
 }
 
 function validateBackupRelations(backup) {
-  const tables = backup.tables ?? {};
-  if (!Object.prototype.hasOwnProperty.call(tables, 'organizer_task_comments')) tables.organizer_task_comments = [];
-  BACKUP_TABLES.forEach((table) => ensureArrayTable(tables, table));
+  const source = backup.tables ?? {};
+  Object.keys(source).forEach((table) => {
+    if (!Array.isArray(source[table])) throw new Error(`Tabela ${table} w backupie ma nieprawidłowy format.`);
+  });
+  if (!CORE_TABLES.some((table) => Array.isArray(source[table]))) {
+    throw new Error('Backup nie zawiera danych programu.');
+  }
+  // Brakująca tabela (np. słownik, którego nie ma w danej bazie) = pusta lista.
+  const tables = {};
+  CORE_TABLES.forEach((table) => { tables[table] = Array.isArray(source[table]) ? source[table] : []; });
 
   REQUIRED_SETTINGS_KEYS.forEach((key) => {
     if (!Object.prototype.hasOwnProperty.call(backup.settings ?? {}, key)) {
@@ -359,7 +327,7 @@ function validateBackupRelations(backup) {
 export function validateBackupObject(backup) {
   if (!backup || typeof backup !== 'object') throw new Error('Plik backupu jest pusty albo ma nieprawidłowy format.');
   if (backup.app !== 'FIXER WEB') throw new Error('To nie jest backup FIXER WEB.');
-  if (backup.version !== BACKUP_VERSION) throw new Error(`Nieobsługiwana wersja backupu: ${backup.version || 'brak'}.`);
+  if (!SUPPORTED_BACKUP_VERSIONS.includes(backup.version)) throw new Error(`Nieobsługiwana wersja backupu: ${backup.version || 'brak'}.`);
   if (!backup.tables || typeof backup.tables !== 'object') throw new Error('Backup nie zawiera sekcji danych.');
   if (!backup.settings || typeof backup.settings !== 'object') throw new Error('Backup nie zawiera sekcji ustawień.');
   if (!backup.checksum) throw new Error('Backup nie zawiera sumy kontrolnej.');
@@ -383,18 +351,58 @@ export function parseBackupText(text) {
 export async function restoreBackupArchive(backup) {
   validateBackupObject(backup);
 
-  if (isSupabaseConfigured) {
-    const { error } = await supabase.rpc('restore_fixer_backup', { p_tables: backup.tables });
-    if (error) {
-      console.error('Transactional backup restore failed', error);
-      throw new Error('Nie udało się przywrócić backupu. Dane w bazie nie zostały zmienione.');
-    }
-  } else {
+  if (!isSupabaseConfigured) {
     throw new Error('Supabase nie jest skonfigurowany. Przywracanie pełnego backupu jest zablokowane.');
   }
 
-  writeLocalStorageSettings(backup.settings);
-  return { warnings: [] };
+  const { data, error } = await supabase.rpc('restore_fixer_backup', { p_tables: backup.tables });
+  if (error) {
+    console.error('Backup restore failed', error);
+    if (error.code === '42501') throw new Error('Przywracać kopię może tylko administrator.');
+    const detail = error.message && /Nie można przywrócić/.test(error.message) ? ` ${error.message}` : '';
+    throw new Error(`Nie udało się przywrócić backupu. Dane w bazie nie zostały zmienione.${detail}`);
+  }
+
+  // Kopia automatyczna nie zawiera ustawień przeglądarki, więc ich nie nadpisujemy.
+  if (backup.meta?.type !== 'snapshot') writeLocalStorageSettings(backup.settings);
+  const skipped = Object.values(data?.tables ?? {}).reduce((sum, row) => sum + (Number(row?.skipped) || 0), 0);
+  const warnings = skipped
+    ? [`Pominięto ${skipped} wpisów powiązanych z kontami użytkowników, których nie ma w tej bazie.`]
+    : [];
+  return {
+    warnings,
+    summary: data?.tables ?? {},
+    snapshotId: data?.snapshot_id ?? null,
+    restoredAppSettings: Array.isArray(backup.tables.app_settings)
+  };
+}
+
+export async function listBackupSnapshots() {
+  if (!isSupabaseConfigured) return { data: [], error: null };
+  const { data, error } = await supabase.rpc('list_fixer_backup_snapshots');
+  return { data: data ?? [], error };
+}
+
+// Automatyczna kopia (robiona przed każdym przywróceniem) jako zwykły plik kopii.
+export async function downloadBackupSnapshot(snapshotId) {
+  const { data, error } = await supabase.rpc('get_fixer_backup_snapshot', { p_id: snapshotId });
+  if (error || !data?.tables) {
+    console.error('Snapshot download failed', error);
+    throw new Error('Nie udało się pobrać kopii automatycznej.');
+  }
+  const createdAt = data.created_at ? new Date(data.created_at) : new Date();
+  const settings = {};
+  REQUIRED_SETTINGS_KEYS.forEach((key) => { settings[key] = '{}'; });
+  const backup = {
+    app: 'FIXER WEB',
+    version: BACKUP_VERSION,
+    created_at: createdAt.toISOString(),
+    tables: data.tables,
+    settings,
+    meta: { tables: Object.keys(data.tables), warnings: [], type: 'snapshot' }
+  };
+  backup.checksum = checksum(buildPayload(backup));
+  return { backup, fileName: `fixer-kopia-automatyczna-${backupTimestamp(createdAt)}.json` };
 }
 
 function csvEscape(value) {
