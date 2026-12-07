@@ -1,6 +1,6 @@
 
-export const PROJECTS_TABLE_KEY = 'projects-table-v2';
-export const PROJECTS_HISTORY_TABLE_KEY = 'projects-history-table-v2';
+export const PROJECTS_TABLE_KEY = 'projects-table-v3';
+export const PROJECTS_HISTORY_TABLE_KEY = 'projects-history-table-v3';
 export const NOTES_TABLE_KEY = 'notes-table';
 export const NOTIFICATIONS_READ_STORAGE_KEY = 'fixer-notifications-read';
 export const NOTIFICATIONS_DELETED_STORAGE_KEY = 'fixer-notifications-deleted';

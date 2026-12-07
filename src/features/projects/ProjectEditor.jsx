@@ -360,48 +360,49 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
   ].filter((tab) => !isNew || tab.id === 'data');
 
   return <>
-    <ResizableModalFrame storageKey="fixer-project-modal" defaultSize={{ width: 900, height: 640 }} minSize={{ width: 640, height: 480 }} eyebrow="Projekt" title={isNew ? 'Nowy projekt' : String(project?.name || 'Projekt bez nazwy')} onClose={onClose}
+    <ResizableModalFrame className="project-card service-card" storageKey="fixer-project-card" defaultSize={{ width: 900, height: 700 }} minSize={{ width: 640, height: 480 }} eyebrow="Projekt" title={isNew ? 'Nowy projekt' : String(project?.name || 'Projekt bez nazwy')} onClose={onClose}
       footer={<><ButtonSecondary onClick={onClose} disabled={busy}>Anuluj</ButtonSecondary>{canSaveProject && <ButtonPrimary onClick={handleSave} disabled={busy}><Save size={15} />{isNew ? 'Utwórz projekt' : 'Zapisz'}</ButtonPrimary>}</>}>
       {notice && <div className="notice">{notice}</div>}
-      <AppTabs className="record-tabs" aria-label="Sekcje projektu">
+      {tabs.length > 1 && <AppTabs className="record-tabs rentals-view-tabs service-card-tabs" aria-label="Sekcje projektu">
         {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}
-      </AppTabs>
+      </AppTabs>}
+      <div className="service-card-body">
 
-      {activeTab === 'data' && <div className="service-order-form-body">
-        <FormField label="Nazwa projektu *">
-          <AppInput value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Nazwa projektu" autoFocus={isNew} readOnly={!canSaveProject} />
-        </FormField>
-        <div className="service-order-strip project-main-strip">
-          <FormField label="Status">
-            <AppSelect value={normalizeWorkStatus(form.status)} onChange={(e) => set('status', e.target.value)} disabled={!canSaveProject}>
-              {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-            </AppSelect>
+      {activeTab === 'data' && <div className="service-card-form">
+        <section className="service-card-section">
+          <div className="service-card-grid">
+            <FormField className="sc-span-4" label="Nazwa projektu" required>
+              <AppInput value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="np. Transmisja koncertu w Operze" autoFocus={isNew} readOnly={!canSaveProject} />
+            </FormField>
+            <FormField label="Status">
+              <AppSelect value={normalizeWorkStatus(form.status)} onChange={(e) => set('status', e.target.value)} disabled={!canSaveProject}>
+                {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+              </AppSelect>
+            </FormField>
+            <FormField label="Priorytet">
+              <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(e) => set('priority', e.target.value)} disabled={!canSaveProject}>
+                {workPriorities.map((p) => <option key={p}>{p}</option>)}
+              </AppSelect>
+            </FormField>
+            <FormField label="Start"><AppInput type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
+            <FormField label="Termin"><AppInput type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
+            <FormField className="sc-span-2" label="Klient">
+              <div className="client-choice-row">
+                {selectedClient
+                  ? <span className="project-client-chip"><strong>{selectedClient.name}</strong><span className="project-client-actions"><button type="button" className="project-icon-action" onClick={() => setClientPickerOpen(true)} aria-label="Zmień klienta" title="Zmień klienta"><Search size={14} /></button><button type="button" className="project-icon-action danger-action" onClick={() => set('client_id', '')} aria-label="Usuń powiązanie klienta" title="Usuń powiązanie klienta"><X size={14} /></button></span></span>
+                  : canSaveProject && <ButtonSecondary size="sm" onClick={() => setClientPickerOpen(true)}>Wybierz klienta</ButtonSecondary>}
+              </div>
+            </FormField>
+            <FormField className="sc-span-2" label="Kolor projektu">
+              <ProjectColorPicker value={form.accent_color} onChange={(color) => set('accent_color', color)} disabled={!canSaveProject} />
+            </FormField>
+          </div>
+        </section>
+        <section className="service-card-section">
+          <FormField label="Opis">
+            <AppTextarea rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Cel, zakres, ustalenia z klientem" readOnly={!canSaveProject} />
           </FormField>
-          <FormField label="Priorytet">
-            <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(e) => set('priority', e.target.value)} disabled={!canSaveProject}>
-              {workPriorities.map((p) => <option key={p}>{p}</option>)}
-            </AppSelect>
-          </FormField>
-        </div>
-        <div className="project-date-row">
-          <FormField label="Start"><AppInput type="date" value={form.start_date} onChange={(e) => set('start_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
-          <FormField label="Termin"><AppInput type="date" value={form.due_date} onChange={(e) => set('due_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
-        </div>
-        <div className="project-meta-row">
-          <FormField label="Kolor projektu">
-            <ProjectColorPicker value={form.accent_color} onChange={(color) => set('accent_color', color)} disabled={!canSaveProject} />
-          </FormField>
-          <FormField label="Klient">
-            <div className="client-choice-row">
-              {selectedClient
-                ? <span className="project-client-chip"><strong>{selectedClient.name}</strong><span className="project-client-actions"><button type="button" className="project-icon-action" onClick={() => setClientPickerOpen(true)} aria-label="Zmień klienta" title="Zmień klienta"><Search size={14} /></button><button type="button" className="project-icon-action danger-action" onClick={() => set('client_id', '')} aria-label="Usuń powiązanie klienta" title="Usuń powiązanie klienta"><X size={14} /></button></span></span>
-                : canSaveProject && <ButtonSecondary size="sm" onClick={() => setClientPickerOpen(true)}>Wybierz klienta</ButtonSecondary>}
-            </div>
-          </FormField>
-        </div>
-        <FormField label="Opis">
-          <AppTextarea resizeKey="fixer:ui-resize:project-editor:description" value={form.description} onChange={(e) => set('description', e.target.value)} rows={3} placeholder="Opis projektu, cel, zakres..." readOnly={!canSaveProject} />
-        </FormField>
+        </section>
       </div>}
 
       {activeTab === 'tasks' && <div className="project-tasks-panel">
@@ -488,11 +489,12 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
         />}
       </div>}
 
-      {activeTab === 'notes' && <div className="service-order-form-body">
+      {activeTab === 'notes' && <div className="service-card-form">
         <FormField label="Notatki">
-          <AppTextarea resizeKey="fixer:ui-resize:project-editor:notes" value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={10} placeholder="Notatki do projektu..." readOnly={!canSaveProject} />
+          <AppTextarea rows={12} value={form.notes} onChange={(e) => set('notes', e.target.value)} placeholder="Notatki do projektu" readOnly={!canSaveProject} />
         </FormField>
       </div>}
+      </div>
     </ResizableModalFrame>
 
     {clientPickerOpen && <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={(client) => { set('client_id', client.id ?? client.localId); setClientPickerOpen(false); }} onCreateClient={openNewClientEditor} />}
