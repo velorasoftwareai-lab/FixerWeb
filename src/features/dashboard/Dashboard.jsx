@@ -98,7 +98,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
     todayReturns: { value: todayReturns.length, isActive: todayReturns.length > 0, target: ['rentals', { type: 'rentals', filter: 'today' }] },
     overdueServices: { value: overdueServices.length, isActive: overdueServices.length > 0, target: ['service', null] },
     todayServices: { value: todayServices.length, isActive: todayServices.length > 0, target: ['service', null] },
-    overdueTasksCard: { value: overdueTasks.length, isActive: overdueTasks.length > 0, target: ['projects', { type: 'projects', filter: 'tasks' }] },
+    overdueTasksCard: { value: overdueTasks.length, isActive: overdueTasks.length > 0, target: ['projects', { type: 'projects', filter: 'overdue' }] },
     todayTasksCard: { value: todayOrReminderTasks.length, isActive: todayOrReminderTasks.length > 0, target: ['projects', { type: 'projects', filter: 'tasks' }] },
     overdueProjectsCard: { value: overdueProjects.length, isActive: overdueProjects.length > 0, target: ['projects', null] }
   };
