@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { ChevronLeft, ChevronRight, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -1331,8 +1332,8 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
       <div className="module-actions">
         {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Zadanie</AppButton>}
         {canCreateProjects && <AppButton variant="secondary" className="module-action-button" onClick={openNewProject}><Plus size={18} />Projekt</AppButton>}
-        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><Download size={16} />CSV</AppButton>
-        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><FileText size={16} />PDF</AppButton>
+        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><Download size={16} />CSV</AppButton>
+        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><FileText size={16} />PDF</AppButton>
       </div>
       {notice && <div className="notice">{notice}</div>}
     </section>
@@ -1349,7 +1350,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
             ))}
             <button type="button" className="project-icon-action projects-left-collapse-button" onClick={() => setLeftCollapsed(true)} aria-label="Zwiń listę" title="Zwiń listę"><ChevronLeft size={15} /></button>
           </AppTabs>
-          <div className="client-filter-bar project-filter-bar projects-filter-bar">
+          <div className="client-filter-bar project-filter-bar projects-filter-bar"><FilterToggle />
             <label>Szukaj<AppSearchInput placeholder="Nazwa, klient, opis" value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} /></label>
             <label>Status<AppSelect value={filters.status ?? ''} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
               <option value="">Wszystkie</option>

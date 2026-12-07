@@ -22,13 +22,13 @@ export function summarizeDistinctValues(values, limit = 2) {
 }
 
 export const RENTALS_TABLE_COLUMNS = [
-  { key: 'rental_number', label: 'Numer', align: 'left', width: 160, renderCell: (row) => <div className="service-device-cell"><strong>{row.rental_number}</strong>{row.rental_type && row.rental_type !== '—' && <small>{row.rental_type}</small>}</div> },
-  { key: 'client', label: 'Klient', align: 'left' },
-  { key: 'items_summary', label: 'Sprzęt', align: 'left' },
+  { key: 'rental_number', mobile: 'meta', label: 'Numer', align: 'left', width: 160, renderCell: (row) => <div className="service-device-cell"><strong>{row.rental_number}</strong>{row.rental_type && row.rental_type !== '—' && <small>{row.rental_type}</small>}</div> },
+  { key: 'client', mobile: 'title', label: 'Klient', align: 'left' },
+  { key: 'items_summary', mobile: 'sub', label: 'Sprzęt', align: 'left' },
   { key: 'items_count', label: 'Poz.', align: 'right', width: 64 },
   { key: 'start_date_display', label: 'Wydano', align: 'left', width: 104 },
-  { key: 'planned_return_display', label: 'Termin zwrotu', align: 'left', width: 130, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
-  { key: 'status', label: 'Status', align: 'left', width: 160 }
+  { key: 'planned_return_display', mobile: 'meta', mobileValue: (row) => row._overdueDays ? `do ${row.planned_return_display} · ${row._overdueDays} dni po terminie` : (row.planned_return_display ? `do ${row.planned_return_display}` : ''), label: 'Termin zwrotu', align: 'left', width: 130, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
+  { key: 'status', mobile: 'badge', label: 'Status', align: 'left', width: 160 }
 ];
 
 export const RENTAL_SELECTED_EQUIPMENT_COLUMNS = [

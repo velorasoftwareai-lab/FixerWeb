@@ -5,12 +5,12 @@ export const EQUIPMENT_SET_COMPONENT_STATUS = 'Składnik zestawu';
 export const EQUIPMENT_AVAILABLE_STATUS = 'Dostępny';
 export const EQUIPMENT_TABLE_KEY = 'equipment-table-v2';
 export const EQUIPMENT_TABLE_COLUMNS = [
-  { key: 'name', label: 'Nazwa', renderCell: (row) => renderEquipmentNameCell(row) },
-  { key: 'category', label: 'Kategoria', width: 130 },
+  { key: 'name', mobile: 'title', label: 'Nazwa', renderCell: (row) => renderEquipmentNameCell(row) },
+  { key: 'category', mobile: 'sub', label: 'Kategoria', width: 130 },
   { key: 'serial', label: 'Numer seryjny', width: 150 },
   { key: 'inventory_number', label: 'Nr inw.', width: 100 },
-  { key: 'status', label: 'Status', width: 150, renderCell: renderEquipmentStatusCell },
-  { key: 'location', label: 'Lokalizacja', width: 170 },
+  { key: 'status', mobile: 'badge', label: 'Status', width: 150, renderCell: renderEquipmentStatusCell },
+  { key: 'location', mobile: 'meta', label: 'Lokalizacja', width: 170 },
   { key: 'price_day', label: 'Cena / dzień', width: 110, align: 'right', renderCell: (row) => formatEquipmentPrice(row.price_day) }
 ];
 

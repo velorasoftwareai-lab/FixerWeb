@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -14,12 +15,12 @@ import { humanizeError } from '../../shared/validation.js';
 
 export const CLIENTS_TABLE_KEY = 'clients-table';
 export const CLIENTS_TABLE_COLUMNS = [
-  { key: 'name', label: 'Nazwa', align: 'left' },
+  { key: 'name', mobile: 'title', label: 'Nazwa', align: 'left' },
   { key: 'type', label: 'Typ', align: 'left', width: 130 },
-  { key: 'client_kind', label: 'Rodzaj klienta', align: 'left', width: 150 },
-  { key: 'phone', label: 'Telefon', align: 'left', width: 135 },
+  { key: 'client_kind', mobile: 'badge', label: 'Rodzaj klienta', align: 'left', width: 150 },
+  { key: 'phone', mobile: 'sub', label: 'Telefon', align: 'left', width: 135 },
   { key: 'email', label: 'Email', align: 'left' },
-  { key: 'city', label: 'Miasto', align: 'left', width: 120 },
+  { key: 'city', mobile: 'sub', label: 'Miasto', align: 'left', width: 120 },
   { key: 'nip', label: 'NIP', align: 'left', width: 110 }
 ];
 
@@ -166,13 +167,13 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
       <section className="panel hero-panel">
         <div className="module-actions">
           <AppButton variant="primary" className="module-action-button" onClick={() => openClientEditor(null, 'data')}><Plus size={18} />Dodaj klienta</AppButton>
-          <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
-          <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Baza klientów', CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
+          <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToCsv(CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
+          <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToPdf('Baza klientów', CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
         </div>
         {notice && <div className="notice">{notice}</div>}
       </section>
       <section className="panel clients-list-panel">
-        <div className="client-filter-bar">
+        <div className="client-filter-bar"><FilterToggle />
           <label>
             Szukaj
             <AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, miasto, telefon, email, NIP" />

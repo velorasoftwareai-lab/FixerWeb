@@ -5,6 +5,7 @@ import { fetchTablePreference, getLocalTablePreference, saveTablePreference } fr
 import { getColumnAlignment, normalizeColumnAlignment } from './exportTable.js';
 import { getSafeMenuPosition } from './floatingModal.jsx';
 import { StatusPill } from './statusColors.jsx';
+import { useIsPhone } from './useMediaQuery.js';
 
 export const TABLE_COLUMN_MIN_WIDTH = 72;
 export const TABLE_COLUMN_MAX_WIDTH = 720;
@@ -26,7 +27,8 @@ export function normalizeTableColumnWidths(widths, availableKeys = []) {
   }, {});
 }
 
-export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true }) {
+export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true, mobileCards = true }) {
+  const isPhone = useIsPhone();
   const columnsSignature = columns.map((column) => column.key).join('|');
   const defaultPreference = useMemo(() => ({
     visibleColumns: columns.map((column) => column.key),
@@ -523,6 +525,49 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       customAction?.onClick?.(row);
     }
   };
+
+  // Telefon: zamiast tabeli lista kart (tytuł, 1–2 linie opisu, status, data/numer).
+  // Kolumny mogą mieć mobile: 'title' | 'sub' | 'badge' | 'meta'; bez oznaczeń: 1. kolumna = tytuł, 2. = opis, status = znacznik.
+  if (isPhone && !nested && mobileCards) {
+    const byRole = (role) => columns.filter((column) => column.mobile === role);
+    const marked = columns.some((column) => column.mobile);
+    const titleColumn = byRole('title')[0] ?? columns[0];
+    const subColumns = marked ? byRole('sub') : columns.slice(1, 2);
+    const badgeColumn = byRole('badge')[0] ?? (marked ? null : columns.find((column) => column.key === 'status'));
+    const metaColumns = byRole('meta');
+    const plain = (column, row) => {
+      if (!column) return null;
+      if (typeof column.mobileValue === 'function') return column.mobileValue(row);
+      const value = row[column.key];
+      if (typeof value === 'string' || typeof value === 'number') return value;
+      return column.renderCell ? column.renderCell(row) : null;
+    };
+    const openRow = (row, event) => {
+      if (onRowClick) { onRowClick(row, event); return; }
+      (onOpen ?? onEdit)?.(row);
+    };
+    return <div className="data-cards" role="list">
+      {loading && <div className="loading-line">Ładowanie danych...</div>}
+      {!loading && sortedRows.length === 0 && <div className="data-cards-empty">Brak pozycji.</div>}
+      {sortedRows.map((row, index) => {
+        const subs = subColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '');
+        const metas = metaColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '');
+        const badgeValue = badgeColumn ? row[badgeColumn.key] : null;
+        const customRowClass = typeof getRowClassName === 'function' ? getRowClassName(row) : '';
+        return <button type="button" role="listitem" key={getRowKey(row, index)} className={`data-card ${customRowClass}`.trim()} onClick={(event) => openRow(row, event)}>
+          <span className="data-card-main">
+            <strong className="data-card-title">{plain(titleColumn, row) || '—'}</strong>
+            {subs.map((value, subIndex) => <span className="data-card-sub" key={subIndex}>{value}</span>)}
+          </span>
+          <span className="data-card-side">
+            {badgeValue ? <StatusPill value={badgeValue} /> : null}
+            {metas.map((value, metaIndex) => <span className="data-card-meta" key={metaIndex}>{value}</span>)}
+          </span>
+          <ChevronRight size={16} className="data-card-chevron" aria-hidden="true" />
+        </button>;
+      })}
+    </div>;
+  }
 
   return (
     <div className={`table-shell${nested ? ' table-shell-nested' : ''}`} onClick={nested ? (event) => event.stopPropagation() : undefined} onContextMenu={nested ? (event) => event.stopPropagation() : undefined}>

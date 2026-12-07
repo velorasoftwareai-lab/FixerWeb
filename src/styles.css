@@ -32,4 +32,5 @@
 @import "./styles/modules/shell.css";
 @import "./styles/modules/equipment-card.css";
 @import "./styles/modules/responsive.css";
+@import "./styles/modules/responsive-phone.css";
 @import "./styles/design-system/button-hierarchy.css";
