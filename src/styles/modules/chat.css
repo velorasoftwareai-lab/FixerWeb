@@ -271,3 +271,23 @@
     max-width: 88%;
   }
 }
+
+/* Nagłówki sekcji bez szarych pasków; aktywna rozmowa bez starej kreski z lewej */
+.app-shell .chat-module .project-section-toggle,
+.app-shell .chat-module .project-section-toggle:hover {
+  background: transparent;
+}
+
+.app-shell .chat-module .chat-sidebar-section-toggle .project-section-name {
+  padding-left: 0;
+}
+
+.app-shell .chat-module .chat-conversation.chat-public-thread {
+  margin-left: 0;
+}
+
+.app-shell .chat-module .chat-conversation.active {
+  box-shadow: none;
+  background: var(--fw-color-primary-soft);
+  color: var(--fw-color-primary);
+}
