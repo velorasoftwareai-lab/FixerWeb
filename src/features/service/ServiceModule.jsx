@@ -19,18 +19,11 @@ import { exportTableToCsv, exportTableToPdf, printHtmlInIframe } from '../../sha
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
+import { CLOSED_SERVICE_STATUSES, getServiceOverdueDays, isClosedServiceOrder } from './serviceStatus.js';
 
 export const SERVICE_TABLE_KEY = 'service-orders-table-v3';
 
-const CLOSED_SERVICE_STATUSES = ['Wydane', 'Anulowane'];
-const isClosedServiceOrder = (order) => CLOSED_SERVICE_STATUSES.includes(order?.status);
 const SERVICE_VIEWS = [['active', 'W realizacji'], ['overdue', 'Po terminie'], ['ready', 'Do wydania'], ['closed', 'Zakończone'], ['all', 'Wszystkie']];
-
-function daysOverdue(plannedDate, todayIso) {
-  if (!plannedDate) return 0;
-  const diff = Math.round((new Date(`${todayIso}T00:00:00`) - new Date(`${String(plannedDate).slice(0, 10)}T00:00:00`)) / 86400000);
-  return Number.isFinite(diff) && diff > 0 ? diff : 0;
-}
 
 export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, currentUserName = '' }) {
   const [rows, setRows] = useState([]);
@@ -128,7 +121,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
       completed_date_display: formatDashboardDate(order.completed_date),
       total_cost_display: formatServiceMoney(order.total_cost),
       device_summary: [brandModel, order.customer_device_category || equipment?.category].filter(Boolean).join(' · '),
-      _overdueDays: isClosedServiceOrder(order) || order.status === 'Gotowe do odbioru' ? 0 : daysOverdue(order.planned_date, todayIso)
+      _overdueDays: getServiceOverdueDays(order, todayIso)
     };
   }), [rows, clients, equipmentRows, todayIso]);
 
