@@ -275,3 +275,13 @@
     grid-template-columns: 120px minmax(0, 1fr);
   }
 }
+
+.app-shell .calendar-grid-month .calendar-day-head.calendar-month-day-head {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-month .calendar-day-cell.today {
+  box-shadow: none;
+}
