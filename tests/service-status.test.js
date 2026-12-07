@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getServiceOverdueDays, isClosedServiceOrder } from './serviceStatus.js';
+import { getServiceOverdueDays, isClosedServiceOrder } from '../src/features/service/serviceStatus.js';
 
 describe('serviceStatus', () => {
   const today = '2026-12-07';
