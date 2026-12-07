@@ -8,6 +8,7 @@ import { fetchProjects } from '../../services/projectsService';
 import { DASHBOARD_ITEMS, DASHBOARD_SETTINGS_STORAGE_KEY, buildDashboardAttentionItem, formatDashboardDate, getDashboardSettings, getUpcomingReturnTone, isServiceWaitingForPickup, resetDashboardSettings, saveDashboardSettings } from './dashboardHelpers.js';
 import { formatRentalStatus, getLocalIsoDate, getRentalOverdueDays } from '../rentals/rentalHelpers.jsx';
 import { StatusPill } from '../../shared/statusColors.jsx';
+import { getServiceOverdueDays, isClosedServiceOrder } from '../service/serviceStatus.js';
 
 export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
   const [rentalsRows, setRentalsRows] = useState([]);
@@ -78,8 +79,8 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
   const activeRentals = rentalsRows.filter((rental) => rental.status !== 'returned');
   const overdueRentals = activeRentals.filter((rental) => getRentalOverdueDays(rental) > 0);
   const todayReturns = activeRentals.filter((rental) => String(rental.planned_return_date ?? '').slice(0, 10) === today);
-  const activeServices = serviceRows.filter((order) => order.status !== 'Wydane');
-  const overdueServices = activeServices.filter((order) => order.planned_date && String(order.planned_date).slice(0, 10) < today);
+  const activeServices = serviceRows.filter((order) => !isClosedServiceOrder(order));
+  const overdueServices = activeServices.filter((order) => getServiceOverdueDays(order, today) > 0);
   const todayServices = activeServices.filter((order) => String(order.planned_date ?? '').slice(0, 10) === today);
   const pickupServices = activeServices.filter(isServiceWaitingForPickup);
   const activeTasks = organizerRows.filter((task) => !task.archived);
@@ -96,7 +97,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
   const cardDataMap = {
     overdueRentals: { value: overdueRentals.length, isActive: overdueRentals.length > 0, target: ['rentals', { type: 'rentals', filter: 'overdue' }] },
     todayReturns: { value: todayReturns.length, isActive: todayReturns.length > 0, target: ['rentals', { type: 'rentals', filter: 'today' }] },
-    overdueServices: { value: overdueServices.length, isActive: overdueServices.length > 0, target: ['service', null] },
+    overdueServices: { value: overdueServices.length, isActive: overdueServices.length > 0, target: ['service', { type: 'service', filter: 'overdue' }] },
     todayServices: { value: todayServices.length, isActive: todayServices.length > 0, target: ['service', null] },
     overdueTasksCard: { value: overdueTasks.length, isActive: overdueTasks.length > 0, target: ['projects', { type: 'projects', filter: 'overdue' }] },
     todayTasksCard: { value: todayOrReminderTasks.length, isActive: todayOrReminderTasks.length > 0, target: ['projects', { type: 'projects', filter: 'tasks' }] },
@@ -162,7 +163,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
         {activeServices.slice(0, 10).map((order) => <tr key={order.id ?? order.service_number} onClick={() => onNavigate('service', { type: 'service', serviceOrderId: order.id })}>
           <td>{order.service_number ?? '—'}</td><td>{order.customer_device_name || '—'}</td>
           <td><StatusPill value={order.status} /></td>
-          <td className={order.planned_date && String(order.planned_date).slice(0, 10) < today ? 'dashboard-overdue-date' : ''}>{formatDashboardDate(order.planned_date)}</td>
+          <td className={getServiceOverdueDays(order, today) > 0 ? 'dashboard-overdue-date' : ''}>{formatDashboardDate(order.planned_date)}</td>
         </tr>)}
       </tbody>
     </table> : renderDashboardEmpty('Brak aktywnych serwisów.')}</div>;
