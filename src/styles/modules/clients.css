@@ -109,7 +109,10 @@
 .client-overview-list-desc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 @media (max-width:640px){
-  .client-overview-contact,.client-overview-stats{grid-template-columns:minmax(0,1fr)}
+  .client-overview-contact{grid-template-columns:minmax(0,1fr)}
+  .client-overview-stats{gap:var(--fw-gap-2)}
+  .client-overview-stats > div{padding:var(--fw-gap-2) var(--fw-gap-3)}
+  .client-overview-stats strong{font-size:var(--fw-text-md)}
   .client-overview-list button{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;padding:var(--fw-gap-2) var(--fw-gap-3)}
   .client-overview-list-type{display:none}
   .client-overview-list-desc{grid-column:1 / 2}
