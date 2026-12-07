@@ -197,6 +197,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       key: 'price_day',
       label: 'Cena netto / dzień',
       align: 'right',
+      width: 130,
       renderCell: (row) => (
         <RentalItemPriceInput
           value={itemPrices[row.id] ?? ''}
@@ -471,53 +472,61 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
 
   return <>
     <ResizableModalFrame
-      className="rental-record-modal"
-      storageKey="fixer-rental-modal"
-      defaultSize={{ width: 1160, height: 760 }}
-      minSize={{ width: 960, height: 640 }}
-      eyebrow="Wypożyczenia"
-      title={rental?.id ? 'Kartoteka wypożyczenia' : 'Nowe wypożyczenie'}
+      className="rental-record-modal rental-card"
+      storageKey="fixer-rental-card"
+      defaultSize={{ width: 1120, height: 820 }}
+      minSize={{ width: 760, height: 560 }}
+      eyebrow={rental?.id ? 'Wypożyczenie' : 'Wypożyczenia'}
+      title={rental?.id ? `${form.rental_number || 'Wypożyczenie'}${selectedClient?.name ? ` · ${selectedClient.name}` : ''}` : 'Nowe wypożyczenie'}
       onClose={onClose}
-      footer={<>{rental?.id && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}<ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={17} />Zapisz dokument</ButtonPrimary></>}
+      footer={<>
+        <div className="rental-card-footer-summary">
+          <span><small>Pozycje</small><strong>{rentalSummary.items}</strong></span>
+          {!settlementOptional && <span><small>Netto</small><strong>{formatTermsAmount(financialTotals.totalNet) || '0,00'}</strong></span>}
+          {!settlementOptional && <span><small>Brutto</small><strong>{formatTermsAmount(financialTotals.totalGross) || '0,00'} zł</strong></span>}
+          {settlementOptional && <span><small>Rozliczenie</small><strong>{form.rental_type}</strong></span>}
+        </div>
+        {rental?.id && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}
+        <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>
+        <ButtonPrimary onClick={submit}><Save size={17} />Zapisz</ButtonPrimary>
+      </>}
     >
       {editorError && <AppNotice variant="error" className="service-form-notice">{editorError}</AppNotice>}
-      <div ref={rentalRecordLayoutRef} className="rental-record-layout">
-        <SectionPanel className="rental-record-section rental-record-header-section" title="Dokument">
-          <div className="rental-document-grid">
-            <div className="rental-document-row rental-document-primary-row">
-              <FormField className="rental-number-field" label="Numer"><AppInput value={form.rental_number} onChange={(event) => update('rental_number', event.target.value)} placeholder="automatycznie" /></FormField>
-              <FormField className="rental-status-field" label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}><option value="active">Aktywne</option><option value="partially_returned">Częściowo zwrócone</option><option value="returned">Zwrócone</option></AppSelect></FormField>
-              <div className="rental-client-field">
-                <ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} />
-              </div>
-            </div>
-            <div className="rental-document-row rental-document-secondary-row">
-              <FormField className="rental-type-field" label="Typ wypożyczenia">
-                <AppSelect value={form.rental_type} onChange={(event) => update('rental_type', event.target.value)}>
-                  {safeRentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}
-                </AppSelect>
-              </FormField>
-              <FormField className="rental-date-field rental-issue-date-field" label="Wydanie"><AppInput type="date" value={form.start_date} onChange={(event) => update('start_date', event.target.value)} /></FormField>
-              <FormField className="rental-date-field rental-return-date-field" label="Termin zwrotu"><AppInput type="date" value={form.planned_return_date} onChange={(event) => update('planned_return_date', event.target.value)} /></FormField>
-              <FormField className="rental-date-field rental-actual-return-date-field" label="Faktyczny zwrot"><AppInput type="date" value={form.actual_return_date || ''} disabled /></FormField>
-            </div>
+      <div ref={rentalRecordLayoutRef} className="rental-record-layout rental-card-layout">
+        <section className="rental-card-section rental-card-head">
+          <div className="rental-card-client">
+            <ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} />
           </div>
-        </SectionPanel>
-        <div className="rental-items-section-host" style={{ height: `${itemsSectionHeight}px` }}>
-        <SectionPanel className="rental-record-section rental-items-section" title="Sprzęt do wydania" actions={<><ButtonSecondary onClick={() => setManualItemEditorOpen(true)}><Plus size={14} />Dodaj ręcznie</ButtonSecondary><ButtonPrimary className="rental-add-equipment-button" onClick={() => openEquipmentPicker()}><Plus size={14} />Dodaj z magazynu</ButtonPrimary></>}>
-          <div className="rental-scanner-strip rental-issue-scanner-strip">
-            <label className="rental-scanner-field">
-              <Barcode size={16} />
-              <span>Skanuj kod / numer seryjny / nr inwentarzowy</span>
-              <AppInput ref={issueScannerRef} value={issueScanValue} onChange={(event) => setIssueScanValue(event.target.value)} onKeyDown={handleIssueScan} placeholder="Skan + Enter" autoComplete="off" />
+          <div className="rental-card-head-grid">
+            <FormField label="Numer"><AppInput value={form.rental_number} onChange={(event) => update('rental_number', event.target.value)} placeholder="automatycznie" /></FormField>
+            <FormField label="Typ wypożyczenia">
+              <AppSelect value={form.rental_type} onChange={(event) => update('rental_type', event.target.value)}>
+                {safeRentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}
+              </AppSelect>
+            </FormField>
+            <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}><option value="active">Aktywne</option><option value="partially_returned">Częściowo zwrócone</option><option value="returned">Zwrócone</option></AppSelect></FormField>
+            <FormField label="Wydanie"><AppInput type="date" value={form.start_date} onChange={(event) => update('start_date', event.target.value)} /></FormField>
+            <FormField label="Termin zwrotu"><AppInput type="date" value={form.planned_return_date} onChange={(event) => update('planned_return_date', event.target.value)} /></FormField>
+            {form.actual_return_date
+              ? <FormField label="Zwrócono"><AppInput type="date" value={form.actual_return_date} disabled /></FormField>
+              : <div className="rental-card-head-spacer" aria-hidden="true" />}
+          </div>
+        </section>
+
+        <section className="rental-card-section rental-card-items">
+          <div className="rental-card-items-head">
+            <h3 className="rental-card-section-title">Sprzęt <span>{rentalSummary.items}</span></h3>
+            <label className="rental-card-scanner">
+              <Barcode size={16} aria-hidden="true" />
+              <AppInput ref={issueScannerRef} value={issueScanValue} onChange={(event) => setIssueScanValue(event.target.value)} onKeyDown={handleIssueScan} placeholder="Skanuj kod, nr seryjny lub nr inw. i naciśnij Enter" autoComplete="off" aria-label="Skaner kodów" />
             </label>
-            {issueScanNotice && <div className={`rental-scanner-notice ${issueScanNotice.tone}`}>{issueScanNotice.message}</div>}
+            <div className="rental-card-items-actions">
+              <ButtonSecondary onClick={() => setManualItemEditorOpen(true)}><Plus size={15} />Dodaj ręcznie</ButtonSecondary>
+              <ButtonPrimary className="rental-add-equipment-button" onClick={() => openEquipmentPicker()}><Plus size={15} />Dodaj z magazynu</ButtonPrimary>
+            </div>
           </div>
-          <div className="rental-items-meta">
-            <span>{selectedRentalItemIds.size ? `${selectedRentalItemIds.size} zaznaczono` : 'Brak zaznaczenia'}</span>
-            <span className="rental-document-summary">{rentalSummary.items} pozycji · {rentalSummary.sets} zestawów · cena {rentalSummary.price} · kaucja {rentalSummary.deposit}</span>
-          </div>
-          <div className="rental-items-table-shell">
+          {issueScanNotice && <div className={`rental-scanner-notice ${issueScanNotice.tone}`}>{issueScanNotice.message}</div>}
+          <div className="rental-items-table-shell rental-card-table">
             {selectedEquipmentRows.length ? <DataTable
               storageKey={RENTAL_SELECTED_EQUIPMENT_TABLE_KEY}
               columns={rentalEquipmentColumns}
@@ -530,53 +539,26 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
               customRowActions={[
                 { key: 'preview', label: 'Podgląd sprzętu', icon: FolderOpen, onClick: (item) => setPreviewEquipment(item) }
               ]}
-            /> : <EmptyState title="Nie dodano sprzętu do wypożyczenia" description="Dodaj pozycję z magazynu albo wpisz ją ręcznie." />}
+            /> : <EmptyState title="Nie dodano jeszcze sprzętu" description="Zeskanuj kod albo kliknij „Dodaj z magazynu”." />}
           </div>
-        </SectionPanel>
-        </div>
-        <div
-          className="rental-items-section-resizer"
-          role="separator"
-          aria-orientation="horizontal"
-          aria-label="Reguluj wysokość sekcji sprzętu"
-          title="Przeciągnij, aby zmienić wysokość sekcji"
-          onPointerDown={startItemsSectionResize}
-        />
-        <SectionPanel className="rental-record-section rental-record-terms-section" title="Warunki i rozliczenie">
-          <div className="rental-terms-grid">
-            <FormField className="rental-settlement-field" label="Typ rozliczenia">
-              <AppSelect
-                value={settlementOptional ? 'Bezpłatne' : 'Płatne'}
-                onChange={(event) => update('rental_type', event.target.value === 'Bezpłatne' ? 'Bezpłatne' : 'Płatne')}
-              >
-                <option value="Płatne">Płatne</option>
-                <option value="Bezpłatne">Bezpłatne</option>
-              </AppSelect>
-            </FormField>
-            <FormField className="rental-net-field" label="Suma netto">
-              <AppInput value={formatTermsAmount(financialTotals.totalNet)} readOnly disabled={settlementOptional} placeholder="0,00" />
-            </FormField>
-            <FormField className="rental-vat-field" label="VAT">
-              <AppSelect value={form.vat_rate} onChange={(event) => update('vat_rate', event.target.value)}>
+        </section>
+
+        <section className="rental-card-section rental-card-terms">
+          <h3 className="rental-card-section-title">Rozliczenie</h3>
+          <div className="rental-card-terms-grid">
+            <FormField label="VAT">
+              <AppSelect value={form.vat_rate} onChange={(event) => update('vat_rate', event.target.value)} disabled={settlementOptional}>
                 {RENTAL_VAT_RATE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </AppSelect>
             </FormField>
-            <FormField className="rental-vat-amount-field" label="Kwota VAT">
-              <AppInput value={formatTermsAmount(financialTotals.vatAmount)} readOnly disabled={settlementOptional} placeholder="0,00" />
-            </FormField>
-            <FormField className="rental-gross-field" label="Razem brutto">
-              <AppInput value={formatTermsAmount(financialTotals.totalGross)} readOnly disabled={settlementOptional} placeholder="0,00" />
-            </FormField>
-            <FormField className="rental-deposit-field" label="Kaucja">
-              <AppInput
-                value={form.total_deposit}
-                onChange={(event) => update('total_deposit', event.target.value)}
-                disabled={settlementOptional}
-                placeholder={settlementOptional ? '0' : 'np. 500'}
-              />
+            <FormField label="Suma netto"><AppInput className="is-amount" value={formatTermsAmount(financialTotals.totalNet)} readOnly disabled={settlementOptional} placeholder="0,00" /></FormField>
+            <FormField label="Kwota VAT"><AppInput className="is-amount" value={formatTermsAmount(financialTotals.vatAmount)} readOnly disabled={settlementOptional} placeholder="0,00" /></FormField>
+            <FormField label="Razem brutto"><AppInput className="is-amount" value={formatTermsAmount(financialTotals.totalGross)} readOnly disabled={settlementOptional} placeholder="0,00" /></FormField>
+            <FormField label="Kaucja">
+              <AppInput className="is-amount" value={form.total_deposit} onChange={(event) => update('total_deposit', event.target.value)} disabled={settlementOptional} placeholder={settlementOptional ? '0' : 'np. 500'} />
             </FormField>
           </div>
-        </SectionPanel>
+        </section>
       </div>
     </ResizableModalFrame>
     {rentalItemContextMenu && <div className="row-context-menu rental-item-context-menu" style={{ left: rentalItemContextMenu.x, top: rentalItemContextMenu.y }} onClick={(event) => event.stopPropagation()}>

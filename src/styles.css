@@ -24,5 +24,6 @@
 @import "./styles/modules/settings-compact.css";
 @import "./styles/modules/style-guide.css";
 @import "./styles/modules/clients.css";
+@import "./styles/modules/rentals-card.css";
 @import "./styles/modules/responsive.css";
 @import "./styles/design-system/button-hierarchy.css";
