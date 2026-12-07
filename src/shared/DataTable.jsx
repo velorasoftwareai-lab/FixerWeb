@@ -554,16 +554,14 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
         const metas = metaColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '');
         const badgeValue = badgeColumn ? row[badgeColumn.key] : null;
         const customRowClass = typeof getRowClassName === 'function' ? getRowClassName(row) : '';
-        return <button type="button" role="listitem" key={getRowKey(row, index)} className={`data-card ${customRowClass}`.trim()} onClick={(event) => openRow(row, event)}>
-          <span className="data-card-main">
+        const overdue = Number(row._overdueDays) > 0 || row._rowTone === 'overdue';
+        return <button type="button" role="listitem" key={getRowKey(row, index)} className={`data-card ${overdue ? 'is-overdue' : ''} ${customRowClass}`.trim()} onClick={(event) => openRow(row, event)}>
+          <span className="data-card-top">
             <strong className="data-card-title">{plain(titleColumn, row) || '—'}</strong>
-            {subs.map((value, subIndex) => <span className="data-card-sub" key={subIndex}>{value}</span>)}
-          </span>
-          <span className="data-card-side">
             {badgeValue ? <StatusPill value={badgeValue} /> : null}
-            {metas.map((value, metaIndex) => <span className="data-card-meta" key={metaIndex}>{value}</span>)}
           </span>
-          <ChevronRight size={16} className="data-card-chevron" aria-hidden="true" />
+          {subs.map((value, subIndex) => <span className="data-card-sub" key={subIndex}>{value}</span>)}
+          {metas.length > 0 && <span className="data-card-meta">{metas.map((value, metaIndex) => <span key={metaIndex}>{value}</span>)}</span>}
         </button>;
       })}
     </div>;

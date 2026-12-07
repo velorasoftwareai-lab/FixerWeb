@@ -20,7 +20,7 @@ export const CLIENTS_TABLE_COLUMNS = [
   { key: 'client_kind', mobile: 'badge', label: 'Rodzaj klienta', align: 'left', width: 150 },
   { key: 'phone', mobile: 'sub', label: 'Telefon', align: 'left', width: 135 },
   { key: 'email', label: 'Email', align: 'left' },
-  { key: 'city', mobile: 'sub', label: 'Miasto', align: 'left', width: 120 },
+  { key: 'city', mobile: 'meta', label: 'Miasto', align: 'left', width: 120 },
   { key: 'nip', label: 'NIP', align: 'left', width: 110 }
 ];
 

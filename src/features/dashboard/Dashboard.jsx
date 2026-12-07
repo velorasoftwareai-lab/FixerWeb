@@ -157,7 +157,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
       {!attentionItems.length && renderDashboardEmpty('Brak spraw wymagających uwagi.')}
     </div>;
 
-    if (id === 'activeServices') return <div className="dashboard-table-scroll">{activeServices.length ? <table className="dashboard-mini-table">
+    if (id === 'activeServices') return <div className="dashboard-table-scroll">{activeServices.length ? <table className="dashboard-mini-table dashboard-mini-table--services">
       <thead><tr><th>Numer</th><th>Sprzęt</th><th>Status</th><th>Termin</th></tr></thead>
       <tbody>
         {activeServices.slice(0, 10).map((order) => <tr key={order.id ?? order.service_number} onClick={() => onNavigate('service', { type: 'service', serviceOrderId: order.id })}>
@@ -168,7 +168,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
       </tbody>
     </table> : renderDashboardEmpty('Brak aktywnych serwisów.')}</div>;
 
-    if (id === 'activeRentalsPanel') return <div className="dashboard-table-scroll">{activeRentals.length ? <table className="dashboard-mini-table">
+    if (id === 'activeRentalsPanel') return <div className="dashboard-table-scroll">{activeRentals.length ? <table className="dashboard-mini-table dashboard-mini-table--rentals">
       <thead><tr><th>Numer</th><th>Klient</th><th>Termin zwrotu</th><th>Status</th></tr></thead>
       <tbody>
         {activeRentals.slice(0, 10).map((rental) => {
@@ -182,7 +182,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
       </tbody>
     </table> : renderDashboardEmpty('Brak aktywnych wypożyczeń.')}</div>;
 
-    if (id === 'todayTasks') return <div className="dashboard-table-scroll">{activeTasks.length ? <table className="dashboard-mini-table">
+    if (id === 'todayTasks') return <div className="dashboard-table-scroll">{activeTasks.length ? <table className="dashboard-mini-table dashboard-mini-table--tasks">
       <thead><tr><th>Tytuł</th><th>Priorytet</th><th>Termin</th></tr></thead>
       <tbody>
         {activeTasks.slice(0, 10).map((task) => <tr key={task.id ?? task.localId} onClick={() => onNavigate('projects', { type: 'projects', taskId: task.id ?? task.localId })}>
