@@ -3,7 +3,10 @@
    Standard: docs/STANDARD_WYGLADU.md. */
 
 .modal-card.client-card{
-  padding:var(--fw-gap-5) var(--fw-gap-5) var(--fw-gap-4);
+  height:auto!important;
+  min-height:420px;
+  max-height:calc(100vh - 48px);
+  padding:var(--fw-gap-4) var(--fw-gap-5);
   display:flex;
   flex-direction:column;
   overflow:hidden;
@@ -16,29 +19,28 @@
 .modal-card.client-card .client-card-tabs{flex:0 0 auto;margin:0;padding:0}
 .modal-card.client-card .client-card-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:var(--fw-gap-1)}
 
-.client-card-form{display:flex;flex-direction:column;gap:var(--fw-gap-5)}
+.client-card-form{display:flex;flex-direction:column;gap:var(--fw-gap-4)}
 .modal-card.client-card .client-card-section{border:0;background:none;padding:0;margin:0}
-.modal-card.client-card .client-card-section + .client-card-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-4)}
+.modal-card.client-card .client-card-section + .client-card-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-3)}
 .modal-card.client-card .client-card-section-title{
-  margin:0 0 var(--fw-gap-3);
-  font-size:var(--fw-text-sm);
+  margin:0 0 var(--fw-gap-2);
+  font-size:var(--fw-text-xs);
+  text-transform:uppercase;letter-spacing:.06em;
   font-weight:600;
-  letter-spacing:0;
-  text-transform:none;
-  color:var(--fw-color-text-strong);
+  color:var(--fw-color-text-muted);
 }
 
 .modal-card.client-card .client-card-grid{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:var(--fw-gap-3) var(--fw-gap-4);
+  gap:var(--fw-gap-2) var(--fw-gap-3);
   align-items:start;
 }
 .modal-card.client-card .client-card-grid > *{min-width:0;max-width:none;width:auto;grid-area:auto;grid-column:auto;justify-self:stretch}
 .modal-card.client-card .client-card-grid > .cc-span-2{grid-column:span 2}
 .modal-card.client-card .client-card-grid > .cc-span-4{grid-column:1 / -1}
 
-.modal-card.client-card .app-form-field{display:flex;flex-direction:column;gap:var(--fw-gap-1);font-size:var(--fw-text-sm);font-weight:500;color:var(--fw-color-text-soft)}
+.modal-card.client-card .app-form-field{display:flex;flex-direction:column;gap:2px;font-size:var(--fw-text-xs);font-weight:500;color:var(--fw-color-text-soft)}
 .modal-card.client-card .app-form-field input,
 .modal-card.client-card .app-form-field select{
   width:100%;
@@ -48,7 +50,7 @@
   font-size:var(--fw-text-base);
   border-radius:var(--fw-round-md);
 }
-.modal-card.client-card .app-form-field textarea{width:100%;min-height:96px;padding:var(--fw-gap-2) var(--fw-gap-3);font-size:var(--fw-text-base);border-radius:var(--fw-round-md)}
+.modal-card.client-card .app-form-field textarea{width:100%;min-height:64px;padding:var(--fw-gap-2) var(--fw-gap-3);font-size:var(--fw-text-base);border-radius:var(--fw-round-md)}
 
 /* błąd pola: wyraźny, czerwony, czytelny */
 .modal-card.client-card .app-form-field small.ds-error-message{
@@ -72,7 +74,7 @@
 }
 
 /* Kartoteka: zakładka Przegląd */
-.client-overview{display:flex;flex-direction:column;gap:var(--fw-gap-5)}
+.client-overview{display:flex;flex-direction:column;gap:var(--fw-gap-4)}
 .client-overview-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--fw-gap-3)}
 .client-overview-tags{display:flex;align-items:center;gap:var(--fw-gap-2);min-width:0}
 .client-overview-type{font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
