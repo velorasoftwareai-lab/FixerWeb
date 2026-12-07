@@ -6,7 +6,7 @@ jeszcze automatycznego rejestru wdrożonych migracji, dlatego stan każdego
 
 ## Kolejność
 
-Uruchamiaj pliki `supabase/001_*.sql`–`supabase/050_*.sql` rosnąco. Numery są
+Uruchamiaj pliki `supabase/001_*.sql`–`supabase/052_*.sql` rosnąco. Numery są
 unikalne i ciągłe; kontroluje to komenda:
 
 ```bash
@@ -22,7 +22,8 @@ Najważniejsze grupy:
 | 020–023 | Ustawienia aplikacji, notatki i kolejność zadań projektowych |
 | 024–030 | Użytkownicy, uprawnienia projektów i profile |
 | 031–046 | Chat, integralność danych i cykl życia konwersacji |
-| 047–050 | Realtime organizera, replica identity i ręczne sortowanie |
+| 047–051 | Realtime organizera, replica identity i ręczne sortowanie |
+| 052 | Pełna kopia zapasowa i bezpieczne przywracanie (tylko admin, bez kasowania) |
 
 ## Przed wdrożeniem
 
