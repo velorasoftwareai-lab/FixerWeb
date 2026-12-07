@@ -34,6 +34,9 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
       return next;
     });
   };
+  const markAllReturned = () => {
+    setReturnedItemIds((current) => new Set([...current, ...baseItems.filter((item) => item.id && item.status === 'issued').map((item) => item.id)]));
+  };
   const updateReturnDetail = (itemId, key, value) => {
     setReturnDetails((current) => ({
       ...current,
@@ -101,7 +104,7 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
     focusReturnScanner();
   }, []);
 
-  return <ResizableModalFrame className="rental-return-modal" storageKey="fixer-rental-return-modal" defaultSize={{ width: 820, height: 620 }} minSize={{ width: 680, height: 460 }} eyebrow="Zwrot" title="Rejestracja zwrotu" onClose={onClose} footer={<><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={confirmReturn} disabled={!hasIssuedSelection && !allReturned}><CheckCircle2 size={16} />Zatwierdź zwrot</ButtonPrimary></>}>
+  return <ResizableModalFrame className="rental-return-modal rental-return-card" storageKey="fixer-rental-return-modal-v2" defaultSize={{ width: 1000, height: 680 }} minSize={{ width: 680, height: 460 }} eyebrow="Zwrot" title="Rejestracja zwrotu" onClose={onClose} footer={<><ButtonSecondary className="rental-return-all" onClick={markAllReturned} disabled={allReturned}><CheckCircle2 size={16} />Zaznacz wszystkie</ButtonSecondary><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={confirmReturn} disabled={!hasIssuedSelection && !allReturned}><CheckCircle2 size={16} />Zatwierdź zwrot</ButtonPrimary></>}>
     {notice && <AppNotice variant="error" className="service-form-notice">{notice}</AppNotice>}
     <div className="rental-return-summary">
       <strong>{rental.rental_number}</strong>

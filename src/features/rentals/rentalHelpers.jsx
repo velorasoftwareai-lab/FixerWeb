@@ -22,14 +22,14 @@ export function summarizeDistinctValues(values, limit = 2) {
 }
 
 export const RENTALS_TABLE_COLUMNS = [
-  { key: 'rental_number', label: 'Numer', align: 'left', width: 150 },
+  { key: 'rental_number', label: 'Numer', align: 'left', width: 175 },
   { key: 'client', label: 'Klient', align: 'left' },
   { key: 'items_summary', label: 'Sprzęt', align: 'left' },
   { key: 'items_count', label: 'Poz.', align: 'right', width: 64 },
   { key: 'start_date_display', label: 'Wydano', align: 'left', width: 104 },
-  { key: 'planned_return_display', label: 'Termin zwrotu', align: 'left', width: 150, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
-  { key: 'status', label: 'Status', align: 'left', width: 170 },
-  { key: 'rental_type', label: 'Typ', align: 'left', width: 110 }
+  { key: 'planned_return_display', label: 'Termin zwrotu', align: 'left', width: 130, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
+  { key: 'status', label: 'Status', align: 'left', width: 160 },
+  { key: 'rental_type', label: 'Typ', align: 'left', width: 100 }
 ];
 
 export const RENTAL_SELECTED_EQUIPMENT_COLUMNS = [
