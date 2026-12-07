@@ -11,6 +11,10 @@ import { DataTable } from '../../shared/DataTable.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
+import { useMediaQuery } from '../../shared/useMediaQuery.js';
+
+// Telefon i tablet (menu ☰): notatka otwiera się na pełnym ekranie zamiast panelu z boku.
+export const NOTES_FULLSCREEN_QUERY = '(max-width: 1024px)';
 
 export function NoteColorPicker({ value, onChange, disabled = false }) {
   const legacyColors = {
@@ -49,7 +53,7 @@ export function noteColorStyle(noteColor) {
     : undefined;
 }
 
-export function NoteDetailsPanel({ note, collapsed, width, onResizeStart, onToggleCollapse, onSave, onDelete, onRegisterSave, onColorPreview, busy = false }) {
+export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, onResizeStart, onToggleCollapse, onSave, onDelete, onRegisterSave, onColorPreview, busy = false }) {
   const [form, setForm] = useState(() => ({
     title: note?.title ?? '',
     content: note?.content ?? '',
@@ -140,24 +144,7 @@ export function NoteDetailsPanel({ note, collapsed, width, onResizeStart, onTogg
     }, 150);
   };
 
-  if (collapsed) {
-    return <aside className="project-details-collapsed" onClick={onToggleCollapse}>
-      <button type="button" onClick={(event) => { event.stopPropagation(); onToggleCollapse(); }} title="Pokaż szczegóły"><ChevronRight size={15} /><span>Szczegóły</span></button>
-    </aside>;
-  }
-
-  return <aside className="project-details-panel notes-details-panel" style={{ width: `${width}px` }}>
-    <div className="project-details-splitter" onMouseDown={onResizeStart} title="Zmień szerokość panelu" />
-    <div className="project-details-header">
-      <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>
-      <div>
-        <span className="project-details-type">Notatka</span>
-        <strong>{note ? (String(form.title ?? '').trim() || 'Notatka bez tytułu') : 'Wybierz notatkę'}</strong>
-        {note && <span>Edycja: {note.updated_at ? formatDashboardDate(note.updated_at) : '—'}</span>}
-      </div>
-    </div>
-    {!note && <div className="notes-details-empty"><EmptyState title="Wybierz notatkę z listy lub kart." /></div>}
-    {note && <div className="project-details-body notes-details-body">
+  const renderBody = () => <div className="project-details-body notes-details-body">
       <div className="project-details-toolbar">
         <button type="button" className={`project-icon-action ${form.pinned ? 'is-active' : ''}`} onClick={() => update('pinned', !form.pinned)} aria-label={form.pinned ? 'Odepnij notatkę' : 'Przypnij notatkę'} title={form.pinned ? 'Odepnij' : 'Przypnij'}><Pin size={15} /></button>
         <div className="notes-details-color-control">
@@ -184,7 +171,41 @@ export function NoteDetailsPanel({ note, collapsed, width, onResizeStart, onTogg
           <ButtonSecondary className="notes-form-action-button" onClick={() => onDelete?.(note)} disabled={busy || saveStatus === 'saving'}><Trash2 size={16} />Usuń</ButtonSecondary>
         </div>
       </div>
-    </div>}
+    </div>;
+
+  const closeFullscreen = () => {
+    if (saveStatus === 'dirty' && String(formRef.current.title ?? '').trim()) persistNote({ autosave: true });
+    onToggleCollapse?.();
+  };
+
+  if (fullscreen) {
+    return <aside className="project-details-panel notes-details-panel notes-details-fullscreen">
+      <div className="project-details-header notes-fullscreen-header">
+        <button type="button" className="app-button app-button-secondary notes-back-button" onClick={closeFullscreen}><ChevronLeft size={18} />Notatki</button>
+        <SaveStatusIndicator status={saveStatus} className="notes-save-status" />
+      </div>
+      {note && renderBody()}
+    </aside>;
+  }
+
+  if (collapsed) {
+    return <aside className="project-details-collapsed" onClick={onToggleCollapse}>
+      <button type="button" onClick={(event) => { event.stopPropagation(); onToggleCollapse(); }} title="Pokaż szczegóły"><ChevronRight size={15} /><span>Szczegóły</span></button>
+    </aside>;
+  }
+
+  return <aside className="project-details-panel notes-details-panel" style={{ width: `${width}px` }}>
+    <div className="project-details-splitter" onMouseDown={onResizeStart} title="Zmień szerokość panelu" />
+    <div className="project-details-header">
+      <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>
+      <div>
+        <span className="project-details-type">Notatka</span>
+        <strong>{note ? (String(form.title ?? '').trim() || 'Notatka bez tytułu') : 'Wybierz notatkę'}</strong>
+        {note && <span>Edycja: {note.updated_at ? formatDashboardDate(note.updated_at) : '—'}</span>}
+      </div>
+    </div>
+    {!note && <div className="notes-details-empty"><EmptyState title="Wybierz notatkę z listy lub kart." /></div>}
+    {note && renderBody()}
   </aside>;
 }
 
@@ -227,6 +248,8 @@ export function NotatkiModule({ isActive = false }) {
   const [selectedNoteId, setSelectedNoteId] = useState(() => localStorage.getItem(NOTES_DETAILS_SELECTED_KEY));
   const [detailsCollapsed, setDetailsCollapsed] = useState(getSavedNotesDetailsCollapsed);
   const [detailsWidth, setDetailsWidth] = useState(getSavedNotesDetailsWidth);
+  const isFullscreenLayout = useMediaQuery(NOTES_FULLSCREEN_QUERY);
+  const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const notesWorkspaceRef = useRef(null);
   const detailsWidthRef = useRef(detailsWidth);
   detailsWidthRef.current = detailsWidth;
@@ -325,7 +348,11 @@ export function NotatkiModule({ isActive = false }) {
     ?? tableRows[0]?._note
     ?? null;
 
-  const selectNote = (note) => setSelectedNoteId(String(note.id ?? note.localId));
+  const selectNote = (note) => {
+    setSelectedNoteId(String(note.id ?? note.localId));
+    setFullscreenOpen(true);
+  };
+  const noteOpenFullscreen = isFullscreenLayout && fullscreenOpen && Boolean(selectedNote);
 
   const upsertRow = (saved) => {
     if (!saved) return;
@@ -347,6 +374,7 @@ export function NotatkiModule({ isActive = false }) {
     setBusy(false);
     if (result.error) { setNotice(humanizeError(result.error, 'Błąd tworzenia notatki')); return; }
     upsertRow(result.data);
+    setFullscreenOpen(true);
   };
 
   const handleSave = async (note, { autosave = false } = {}) => {
@@ -378,6 +406,7 @@ export function NotatkiModule({ isActive = false }) {
         setBusy(false);
         if (result.error) { setNotice(humanizeError(result.error, 'Błąd usuwania notatki')); return; }
         setRows((current) => current.filter((row) => String(row.id ?? row.localId) !== String(note.id ?? note.localId)));
+        setFullscreenOpen(false);
       }
     });
   };
@@ -461,9 +490,9 @@ export function NotatkiModule({ isActive = false }) {
     { key: 'created_display', label: 'Utworzono', width: 110 }
   ];
 
-  return <div className={`module-page projects-module-page notes-module-page ${detailsCollapsed ? 'details-collapsed' : ''}`}>
+  return <div className={`module-page projects-module-page notes-module-page ${detailsCollapsed ? 'details-collapsed' : ''} ${isFullscreenLayout ? 'notes-fullscreen-layout' : ''} ${noteOpenFullscreen ? 'notes-note-open' : ''}`}>
     <div className="projects-workspace" ref={notesWorkspaceRef}>
-      <div className="projects-list-pane">
+      {!noteOpenFullscreen && <div className="projects-list-pane">
         <section className="panel hero-panel projects-actions-panel">
           <div className="module-actions">
             <AppButton variant="primary" className="module-action-button" onClick={handleCreate} disabled={busy}><Plus size={16} />Notatka</AppButton>
@@ -498,14 +527,15 @@ export function NotatkiModule({ isActive = false }) {
               openLabel="Otwórz" editLabel="Edytuj" deleteLabel="Usuń"
             />}
         </section>
-      </div>
-      <NoteDetailsPanel
+      </div>}
+      {(!isFullscreenLayout || noteOpenFullscreen) && <NoteDetailsPanel
         key={selectedNote ? String(selectedNote.id ?? selectedNote.localId) : 'no-note'}
         note={selectedNote}
         collapsed={detailsCollapsed}
+        fullscreen={noteOpenFullscreen}
         width={detailsWidth}
         onResizeStart={startDetailsResize}
-        onToggleCollapse={() => setDetailsCollapsed((value) => !value)}
+        onToggleCollapse={() => (noteOpenFullscreen ? setFullscreenOpen(false) : setDetailsCollapsed((value) => !value))}
         onSave={handleSave}
         onDelete={handleDelete}
         onRegisterSave={(fn) => { saveCurrentNoteRef.current = fn; }}
@@ -513,7 +543,7 @@ export function NotatkiModule({ isActive = false }) {
           String(row.id ?? row.localId) === String(noteId) ? { ...row, note_color: noteColor } : row
         )))}
         busy={busy}
-      />
+      />}
     </div>
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div>;

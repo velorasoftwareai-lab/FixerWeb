@@ -1749,3 +1749,42 @@ body.resizing-project-task-inspector *{
     min-width:300px;
   }
 }
+
+/* Telefon i tablet (≤1024px): jeden ekran naraz (lista → projekt → zadanie),
+   na górze przycisk powrotu. Bez bocznych paneli i zwijanych pasków. */
+.projects-module-page.projects-stacked .projects-workspace{
+  display:block;
+  position:static;
+  overflow:visible;
+  min-height:0;
+}
+.projects-module-page.projects-stacked .projects-list-pane,
+.projects-module-page.projects-stacked .projects-workspace > .project-details-panel,
+.projects-module-page.projects-stacked .projects-workspace > aside{
+  position:static;
+  inset:auto;
+  width:100%!important;
+  max-width:100%;
+  min-width:0;
+  flex:none;
+  height:auto;
+}
+.projects-module-page.projects-stacked .project-details-splitter,
+.projects-module-page.projects-stacked .projects-left-collapse-button,
+.projects-module-page.projects-stacked .project-details-header .project-icon-action[aria-label="Zwiń panel"]{
+  display:none!important;
+}
+.projects-module-page .projects-stack-back{
+  display:flex;
+  margin-bottom:var(--fw-gap-2);
+}
+.projects-module-page .projects-stack-back-button{
+  min-height:var(--fw-control-md);
+  gap:var(--fw-gap-1);
+  max-width:100%;
+}
+.projects-module-page .projects-stack-back-button span{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}

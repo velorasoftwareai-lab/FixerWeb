@@ -5,6 +5,8 @@
 .filter-bar-toggle,
 .app-shell .client-filter-bar > .filter-bar-toggle,
 .app-shell .client-filter-bar > label.filter-bar-toggle{display:none}
+.phone-view-select,
+.app-shell .client-filter-bar > label.phone-view-select{display:none}
 
 /* Karty listy */
 .data-cards{display:flex;flex-direction:column;gap:var(--fw-gap-2)}
@@ -19,7 +21,7 @@
 .app-shell .data-card:active{background:var(--fw-color-hover)}
 .app-shell .data-card.is-overdue{border-left:3px solid var(--fw-color-danger)}
 .data-card-top{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-2);min-width:0}
-.data-card-top .status-pill,.data-card-top .app-status-pill{flex:0 0 auto}
+.data-card-top .status-pill,.data-card-top .app-status-pill{flex:0 0 auto;white-space:nowrap}
 .data-card-title{min-width:0;font-size:var(--fw-text-base);font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .data-card-sub{font-size:var(--fw-text-sm);color:var(--fw-color-text-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .data-card-meta{display:flex;flex-wrap:wrap;gap:0 var(--fw-gap-2);font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
@@ -88,4 +90,13 @@
   .app-shell .modal-backdrop > .confirm-dialog .app-modal-footer > *{flex:1 1 0;width:auto}
   .app-shell .notifications-dropdown{background:var(--fw-color-surface) !important;backdrop-filter:none}
   .app-shell .notifications-dropdown .notifications-empty{align-self:start}
+}
+
+/* Telefon: zakładki widoku przeniesione do panelu „Filtry” (PhoneViewSelect).
+   Jeden rząd: szukaj + Filtry. Kropka na przycisku = wybrany inny widok niż domyślny. */
+@media (max-width: 640px){
+  .app-shell .module-view-tabs{display:none !important}
+  .app-shell .client-filter-bar > .filter-bar-toggle{position:relative}
+  .app-shell .client-filter-bar > .filter-bar-toggle.has-active-filter::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--fw-round-pill, 999px);background:var(--fw-color-primary)}
+  .app-shell .client-filter-bar:has(.filter-bar-toggle input:checked) > .phone-view-select .app-select{width:100%;max-width:none}
 }

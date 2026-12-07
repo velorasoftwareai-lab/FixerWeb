@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FilterToggle } from '../../shared/FilterToggle.jsx';
+import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
@@ -314,11 +314,12 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
       {dashboardRentalFilter !== 'all' && <div className="notice rentals-command-notice">Pokazuję tylko zwroty zaplanowane na dziś. <button type="button" className="inline-notice-button" onClick={() => setDashboardRentalFilter('all')}>Pokaż wszystko</button></div>}
     </section>
     <section className="panel rentals-table-panel rentals-records-section">
-      <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok wypożyczeń">
+      <AppTabs className="record-tabs rentals-view-tabs module-view-tabs" aria-label="Widok wypożyczeń">
         {[['active', 'Aktywne'], ['overdue', 'Po terminie'], ['returned', 'Zwrócone'], ['all', 'Wszystkie']].map(([key, label]) => <button key={key} type="button" aria-selected={view === key && dashboardRentalFilter === 'all'} className={`${view === key && dashboardRentalFilter === 'all' ? 'active' : ''}${key === 'overdue' && viewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => { setView(key); setDashboardRentalFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key]}</span></button>)}
       </AppTabs>
-      <div className="client-filter-bar rentals-filter-bar"><FilterToggle />
+      <div className="client-filter-bar rentals-filter-bar"><FilterToggle active={view !== 'active' || dashboardRentalFilter !== 'all'} />
         <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, sprzęt, marka, model" /></label>
+        <PhoneViewSelect value={view} onChange={(key) => { setView(key); setDashboardRentalFilter('all'); }} items={[['active', 'Aktywne'], ['overdue', 'Po terminie'], ['returned', 'Zwrócone'], ['all', 'Wszystkie']].map(([key, label]) => ({ value: key, label, count: viewCounts[key] }))} />
         <label>Typ wypożyczenia<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option>{rentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}</AppSelect></label>
         <AppButton variant="secondary" className="filter-clear-button" onClick={clearRentalFilters}>Wyczyść</AppButton>
       </div>
