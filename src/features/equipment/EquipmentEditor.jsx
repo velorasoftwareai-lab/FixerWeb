@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Save } from 'lucide-react';
+import { Barcode, CalendarDays, Hash, MapPin, Package, Pencil, Plus, Save, Tag, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, FormField, AppNotice } from '../../design-system';
 import { fetchRentals } from '../../services/rentalsService';
 import { getLocalEquipmentDictionaryNames } from '../../services/equipmentDictionariesService';
@@ -73,10 +73,11 @@ export function buildEquipmentCardNotes(form) {
 }
 
 
-export function EquipmentEditor({ equipment, equipmentRows = [], categories = getLocalEquipmentDictionaryNames('category'), statuses = getLocalEquipmentDictionaryNames('status'), locations = getLocalEquipmentDictionaryNames('location'), conditions = getActiveConfigDictionaryNames('equipmentConditions'), initialTab = 'basic', onClose, onSave, onOpenRental }) {
+export function EquipmentEditor({ equipment, equipmentRows = [], categories = getLocalEquipmentDictionaryNames('category'), statuses = getLocalEquipmentDictionaryNames('status'), locations = getLocalEquipmentDictionaryNames('location'), conditions = getActiveConfigDictionaryNames('equipmentConditions'), initialTab, onClose, onSave, onOpenRental }) {
   const cardData = parseEquipmentCardNotes(equipment?.notes);
   const isInitialSetCard = equipment?.category === EQUIPMENT_SET_CATEGORY || Array.isArray(equipment?.set_items) && equipment.set_items.length > 0;
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const isNewRecord = !equipment?.id && !equipment?.localId;
+  const [activeTab, setActiveTab] = useState(initialTab || (isNewRecord || isInitialSetCard ? 'basic' : 'overview'));
   const [rentalHistoryRows, setRentalHistoryRows] = useState([]);
   const [rentalHistoryLoading, setRentalHistoryLoading] = useState(false);
   const [rentalHistoryError, setRentalHistoryError] = useState('');
@@ -193,6 +194,7 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
       return;
     }
 
+
     const result = await onSave({
       id: form.id,
       localId: form.localId,
@@ -239,7 +241,6 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
   const fieldClass = (key) => errors[key] ? 'field-error' : undefined;
 
   useEffect(() => {
-    if (activeTab !== 'history') return undefined;
     if (!form.id) {
       setRentalHistoryRows([]);
       setRentalHistoryError('');
@@ -278,151 +279,239 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
       if (active) setRentalHistoryLoading(false);
     });
     return () => { active = false; };
-  }, [activeTab, form.id]);
+  }, [form.id]);
 
-  const renderEquipmentHistory = () => <div className="equipment-section-panel equipment-rental-history-panel">
-    <div className="section-title">Historia wypożyczeń</div>
+  const renderEquipmentHistory = () => <div className="equipment-card-form">
+    <section className="equipment-card-section">
+    <h3 className="equipment-card-section-title">Historia wypożyczeń</h3>
     {rentalHistoryError && <AppNotice variant="warning">{rentalHistoryError}</AppNotice>}
     {rentalHistoryLoading
       ? <div className="loading-line">Pobieranie historii sprzętu...</div>
       : rentalHistoryRows.length
         ? <DataTable
-            storageKey={`equipment-rental-history-${form.id ?? form.localId ?? 'new'}`}
-            columns={[{ key: 'date', label: 'Wydano' }, { key: 'completed', label: 'Zwrócono' }, { key: 'document', label: 'Wypożyczenie' }, { key: 'client', label: 'Klient' }, { key: 'quantity', label: 'Liczba' }, { key: 'status', label: 'Status' }]}
+            storageKey="equipment-rental-history-v2"
+            columns={[{ key: 'date', label: 'Wydano', width: 104 }, { key: 'completed', label: 'Zwrócono', width: 104 }, { key: 'document', label: 'Wypożyczenie', width: 170 }, { key: 'client', label: 'Klient' }, { key: 'status', label: 'Status', width: 160, renderCell: (row) => <StatusPill value={row.status} /> }]}
             rows={rentalHistoryRows}
             onRowClick={(row) => onOpenRental?.(row._rentalId)}
             onOpen={(row) => onOpenRental?.(row._rentalId)}
             openLabel="Otwórz wypożyczenie"
           />
-        : !rentalHistoryError && <div className="notice">Brak wypożyczeń powiązanych z tym sprzętem.</div>}
-    {!isSetCard && <FormField label="Uwagi ręczne"><AppTextarea resizeKey="fixer:ui-resize:equipment-editor:historyNotes" value={form.history_notes} onChange={(event) => update('history_notes', event.target.value)} placeholder="Dodatkowe uwagi niezależne od historii systemowej." /></FormField>}
+        : !rentalHistoryError && <p className="client-overview-empty">Ten sprzęt nie był jeszcze wypożyczany.</p>}
+    </section>
+    {!isSetCard && <section className="equipment-card-section"><FormField label="Uwagi do historii"><AppTextarea rows={3} value={form.history_notes} onChange={(event) => update('history_notes', event.target.value)} placeholder="Dodatkowe uwagi niezależne od historii systemowej." /></FormField></section>}
   </div>;
 
   const tabs = [
-    { id: 'basic', label: 'Dane podstawowe' },
-    { id: 'gallery', label: 'Galeria' },
-    { id: 'attachments', label: 'Załączniki' },
-    { id: 'history', label: 'Historia' },
-    { id: 'service', label: 'Serwis' },
-    { id: 'relations', label: 'Powiązania / Zestawy' }
+    ...(isNewRecord ? [] : [{ id: 'overview', label: 'Przegląd' }]),
+    { id: 'basic', label: isNewRecord ? 'Dane' : 'Dane i edycja' },
+    ...(isNewRecord ? [] : [{ id: 'history', label: 'Historia', count: rentalHistoryRows.length }]),
+    { id: 'service', label: 'Serwis i uwagi' },
+    { id: 'files', label: 'Zdjęcia i pliki', count: form.gallery.length + form.attachments.length }
   ];
+  const isEditTab = activeTab !== 'overview' && activeTab !== 'history';
+  const cardFooter = (saveLabel) => isEditTab
+    ? <><AppButton variant="secondary" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />{saveLabel}</AppButton></>
+    : <AppButton variant="secondary" onClick={onClose}>Zamknij</AppButton>;
+  const subtitle = [form.brand, form.model, form.serial ? `SN ${form.serial}` : ''].filter(Boolean).join(' · ');
+  const tabButtons = (items, label) => items.length > 1 && <AppTabs className="record-tabs rentals-view-tabs equipment-card-tabs" aria-label={label}>
+    {items.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}</button>)}
+  </AppTabs>;
 
   if (isSetCard) {
     return (
       <ResizableModalFrame
-        className="equipment-card-modal set-card-modal"
-        storageKey="fixer-equipment-modal"
-        defaultSize={{ width: 1120, height: 720 }}
-        minSize={{ width: 860, height: 560 }}
+        className="equipment-card-modal set-card-modal equipment-card"
+        storageKey="fixer-equipment-card"
+        defaultSize={{ width: 1040, height: 780 }}
+        minSize={{ width: 720, height: 520 }}
         eyebrow="Zestaw sprzętu"
-        title="Karta zestawu"
+        title={isNewRecord ? 'Nowy zestaw' : (form.name || 'Zestaw bez nazwy')}
+        description={`${form.set_items.length} ${form.set_items.length === 1 ? 'składnik' : 'składników'} · ${calculatedSetStatus}`}
         onClose={onClose}
-        footer={<><AppButton variant="secondary" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />Zapisz zestaw</AppButton></>}
+        footer={cardFooter('Zapisz zestaw')}
       >
-        {saveError && <AppNotice variant="error" className="service-form-notice">{saveError}</AppNotice>}
-        <AppTabs className="record-tabs" aria-label="Sekcje karty zestawu">
-          <button type="button" aria-selected={activeTab !== 'history'} className={activeTab !== 'history' ? 'active' : ''} onClick={() => setActiveTab('basic')}>Dane zestawu</button>
-          <button type="button" aria-selected={activeTab === 'history'} className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}>Historia</button>
-        </AppTabs>
-        {activeTab !== 'history' && <div className="set-card-content">
-          <div className="equipment-section-panel set-details-panel">
-            <div className="section-title">Dane zestawu</div>
-            <div className="set-basic-grid">
-              <FormField className="set-name-field" label="Nazwa zestawu *" error={errors.name}><AppInput className={fieldClass('name')} value={form.name} onChange={(event) => update('name', event.target.value)} placeholder="np. Walizka streamingowa" /></FormField>
-              <FormField label="Numer seryjny"><AppInput value={form.serial} onChange={(event) => update('serial', event.target.value)} placeholder="opcjonalnie" /></FormField>
-              <FormField label="Kod kreskowy / QR"><AppInput value={form.barcode} onChange={(event) => update('barcode', event.target.value)} placeholder="opcjonalnie" /></FormField>
-              <FormField label="Status"><AppInput value={calculatedSetStatus} readOnly className="readonly-input" /></FormField>
-              <FormField label="Lokalizacja"><AppSelect value={form.location} onChange={(event) => update('location', event.target.value)}>{safeLocations.map((location) => <option key={location} value={location}>{location}</option>)}</AppSelect></FormField>
-              <FormField label="Stan techniczny"><AppSelect value={form.condition} onChange={(event) => update('condition', event.target.value)}>{safeConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
-              <FormField className="set-description-field" label="Opis zestawu"><AppTextarea resizeKey="fixer:ui-resize:set-editor:description" value={form.description} onChange={(event) => update('description', event.target.value)} placeholder="Krótki opis, przeznaczenie lub zawartość zestawu." /></FormField>
-            </div>
-          </div>
-          <div className="equipment-section-panel set-builder-panel set-card-components-panel">
-            <div className="set-builder-header">
-              <div>
-                <div className="section-title">Składniki zestawu</div>
-                <p className="muted">Składniki wybierasz z magazynu. Po zapisaniu zostaną zablokowane jako „Składnik zestawu".</p>
+        {saveError && <AppNotice variant="error" className="equipment-card-notice">{saveError}</AppNotice>}
+        {tabButtons([{ id: 'basic', label: 'Dane zestawu' }, ...(isNewRecord ? [] : [{ id: 'history', label: 'Historia', count: rentalHistoryRows.length }])], 'Sekcje karty zestawu')}
+        <div className="equipment-card-body">
+          {activeTab !== 'history' && <div className="equipment-card-form">
+            <section className="equipment-card-section">
+              <h3 className="equipment-card-section-title">Dane zestawu</h3>
+              <div className="equipment-card-grid">
+                <FormField className="ec-span-2" label="Nazwa zestawu" required error={errors.name}><AppInput className={fieldClass('name')} value={form.name} onChange={(event) => update('name', event.target.value)} placeholder="np. Walizka streamingowa" /></FormField>
+                <FormField label="Numer seryjny"><AppInput value={form.serial} onChange={(event) => update('serial', event.target.value)} placeholder="opcjonalnie" /></FormField>
+                <FormField label="Kod kreskowy / QR"><AppInput value={form.barcode} onChange={(event) => update('barcode', event.target.value)} placeholder="opcjonalnie" /></FormField>
+                <FormField label="Status (ze składników)"><AppInput value={calculatedSetStatus} readOnly className="readonly-input" /></FormField>
+                <FormField label="Lokalizacja"><AppSelect value={form.location} onChange={(event) => update('location', event.target.value)}>{safeLocations.map((location) => <option key={location} value={location}>{location}</option>)}</AppSelect></FormField>
+                <FormField label="Stan techniczny"><AppSelect value={form.condition} onChange={(event) => update('condition', event.target.value)}>{safeConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
+                <FormField label="Nr inwentarzowy"><AppInput value={form.inventory_number} onChange={(event) => update('inventory_number', event.target.value)} placeholder="opcjonalnie" /></FormField>
+                <FormField className="ec-span-4" label="Opis zestawu"><AppTextarea rows={2} value={form.description} onChange={(event) => update('description', event.target.value)} placeholder="Krótki opis, przeznaczenie lub zawartość zestawu." /></FormField>
               </div>
-              <div className="set-card-action-row">
-                <AppButton variant="secondary" size="sm" className="compact-table-button" onClick={() => setSetPickerOpen(true)}><Plus size={15} />Dodaj składniki</AppButton>
+            </section>
+            <section className="equipment-card-section">
+              <div className="equipment-card-section-head">
+                <h3 className="equipment-card-section-title">Składniki zestawu <span>{form.set_items.length}</span></h3>
+                <AppButton variant="secondary" size="sm" onClick={() => setSetPickerOpen(true)}><Plus size={15} />Dodaj składniki</AppButton>
               </div>
-            </div>
-            {form.set_items.length ? <div className="set-components-table-shell">
-              <table className="set-components-table">
-                <thead><tr><th>Nazwa</th><th>Kategoria</th><th>Marka</th><th>Model</th><th>Numer seryjny</th><th>Kod / Nr inw.</th><th>Status</th><th>Lokalizacja</th><th></th></tr></thead>
-                <tbody>{form.set_items.map((item, index) => <tr key={`${getSetItemKey(item)}-${index}`}><td><strong>{item.name}</strong></td><td>{item.category || '—'}</td><td>{item.brand || '—'}</td><td>{item.model || '—'}</td><td>{item.serial || '—'}</td><td>{item.barcode || item.inventory_number || '—'}</td><td><StatusPill value={item.status || EQUIPMENT_SET_COMPONENT_STATUS} /></td><td>{item.location || '—'}</td><td><button type="button" className="ghost-mini-button" onClick={() => removeSetItem(index)}>Usuń</button></td></tr>)}</tbody>
-              </table>
-            </div> : <div className="empty-set-box">Brak składników zestawu. Użyj przycisku „Dodaj składniki", żeby wybrać pozycje z magazynu.</div>}
-          </div>
-        </div>}
-        {activeTab === 'history' && renderEquipmentHistory()}
+              {form.set_items.length ? <div className="equipment-card-table">
+                <table>
+                  <thead><tr><th>Nazwa</th><th>Kategoria</th><th>Nr seryjny</th><th>Kod / Nr inw.</th><th>Status</th><th aria-label="Akcje" /></tr></thead>
+                  <tbody>{form.set_items.map((item, index) => <tr key={`${getSetItemKey(item)}-${index}`}>
+                    <td><span className="service-device-cell"><strong>{item.name}</strong><small>{[item.brand, item.model].filter(Boolean).join(' ')}</small></span></td>
+                    <td>{item.category || '—'}</td><td>{item.serial || '—'}</td><td>{item.barcode || item.inventory_number || '—'}</td>
+                    <td><StatusPill value={item.status || EQUIPMENT_SET_COMPONENT_STATUS} /></td>
+                    <td className="is-actions"><AppButton variant="ghost" size="sm" aria-label="Usuń z zestawu" title="Usuń z zestawu" onClick={() => removeSetItem(index)}><X size={14} /></AppButton></td>
+                  </tr>)}</tbody>
+                </table>
+              </div> : <p className="client-overview-empty">Brak składników. Użyj „Dodaj składniki”, żeby wybrać sprzęt z magazynu. Po zapisaniu składniki dostaną status „Składnik zestawu”.</p>}
+            </section>
+          </div>}
+          {activeTab === 'history' && renderEquipmentHistory()}
+        </div>
         {setPickerOpen && <EquipmentSetPicker availableItems={availableSetComponents} onClose={() => setSetPickerOpen(false)} onConfirm={(items) => { addSetItems(items); setSetPickerOpen(false); }} />}
         {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
       </ResizableModalFrame>
     );
   }
 
+  const field = (key, label, props = {}) => <FormField className={props.span ? `ec-span-${props.span}` : ''} label={label} required={props.required} error={errors[key]}><AppInput className={`${fieldClass(key) ?? ''}${props.amount ? ' is-amount' : ''}`.trim() || undefined} type={props.type || 'text'} inputMode={props.amount ? 'decimal' : undefined} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
+  const selectField = (key, label, options) => <FormField label={label}><AppSelect value={form[key]} onChange={(event) => update(key, event.target.value)}>{options.map((option) => <option key={option} value={option}>{option}</option>)}</AppSelect></FormField>;
+
   return (
     <ResizableModalFrame
-      className="equipment-card-modal"
-      storageKey="fixer-equipment-modal"
-      defaultSize={{ width: 1120, height: 720 }}
-      minSize={{ width: 860, height: 560 }}
-      eyebrow="Sprzęt"
-      title="Karta sprzętu"
+      className="equipment-card-modal equipment-card"
+      storageKey="fixer-equipment-card"
+      defaultSize={{ width: 880, height: 780 }}
+      minSize={{ width: 640, height: 480 }}
+      eyebrow={isNewRecord ? 'Sprzęt' : 'Karta sprzętu'}
+      title={isNewRecord ? 'Nowy sprzęt' : (form.name || 'Sprzęt bez nazwy')}
+      description={isNewRecord ? 'Uzupełnij nazwę, kategorię i ceny wypożyczenia.' : (subtitle || form.category)}
       onClose={onClose}
-        footer={<><AppButton variant="secondary" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />Zapisz sprzęt</AppButton></>}
-      >
-      {saveError && <AppNotice variant="error" className="service-form-notice">{saveError}</AppNotice>}
-      <AppTabs className="record-tabs" aria-label="Sekcje karty sprzętu">
-        {tabs.map((tab) => (
-          <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>
-        ))}
-      </AppTabs>
-      <div className="equipment-tab-panel">
-        {activeTab === 'basic' && <div className="equipment-basic-grid">
-          <FormField className="equipment-name-field" label="Nazwa sprzętu *" error={errors.name}><AppInput className={fieldClass('name')} value={form.name} onChange={(event) => update('name', event.target.value)} placeholder="np. Mikser Video" /></FormField>
-          <FormField label="Marka"><AppInput value={form.brand} onChange={(event) => update('brand', event.target.value)} placeholder="np. Blackmagic" /></FormField>
-          <FormField label="Model"><AppInput value={form.model} onChange={(event) => update('model', event.target.value)} placeholder="np. ATEM Mini Pro" /></FormField>
-          <FormField label="Numer seryjny"><AppInput value={form.serial} onChange={(event) => update('serial', event.target.value)} /></FormField>
-          <FormField label="Kod kreskowy / QR"><AppInput value={form.barcode} onChange={(event) => update('barcode', event.target.value)} /></FormField>
-          <FormField label="Kategoria"><AppSelect value={form.category} onChange={(event) => update('category', event.target.value)}>{categories.filter((option) => option !== EQUIPMENT_SET_CATEGORY).map((option) => <option key={option}>{option}</option>)}</AppSelect></FormField>
-          <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}>{safeStatuses.map((option) => <option key={option}>{option}</option>)}</AppSelect></FormField>
-          <FormField label="Stan techniczny"><AppSelect value={form.condition} onChange={(event) => update('condition', event.target.value)}>{safeConditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
-          <FormField label="Lokalizacja"><AppSelect value={form.location} onChange={(event) => update('location', event.target.value)}>{safeLocations.map((location) => <option key={location} value={location}>{location}</option>)}</AppSelect></FormField>
-          <FormField label="Wartość zakupu"><AppInput value={form.purchase_value} onChange={(event) => update('purchase_value', event.target.value)} placeholder="np. 2500" /></FormField>
-          <FormField label="Kaucja"><AppInput value={form.deposit} onChange={(event) => update('deposit', event.target.value)} placeholder="np. 500" /></FormField>
-          <FormField label="Cena / dzień"><AppInput value={form.price_day} onChange={(event) => update('price_day', event.target.value)} placeholder="np. 120" /></FormField>
-          <FormField label="Cena / tydzień"><AppInput value={form.price_week} onChange={(event) => update('price_week', event.target.value)} placeholder="np. 600" /></FormField>
-          <FormField className="equipment-description-field" label="Opis / zawartość"><AppTextarea resizeKey="fixer:ui-resize:equipment-editor:description" value={form.description} onChange={(event) => update('description', event.target.value)} /></FormField>
-        </div>}
-        {activeTab === 'gallery' && <div className="equipment-section-panel">
-          <div className="section-title">Galeria sprzętu</div>
-          <div className="inline-add-row"><AppInput value={newGalleryItem} onChange={(event) => setNewGalleryItem(event.target.value)} placeholder="Adres zdjęcia lub opis zdjęcia" /><AppButton variant="secondary" size="sm" className="compact-table-button" onClick={addGalleryItem}>Dodaj</AppButton></div>
-          <div className="equipment-list-box">
-            {form.gallery.length ? form.gallery.map((item, index) => <div key={`${item}-${index}`} className="equipment-list-row"><span>{item}</span><button type="button" className="ghost-mini-button" onClick={() => removeGalleryItem(index)}>Usuń</button></div>) : <p className="muted">Brak zdjęć w galerii.</p>}
-          </div>
-        </div>}
-        {activeTab === 'attachments' && <div className="equipment-section-panel">
-          <div className="section-title">Załączniki</div>
-          <div className="attachment-add-grid"><AppInput value={newAttachmentName} onChange={(event) => setNewAttachmentName(event.target.value)} placeholder="Nazwa załącznika" /><AppInput value={newAttachmentUrl} onChange={(event) => setNewAttachmentUrl(event.target.value)} placeholder="Link lub numer dokumentu" /><AppButton variant="secondary" size="sm" className="compact-table-button" onClick={addAttachment}>Dodaj</AppButton></div>
-          <div className="equipment-list-box">
-            {form.attachments.length ? form.attachments.map((item, index) => <div key={`${item.name}-${index}`} className="equipment-list-row"><span><strong>{item.name}</strong>{item.url ? ` — ${item.url}` : ''}</span><button type="button" className="ghost-mini-button" onClick={() => removeAttachment(index)}>Usuń</button></div>) : <p className="muted">Brak załączników.</p>}
-          </div>
+      footer={cardFooter('Zapisz')}
+    >
+      {saveError && <AppNotice variant="error" className="equipment-card-notice">{saveError}</AppNotice>}
+      {tabButtons(tabs, 'Sekcje karty sprzętu')}
+      <div className="equipment-card-body">
+        {activeTab === 'overview' && <EquipmentOverview item={form} historyRows={rentalHistoryRows} historyLoading={rentalHistoryLoading} historyError={rentalHistoryError} onEdit={() => setActiveTab('basic')} onShowHistory={() => setActiveTab('history')} onOpenRental={onOpenRental} />}
+        {activeTab === 'basic' && <div className="equipment-card-form">
+          <section className="equipment-card-section">
+            <h3 className="equipment-card-section-title">Identyfikacja</h3>
+            <div className="equipment-card-grid">
+              {field('name', 'Nazwa sprzętu', { span: 2, required: true, placeholder: 'np. Mikser wideo' })}
+              {field('brand', 'Marka', { placeholder: 'np. Blackmagic' })}
+              {field('model', 'Model', { placeholder: 'np. ATEM Mini Pro' })}
+              {selectField('category', 'Kategoria', categories.filter((option) => option !== EQUIPMENT_SET_CATEGORY))}
+              {field('serial', 'Numer seryjny')}
+              {field('barcode', 'Kod kreskowy / QR')}
+              {field('inventory_number', 'Nr inwentarzowy')}
+            </div>
+          </section>
+          <section className="equipment-card-section">
+            <h3 className="equipment-card-section-title">Stan i miejsce</h3>
+            <div className="equipment-card-grid">
+              {selectField('status', 'Status', safeStatuses)}
+              {selectField('condition', 'Stan techniczny', safeConditions)}
+              {selectField('location', 'Lokalizacja', safeLocations)}
+              {field('purchase_date', 'Data zakupu', { type: 'date' })}
+            </div>
+          </section>
+          <section className="equipment-card-section">
+            <h3 className="equipment-card-section-title">Ceny (zł)</h3>
+            <div className="equipment-card-grid">
+              {field('price_day', 'Cena za dzień', { amount: true, placeholder: '0' })}
+              {field('price_week', 'Cena za tydzień', { amount: true, placeholder: '0' })}
+              {field('deposit', 'Kaucja', { amount: true, placeholder: '0' })}
+              {field('purchase_value', 'Wartość zakupu', { amount: true, placeholder: '0' })}
+            </div>
+          </section>
+          <section className="equipment-card-section">
+            <FormField label="Opis / zawartość"><AppTextarea rows={3} value={form.description} onChange={(event) => update('description', event.target.value)} placeholder="Co wchodzi w skład, na co uważać przy wydaniu." /></FormField>
+          </section>
         </div>}
         {activeTab === 'history' && renderEquipmentHistory()}
-        {activeTab === 'service' && <div className="equipment-section-panel">
-          <div className="section-title">Serwis</div>
-          <AppTextarea resizeKey="fixer:ui-resize:equipment-editor:serviceNotes" className="large-notes" value={form.service_notes} onChange={(event) => update('service_notes', event.target.value)} placeholder="Historia napraw, przeglądów, usterek i zaleceń serwisowych." />
+        {activeTab === 'service' && <div className="equipment-card-form">
+          <section className="equipment-card-section">
+            <FormField label="Historia napraw, przeglądów i zalecenia serwisowe"><AppTextarea rows={10} value={form.service_notes} onChange={(event) => update('service_notes', event.target.value)} placeholder="np. 03.2026 wymiana wentylatora, przegląd co 12 miesięcy" /></FormField>
+          </section>
         </div>}
-        {activeTab === 'relations' && <div className="equipment-section-panel">
-          <div className="section-title">Powiązania / zestawy</div>
-          <div className="notice">Ten ekran służy do sprzętu pojedynczego. Zestawy tworzy się przez przycisk „Dodaj zestaw" w module Sprzęt.</div>
+        {activeTab === 'files' && <div className="equipment-card-form">
+          <section className="equipment-card-section">
+            <h3 className="equipment-card-section-title">Zdjęcia</h3>
+            <div className="equipment-card-add"><AppInput value={newGalleryItem} onChange={(event) => setNewGalleryItem(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && addGalleryItem()} placeholder="Link do zdjęcia lub opis zdjęcia" aria-label="Nowe zdjęcie" /><AppButton variant="secondary" size="sm" onClick={addGalleryItem}><Plus size={14} />Dodaj</AppButton></div>
+            {form.gallery.length ? <ul className="service-attachment-list equipment-card-list">{form.gallery.map((item, index) => <li key={`${item}-${index}`}><span className="service-attachment-type">Zdjęcie</span><span className="service-attachment-name">{item}</span><AppButton variant="ghost" size="sm" aria-label="Usuń zdjęcie" title="Usuń zdjęcie" onClick={() => removeGalleryItem(index)}><X size={14} /></AppButton></li>)}</ul> : <p className="client-overview-empty">Brak zdjęć.</p>}
+          </section>
+          <section className="equipment-card-section">
+            <h3 className="equipment-card-section-title">Załączniki</h3>
+            <div className="equipment-card-add is-double"><AppInput value={newAttachmentName} onChange={(event) => setNewAttachmentName(event.target.value)} placeholder="Nazwa, np. Instrukcja" aria-label="Nazwa załącznika" /><AppInput value={newAttachmentUrl} onChange={(event) => setNewAttachmentUrl(event.target.value)} placeholder="Link lub numer dokumentu" aria-label="Link załącznika" /><AppButton variant="secondary" size="sm" onClick={addAttachment}><Plus size={14} />Dodaj</AppButton></div>
+            {form.attachments.length ? <ul className="service-attachment-list equipment-card-list">{form.attachments.map((item, index) => <li key={`${item.name}-${index}`}><span className="service-attachment-type">Plik</span><span className="service-attachment-name">{item.name}{item.url && item.url !== item.name ? <small>{item.url}</small> : null}</span><AppButton variant="ghost" size="sm" aria-label="Usuń załącznik" title="Usuń załącznik" onClick={() => removeAttachment(index)}><X size={14} /></AppButton></li>)}</ul> : <p className="client-overview-empty">Brak załączników.</p>}
+          </section>
         </div>}
       </div>
       {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
     </ResizableModalFrame>
   );
+}
+
+function formatPrice(value) {
+  if (value === '' || value === null || value === undefined) return '—';
+  const number = Number(String(value).replace(',', '.'));
+  return Number.isFinite(number) ? `${number.toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} zł` : String(value);
+}
+
+function EquipmentOverview({ item, historyRows, historyLoading, historyError, onEdit, onShowHistory, onOpenRental }) {
+  const details = [
+    { icon: Tag, label: 'Kategoria', value: item.category },
+    { icon: MapPin, label: 'Lokalizacja', value: item.location },
+    { icon: Hash, label: 'Numer seryjny', value: item.serial },
+    { icon: Barcode, label: 'Kod / nr inwentarzowy', value: [item.barcode, item.inventory_number].filter(Boolean).join(' · ') },
+    { icon: Package, label: 'Stan techniczny', value: item.condition },
+    { icon: CalendarDays, label: 'Data zakupu', value: item.purchase_date ? formatDashboardDate(item.purchase_date) : '' }
+  ];
+  const current = historyRows.find((row) => !row.completed || row.completed === '—');
+  return <div className="client-overview">
+    <div className="client-overview-head">
+      <div className="client-overview-tags">
+        <StatusPill value={item.status} />
+        {current && <span className="client-overview-type">u klienta: {current.client} ({current.document})</span>}
+      </div>
+      <div className="client-overview-actions">
+        <AppButton variant="secondary" size="sm" onClick={onEdit}><Pencil size={15} />Edytuj dane</AppButton>
+      </div>
+    </div>
+    <div className="client-overview-stats equipment-overview-prices">
+      <div><span>Cena za dzień</span><strong>{formatPrice(item.price_day)}</strong></div>
+      <div><span>Cena za tydzień</span><strong>{formatPrice(item.price_week)}</strong></div>
+      <div><span>Kaucja</span><strong>{formatPrice(item.deposit)}</strong></div>
+      <div><span>Wypożyczeń</span><strong>{historyLoading ? '…' : historyRows.length}</strong><small>{historyRows[0] ? `ostatnio ${historyRows[0].date}` : 'jeszcze nie wypożyczany'}</small></div>
+    </div>
+    <dl className="client-overview-contact">
+      {details.map(({ icon: Icon, label, value }) => <div key={label}>
+        <dt><Icon size={15} aria-hidden="true" />{label}</dt>
+        <dd>{value || <span className="client-overview-empty">brak</span>}</dd>
+      </div>)}
+    </dl>
+    {item.description && <div className="client-overview-notes"><h3 className="equipment-card-section-title">Opis</h3><p>{item.description}</p></div>}
+    <div className="client-overview-recent">
+      <div className="client-overview-recent-head">
+        <h3 className="equipment-card-section-title">Ostatnie wypożyczenia</h3>
+        {historyRows.length > 5 && <AppButton variant="ghost" size="sm" onClick={onShowHistory}>Pokaż wszystkie ({historyRows.length})</AppButton>}
+      </div>
+      {historyError && <AppNotice variant="warning">{historyError}</AppNotice>}
+      {historyLoading
+        ? <div className="loading-line">Pobieranie historii sprzętu...</div>
+        : historyRows.length
+          ? <ul className="client-overview-list">
+              {historyRows.slice(0, 5).map((row) => <li key={row.id}>
+                <button type="button" onClick={() => onOpenRental?.(row._rentalId)}>
+                  <span className="client-overview-list-date">{row.date}</span>
+                  <span className="client-overview-list-type">{row.document}</span>
+                  <span className="client-overview-list-desc">{row.client}</span>
+                  <StatusPill value={row.status} />
+                </button>
+              </li>)}
+            </ul>
+          : !historyError && <p className="client-overview-empty">Ten sprzęt nie był jeszcze wypożyczany.</p>}
+    </div>
+  </div>;
 }
 
 export function EquipmentSetPicker({ availableItems, onClose, onConfirm }) {

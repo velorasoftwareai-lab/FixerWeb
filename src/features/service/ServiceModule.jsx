@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
-import { equipment as demoEquipment } from '../../data/mockData';
 import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
 import { createServiceOrderRecord, deleteServiceOrderRecord, fetchServiceOrders, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderRecord } from '../../services/serviceOrdersService';
@@ -76,7 +75,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     ]);
     setRows(ordersResult.data ?? []);
     setClients(clientsResult.data ?? []);
-    setEquipmentRows(equipmentResult.error ? demoEquipment : (equipmentResult.data ?? []));
+    setEquipmentRows(equipmentResult.data ?? []);
     setServiceStatuses((statusesResult.data?.length ? statusesResult.data.map((item) => item.name) : SERVICE_STATUSES));
     setServicePriorities((prioritiesResult.data?.length ? prioritiesResult.data.map((item) => item.name) : SERVICE_PRIORITIES));
     setServiceDeviceCategories((categoriesResult.data?.length ? categoriesResult.data.map((item) => item.name) : DEFAULT_SERVICE_DEVICE_CATEGORIES));

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Package, Download, FileText, Plus } from 'lucide-react';
-import { AppButton, AppInput, AppSelect } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
-import { equipment as demoEquipment } from '../../data/mockData';
 import { createEquipmentRecord, deleteEquipmentRecord, fetchEquipment, updateEquipmentRecord } from '../../services/equipmentService';
 import { fetchEquipmentDictionary, getLocalEquipmentDictionaryNames } from '../../services/equipmentDictionariesService';
 import { getActiveConfigDictionaryNames } from '../../documents/numbering.js';
@@ -16,8 +15,17 @@ import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError, isForeignKeyError } from '../../shared/validation.js';
 
+const EQUIPMENT_VIEWS = [
+  ['all', 'Wszystko', () => true],
+  ['available', 'Dostępne', (status) => status.includes('dostęp')],
+  ['out', 'U klientów', (status) => status.includes('wypożycz') || status.includes('rezerw') || status.includes('wydan')],
+  ['service', 'Serwis i usterki', (status) => status.includes('serwis') || status.includes('uszkodz')],
+  ['retired', 'Wycofane', (status) => status.includes('wycofan') || status.includes('zagubi')],
+  ['sets', 'Zestawy', null]
+];
+
 export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
-  const [rows, setRows] = useState(demoEquipment);
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingEquipment, setEditingEquipment] = useState(null);
@@ -29,6 +37,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
   const [equipmentLocations, setEquipmentLocations] = useState(() => getLocalEquipmentDictionaryNames('location'));
   const [equipmentConditions, setEquipmentConditions] = useState(() => getActiveConfigDictionaryNames('equipmentConditions'));
   const [filters, setFilters] = useStoredState('fixer-equipment-filters', { search: '', category: 'all', status: 'all', location: 'all', brand: 'all', type: 'all' });
+  const [view, setView] = useStoredState('fixer-equipment-view', 'all');
   const [dashboardStatusFilter, setDashboardStatusFilter] = useState('all');
   const [pendingOpenEquipmentId, setPendingOpenEquipmentId] = useState(null);
 
@@ -44,10 +53,10 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     setNotice('');
     const { data, error } = await fetchEquipment();
     if (error) {
-      setRows(demoEquipment);
-      setNotice('Nie udało się pobrać sprzętu z bazy danych. Sprawdź konfigurację Supabase i schema.sql.');
+      setRows([]);
+      setNotice(`Nie udało się pobrać sprzętu z bazy danych: ${error.message ?? 'nieznany błąd'}. Odśwież stronę za chwilę.`);
     } else {
-      setRows(data.length ? data : demoEquipment);
+      setRows(data ?? []);
       setNotice('');
     }
     setLoading(false);
@@ -63,6 +72,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
   useEffect(() => {
     if (dashboardIntent?.type !== 'equipment') return;
     setDashboardStatusFilter(dashboardIntent.status ?? 'all');
+    if (dashboardIntent.status || dashboardIntent.equipmentId) setView('all');
     if (dashboardIntent.equipmentId) setPendingOpenEquipmentId(dashboardIntent.equipmentId);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
@@ -80,7 +90,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
       return;
     }
     setEditingEquipment(item);
-    setEditorInitialTab(options.tab ?? 'basic');
+    setEditorInitialTab(options.tab);
     setEditorOpen(true);
   };
 
@@ -315,9 +325,21 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     brands: [...new Set(rows.map((item) => item.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl'))
   }), [rows, equipmentCategories, equipmentStatuses, equipmentLocations]);
 
-  const displayRows = useMemo(() => rows
+  const baseRows = useMemo(() => rows
     .filter((item) => !isEquipmentSetComponent(item))
-    .map((item) => ({ ...item, item_type: isEquipmentSet(item) ? 'Zestaw' : 'Sprzęt', set_items_count: Array.isArray(item.set_items) && item.set_items.length ? item.set_items.length : '' }))
+    .map((item) => ({ ...item, item_type: isEquipmentSet(item) ? 'Zestaw' : 'Sprzęt', set_items_count: Array.isArray(item.set_items) && item.set_items.length ? item.set_items.length : '' })), [rows]);
+
+  const matchesView = (item, key) => {
+    const entry = EQUIPMENT_VIEWS.find(([viewKey]) => viewKey === key);
+    if (!entry) return true;
+    if (key === 'sets') return item.item_type === 'Zestaw';
+    return entry[2](normalizeStatusText(item.status));
+  };
+
+  const viewCounts = useMemo(() => Object.fromEntries(EQUIPMENT_VIEWS.map(([key]) => [key, baseRows.filter((item) => matchesView(item, key)).length])), [baseRows]);
+
+  const displayRows = useMemo(() => baseRows
+    .filter((item) => matchesView(item, view))
     .filter((item) => {
       if (dashboardStatusFilter === 'all') return true;
       const status = normalizeStatusText(item.status);
@@ -327,16 +349,14 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     .filter((item) => {
       const query = String(filters.search ?? '').trim().toLocaleLowerCase('pl');
       if ((filters.category ?? 'all') !== 'all' && item.category !== filters.category) return false;
-      if ((filters.status ?? 'all') !== 'all' && item.status !== filters.status) return false;
       if ((filters.location ?? 'all') !== 'all' && item.location !== filters.location) return false;
       if ((filters.brand ?? 'all') !== 'all' && item.brand !== filters.brand) return false;
-      if ((filters.type ?? 'all') !== 'all' && item.item_type !== filters.type) return false;
       if (query) {
         const searchable = [item.name, item.category, item.brand, item.model, item.serial, item.inventory_number, item.barcode, item.status, item.location, item.item_type].filter(Boolean).join(' ').toLocaleLowerCase('pl');
         if (!searchable.includes(query)) return false;
       }
       return true;
-    }), [rows, dashboardStatusFilter, filters]);
+    }), [baseRows, dashboardStatusFilter, filters, view]);
 
   const clearEquipmentFilters = () => setFilters({ search: '', category: 'all', status: 'all', location: 'all', brand: 'all', type: 'all' });
 
@@ -369,17 +389,17 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
         {dashboardStatusFilter !== 'all' && <div className="notice">Filtr z Dashboardu: status {dashboardStatusFilter}. <button type="button" className="inline-notice-button" onClick={() => setDashboardStatusFilter('all')}>Pokaż wszystko</button></div>}
       </section>
       <section className="panel">
+        <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok magazynu">
+          {EQUIPMENT_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={view === key ? 'active' : ''} onClick={() => { setView(key); setDashboardStatusFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key] ?? 0}</span></button>)}
+        </AppTabs>
         <div className="client-filter-bar equipment-filter-bar">
-          <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, SN, kod" /></label>
+          <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, nr seryjny, kod" /></label>
           <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.categories.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
-          <label>Status<AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.statuses.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Lokalizacja<AppSelect value={filters.location ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.locations.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Producent<AppSelect value={filters.brand ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))}><option value="all">Wszyscy</option>{equipmentFilterOptions.brands.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
-          <label>Typ<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option><option value="Sprzęt">Sprzęt</option><option value="Zestaw">Zestaw</option></AppSelect></label>
           <AppButton variant="secondary" className="filter-clear-button" onClick={clearEquipmentFilters}>Wyczyść</AppButton>
-          {rows.filter((item) => !isEquipmentSetComponent(item)).length > 0 && displayRows.length < rows.filter((item) => !isEquipmentSetComponent(item)).length && <span className="filter-count">{displayRows.length} z {rows.filter((item) => !isEquipmentSetComponent(item)).length}</span>}
         </div>
-        <DataTable storageKey={EQUIPMENT_TABLE_KEY} loading={loading} columns={EQUIPMENT_TABLE_COLUMNS} rows={displayRows} onOpen={openEquipmentEditor} onHistory={(item) => openEquipmentEditor(item, { force: true, tab: 'history' })} onDuplicate={duplicateEquipment} onDelete={handleDelete} onBulkDelete={handleBulkDelete} isRowLocked={isEquipmentSetComponent} isRowExpandable={isEquipmentSet} renderExpandedRow={renderSetContents} />
+        <DataTable storageKey={EQUIPMENT_TABLE_KEY} loading={loading} columns={EQUIPMENT_TABLE_COLUMNS} rows={displayRows} onRowClick={(row) => openEquipmentEditor(row)} onOpen={openEquipmentEditor} onHistory={(item) => openEquipmentEditor(item, { force: true, tab: 'history' })} onDuplicate={duplicateEquipment} onDelete={handleDelete} onBulkDelete={handleBulkDelete} isRowLocked={isEquipmentSetComponent} isRowExpandable={isEquipmentSet} renderExpandedRow={renderSetContents} />
       </section>
       {editorOpen && <EquipmentEditor equipment={editingEquipment} equipmentRows={rows} categories={equipmentCategories} statuses={equipmentStatuses} locations={equipmentLocations} conditions={equipmentConditions} initialTab={editorInitialTab} onClose={() => setEditorOpen(false)} onSave={handleSave} onOpenRental={(rentalId) => { setEditorOpen(false); onNavigate?.('rentals', { type: 'rentals', filter: 'all', rentalId }); }} />}
       {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
