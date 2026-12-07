@@ -75,7 +75,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     if (dashboardIntent?.type !== 'rentals') return;
     setDashboardRentalFilter(dashboardIntent.filter ?? 'all');
     if (dashboardIntent.rentalId) setPendingOpenRentalId(dashboardIntent.rentalId);
-    if (dashboardIntent.action === 'create') openRentalEditor(null);
+    if (dashboardIntent.action === 'create') openRentalEditor(dashboardIntent.clientId ? { client_id: dashboardIntent.clientId } : null);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 

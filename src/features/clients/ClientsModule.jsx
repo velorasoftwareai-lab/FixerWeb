@@ -13,13 +13,13 @@ import { humanizeError } from '../../shared/validation.js';
 
 export const CLIENTS_TABLE_KEY = 'clients-table';
 export const CLIENTS_TABLE_COLUMNS = [
-  { key: 'name', label: 'Nazwa' },
-  { key: 'type', label: 'Typ' },
-  { key: 'client_kind', label: 'Rodzaj klienta' },
-  { key: 'phone', label: 'Telefon' },
-  { key: 'email', label: 'Email' },
-  { key: 'city', label: 'Miasto' },
-  { key: 'nip', label: 'NIP' }
+  { key: 'name', label: 'Nazwa', align: 'left' },
+  { key: 'type', label: 'Typ', align: 'left', width: 120 },
+  { key: 'client_kind', label: 'Rodzaj klienta', align: 'left', width: 130 },
+  { key: 'phone', label: 'Telefon', align: 'left', width: 140 },
+  { key: 'email', label: 'Email', align: 'left' },
+  { key: 'city', label: 'Miasto', align: 'left', width: 120 },
+  { key: 'nip', label: 'NIP', align: 'left', width: 120 }
 ];
 
 export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
@@ -43,7 +43,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
     return rows.filter((client) => {
       const matchesType = filters.type === 'all' || client.type === filters.type;
       const matchesKind = filters.kind === 'all' || client.client_kind === filters.kind;
-      const searchable = [client.name, client.type, client.client_kind, client.phone, client.email, client.city, client.nip]
+      const searchable = [client.name, client.contact_person, client.type, client.client_kind, client.phone, client.email, client.city, client.nip]
         .filter(Boolean)
         .join(' ')
         .toLocaleLowerCase('pl');
@@ -106,6 +106,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
       name: client.name,
       type: client.type,
       client_kind: client.client_kind,
+      contact_person: client.contact_person,
       phone: client.phone,
       email: client.email,
       street: client.street,
@@ -212,7 +213,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
           <AppButton variant="secondary" className="filter-clear-button" onClick={clearClientFilters}>Wyczyść</AppButton>
           {rows.length > 0 && filteredRows.length < rows.length && <span className="filter-count">{filteredRows.length} z {rows.length}</span>}
         </div>
-        <DataTable storageKey={CLIENTS_TABLE_KEY} loading={loading} columns={CLIENTS_TABLE_COLUMNS} rows={filteredRows} onOpen={(client) => openClientEditor(client, 'data')} onHistory={(client) => openClientEditor(client, 'history')} onDuplicate={duplicateClient} onDelete={handleDelete} onBulkDelete={handleBulkDelete} />
+        <DataTable storageKey={CLIENTS_TABLE_KEY} loading={loading} columns={CLIENTS_TABLE_COLUMNS} rows={filteredRows} onRowClick={(client) => openClientEditor(client, 'data')} onOpen={(client) => openClientEditor(client, 'data')} onHistory={(client) => openClientEditor(client, 'history')} onDuplicate={duplicateClient} onDelete={handleDelete} onBulkDelete={handleBulkDelete} />
       </section>
       {editorOpen && <ClientEditor client={editingClient} initialTab={editorInitialTab} onClose={() => setEditorOpen(false)} onSave={handleSave} onNavigate={(moduleId, intent) => { setEditorOpen(false); onNavigate?.(moduleId, intent); }} />}
       {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
