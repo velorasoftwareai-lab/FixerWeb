@@ -104,7 +104,12 @@
 }
 @media (max-width:640px){
   .modal-card.service-card .ds-modal-content{overflow:auto}
-  .modal-card.service-card .service-card-body{overflow:visible}
+  .modal-card.service-card .ds-modal-content > *{flex:0 0 auto}
+  .modal-card.service-card .service-card-body{overflow:visible;min-height:auto;padding-right:0}
+  .modal-card.service-card .service-card-tabs{overflow-x:auto;flex-wrap:nowrap}
+  .modal-card.service-card .service-card-section-head{align-items:flex-start}
+  .modal-card.service-card .ds-modal-footer > button{flex:1 1 calc(50% - var(--fw-gap-2));min-width:0}
+  .modal-card.service-card .ds-modal-footer > button:last-child{flex-basis:100%}
   .modal-card.service-card .service-card-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modal-card.service-card .service-card-grid{grid-template-columns:minmax(0,1fr)}
   .modal-card.service-card .service-card-grid > .sc-span-2,
