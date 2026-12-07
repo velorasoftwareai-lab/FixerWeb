@@ -1,0 +1,221 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Download, FileText, Plus } from 'lucide-react';
+import { AppButton, AppInput, AppSelect } from '../../design-system';
+import { isSupabaseConfigured } from '../../lib/supabaseClient';
+import { createClientRecord, deleteClientRecord, fetchClients, updateClientRecord } from '../../services/clientsService';
+import { ClientEditor } from './ClientEditor.jsx';
+import { DEFAULT_CLIENT_TYPES } from './clientTypes.js';
+import { DataTable } from '../../shared/DataTable.jsx';
+import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
+import { useStoredState } from '../../shared/storage.js';
+import { humanizeError } from '../../shared/validation.js';
+
+export const CLIENTS_TABLE_KEY = 'clients-table';
+export const CLIENTS_TABLE_COLUMNS = [
+  { key: 'name', label: 'Nazwa' },
+  { key: 'type', label: 'Typ' },
+  { key: 'client_kind', label: 'Rodzaj klienta' },
+  { key: 'phone', label: 'Telefon' },
+  { key: 'email', label: 'Email' },
+  { key: 'city', label: 'Miasto' },
+  { key: 'nip', label: 'NIP' }
+];
+
+export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingClient, setEditingClient] = useState(null);
+  const [editorInitialTab, setEditorInitialTab] = useState('data');
+  const [notice, setNotice] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [filters, setFilters] = useStoredState('fixer-clients-filters', { search: '', type: 'all', kind: 'all' });
+  const [pendingOpenClientId, setPendingOpenClientId] = useState(null);
+
+  const clientKinds = useMemo(() => {
+    const values = [...DEFAULT_CLIENT_TYPES, ...rows.map((client) => client.client_kind).filter(Boolean)];
+    return [...new Set(values)];
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const query = String(filters.search ?? '').trim().toLocaleLowerCase('pl');
+    return rows.filter((client) => {
+      const matchesType = filters.type === 'all' || client.type === filters.type;
+      const matchesKind = filters.kind === 'all' || client.client_kind === filters.kind;
+      const searchable = [client.name, client.type, client.client_kind, client.phone, client.email, client.city, client.nip]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('pl');
+      return matchesType && matchesKind && (!query || searchable.includes(query));
+    });
+  }, [rows, filters]);
+
+  const clearClientFilters = () => {
+    setFilters({ search: '', type: 'all', kind: 'all' });
+  };
+
+  const loadClients = async () => {
+    setLoading(true);
+    setNotice('');
+    const { data, error } = await fetchClients();
+    if (error) {
+      setRows([]);
+      setNotice(`Nie udało się pobrać klientów z bazy: ${error.message}`);
+    } else {
+      setRows(data);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (isActive) loadClients();
+  }, [isActive]);
+
+  useEffect(() => {
+    if (dashboardIntent?.type !== 'clients') return;
+    if (dashboardIntent.clientId) setPendingOpenClientId(dashboardIntent.clientId);
+    onConsumeDashboardIntent?.();
+  }, [dashboardIntent, onConsumeDashboardIntent]);
+
+  useEffect(() => {
+    if (!pendingOpenClientId || !rows.length) return;
+    const client = rows.find((row) => String(row.id ?? row.localId) === String(pendingOpenClientId));
+    if (client) openClientEditor(client, 'data');
+    setPendingOpenClientId(null);
+  }, [pendingOpenClientId, rows]);
+
+  const openClientEditor = (client = null, tab = 'data') => {
+    setEditingClient(client);
+    setEditorInitialTab(tab);
+    setEditorOpen(true);
+  };
+
+  const duplicateClient = (client) => {
+    const copy = {
+      ...client,
+      id: null,
+      localId: null,
+      name: `${client.name || 'Klient'} kopia`
+    };
+    openClientEditor(copy, 'data');
+  };
+
+  const handleSave = async (client) => {
+    const payload = {
+      name: client.name,
+      type: client.type,
+      client_kind: client.client_kind,
+      phone: client.phone,
+      email: client.email,
+      street: client.street,
+      building_number: client.building_number,
+      apartment_number: client.apartment_number,
+      postal_code: client.postal_code,
+      city: client.city,
+      country: client.country,
+      nip: client.type === 'Firma' ? client.nip : '',
+      regon: client.type === 'Firma' ? client.regon : '',
+      notes: client.notes
+    };
+    if (!client.name.trim()) return { error: new Error('Nazwa klienta jest wymagana.') };
+    if (!isSupabaseConfigured) return { error: new Error('Brak konfiguracji bazy danych Supabase. Dane klientów nie mogą zostać zapisane.') };
+    const result = client.id ? await updateClientRecord(client.id, payload) : await createClientRecord(payload);
+    if (result.error) return { error: result.error };
+    await loadClients();
+    setEditorOpen(false);
+    return { error: null };
+  };
+
+  const handleDelete = async (client) => {
+    setConfirmDialog({
+      title: 'Usuń klienta',
+      message: `Usunąć klienta: ${client.name}?`,
+      confirmLabel: 'Usuń',
+      cancelLabel: 'Anuluj',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        if (!client.id || !isSupabaseConfigured) {
+          setNotice('Brak konfiguracji bazy danych Supabase. Nie można usunąć klienta.');
+          return;
+        }
+        const { error } = await deleteClientRecord(client.id);
+        if (error) { setNotice(humanizeError(error, 'client')); return; }
+        await loadClients();
+      }
+    });
+  };
+
+  const handleBulkDelete = async (clients) => {
+    const selected = clients.filter((client) => client?.id);
+    if (!selected.length) {
+      setNotice('Zaznaczone pozycje nie mają identyfikatorów w bazie.');
+      return;
+    }
+    setConfirmDialog({
+      title: 'Usuń klientów',
+      message: `Usunąć zaznaczone pozycje: ${selected.length}?`,
+      confirmLabel: 'Usuń',
+      cancelLabel: 'Anuluj',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        if (!isSupabaseConfigured) {
+          setNotice('Brak konfiguracji bazy danych Supabase. Nie można usunąć klientów.');
+          return;
+        }
+        for (const client of selected) {
+          const { error } = await deleteClientRecord(client.id);
+          if (error) {
+            setNotice(`Nie udało się usunąć klienta ${client.name}: ${humanizeError(error, 'client')}`);
+            return;
+          }
+        }
+        await loadClients();
+      }
+    });
+  };
+
+
+  return (
+    <div className="module-page">
+      <section className="panel hero-panel">
+        <div className="module-actions">
+          <AppButton variant="primary" className="module-action-button" onClick={() => openClientEditor(null, 'data')}><Plus size={18} />Dodaj klienta</AppButton>
+          <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
+          <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Baza klientów', CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
+        </div>
+        {notice && <div className="notice">{notice}</div>}
+      </section>
+      <section className="panel clients-list-panel">
+        <div className="client-filter-bar">
+          <label>
+            Szukaj
+            <AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, miasto, telefon, email, NIP" />
+          </label>
+          <label>
+            Typ
+            <AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}>
+              <option value="all">Wszyscy</option>
+              <option value="Firma">Tylko firmy</option>
+              <option value="Osoba prywatna">Tylko osoby prywatne</option>
+            </AppSelect>
+          </label>
+          <label>
+            Rodzaj klienta
+            <AppSelect value={filters.kind ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, kind: event.target.value }))}>
+              <option value="all">Wszystkie rodzaje</option>
+              {clientKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
+            </AppSelect>
+          </label>
+          <AppButton variant="secondary" className="filter-clear-button" onClick={clearClientFilters}>Wyczyść</AppButton>
+          {rows.length > 0 && filteredRows.length < rows.length && <span className="filter-count">{filteredRows.length} z {rows.length}</span>}
+        </div>
+        <DataTable storageKey={CLIENTS_TABLE_KEY} loading={loading} columns={CLIENTS_TABLE_COLUMNS} rows={filteredRows} onOpen={(client) => openClientEditor(client, 'data')} onHistory={(client) => openClientEditor(client, 'history')} onDuplicate={duplicateClient} onDelete={handleDelete} onBulkDelete={handleBulkDelete} />
+      </section>
+      {editorOpen && <ClientEditor client={editingClient} initialTab={editorInitialTab} onClose={() => setEditorOpen(false)} onSave={handleSave} onNavigate={(moduleId, intent) => { setEditorOpen(false); onNavigate?.(moduleId, intent); }} />}
+      {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
+    </div>
+  );
+}

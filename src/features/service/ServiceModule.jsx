@@ -1,0 +1,419 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
+import { AppButton, AppInput, AppSelect } from '../../design-system';
+import { equipment as demoEquipment } from '../../data/mockData';
+import { fetchClients } from '../../services/clientsService';
+import { fetchEquipment } from '../../services/equipmentService';
+import { createServiceOrderRecord, deleteServiceOrderRecord, fetchServiceOrders, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderRecord } from '../../services/serviceOrdersService';
+import { DEFAULT_SERVICE_DEVICE_CATEGORIES, DEFAULT_SERVICE_EXTERNAL_SERVICES, DEFAULT_SERVICE_INTAKE_CONDITIONS, DEFAULT_SERVICE_PROGRESS_TEMPLATES, fetchServiceDictionary, SERVICE_DICTIONARY_TYPES } from '../../services/serviceDictionariesService';
+import { SERVICE_DOCUMENT_TITLES, buildServiceDocumentFileName, buildServiceOrderDocumentHtml, prepareServiceDocumentPrintHtml } from '../../documents/documentRender.js';
+import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
+import { DocumentPreviewModal } from '../rentals/RentalDocumentModals.jsx';
+import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
+import { ServiceOrderCloseModal } from './ServiceOrderCloseModal.jsx';
+import { ServiceOrderEditor } from './ServiceOrderEditor.jsx';
+import { ServiceStatusCell } from './ServiceStatusCell.jsx';
+import { formatServiceMoney, generateServiceNumber } from './serviceHelpers.js';
+import { DataTable } from '../../shared/DataTable.jsx';
+import { HistorySection } from '../../shared/HistorySection.jsx';
+import { ConfirmDialog, SelectStatusDialog } from '../../shared/dialogs.jsx';
+import { exportTableToCsv, exportTableToPdf, printHtmlInIframe } from '../../shared/exportTable.js';
+import { StatusPill } from '../../shared/statusColors.jsx';
+import { useStoredState } from '../../shared/storage.js';
+import { humanizeError } from '../../shared/validation.js';
+
+export const SERVICE_TABLE_KEY = 'service-orders-table';
+
+export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, currentUserName = '' }) {
+  const [rows, setRows] = useState([]);
+  const [clients, setClients] = useState([]);
+  const [equipmentRows, setEquipmentRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [selectStatusDialog, setSelectStatusDialog] = useState(null);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [filters, setFilters] = useStoredState('fixer-service-filters', { search: '', status: 'all', priority: 'all', category: 'all' });
+  const [serviceHistoryCollapsed, setServiceHistoryCollapsed] = useState(true);
+  const [pendingOpenServiceId, setPendingOpenServiceId] = useState(null);
+  const [serviceStatuses, setServiceStatuses] = useState(SERVICE_STATUSES);
+  const [servicePriorities, setServicePriorities] = useState(SERVICE_PRIORITIES);
+  const [serviceDeviceCategories, setServiceDeviceCategories] = useState(DEFAULT_SERVICE_DEVICE_CATEGORIES);
+  const [serviceIntakeConditions, setServiceIntakeConditions] = useState(DEFAULT_SERVICE_INTAKE_CONDITIONS);
+  const [serviceExternalServices, setServiceExternalServices] = useState(DEFAULT_SERVICE_EXTERNAL_SERVICES);
+  const [serviceProgressTemplates, setServiceProgressTemplates] = useState(DEFAULT_SERVICE_PROGRESS_TEMPLATES);
+  const [serviceDocumentPreview, setServiceDocumentPreview] = useState(null);
+  const [closingServiceOrder, setClosingServiceOrder] = useState(null);
+  const [closeModalNotice, setCloseModalNotice] = useState('');
+
+  const showTransientNotice = (message) => {
+    setNotice(message);
+    window.setTimeout(() => setNotice((current) => (current === message ? '' : current)), 4000);
+  };
+
+  const loadServiceData = async () => {
+    setLoading(true);
+    const [ordersResult, clientsResult, equipmentResult, statusesResult, prioritiesResult, categoriesResult, conditionsResult, externalServicesResult, progressTemplatesResult] = await Promise.all([
+      fetchServiceOrders(),
+      fetchClients(),
+      fetchEquipment(),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.status),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.priority),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.customerDeviceCategory),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.intakeCondition),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.externalService),
+      fetchServiceDictionary(SERVICE_DICTIONARY_TYPES.progressTemplate)
+    ]);
+    setRows(ordersResult.data ?? []);
+    setClients(clientsResult.data ?? []);
+    setEquipmentRows(equipmentResult.error ? demoEquipment : (equipmentResult.data ?? []));
+    setServiceStatuses((statusesResult.data?.length ? statusesResult.data.map((item) => item.name) : SERVICE_STATUSES));
+    setServicePriorities((prioritiesResult.data?.length ? prioritiesResult.data.map((item) => item.name) : SERVICE_PRIORITIES));
+    setServiceDeviceCategories((categoriesResult.data?.length ? categoriesResult.data.map((item) => item.name) : DEFAULT_SERVICE_DEVICE_CATEGORIES));
+    setServiceIntakeConditions((conditionsResult.data?.length ? conditionsResult.data.map((item) => item.name) : DEFAULT_SERVICE_INTAKE_CONDITIONS));
+    setServiceExternalServices((externalServicesResult.data?.length ? externalServicesResult.data.map((item) => item.name) : DEFAULT_SERVICE_EXTERNAL_SERVICES));
+    setServiceProgressTemplates((progressTemplatesResult.data?.length ? progressTemplatesResult.data.map((item) => item.name) : DEFAULT_SERVICE_PROGRESS_TEMPLATES));
+    if (ordersResult.error) setNotice(`Nie udało się pobrać zleceń serwisowych z Supabase: ${ordersResult.error.message}. Sprawdź migrację 005_service_orders_schema.sql.`);
+    else if (statusesResult.error || prioritiesResult.error || categoriesResult.error || conditionsResult.error || externalServicesResult.error || progressTemplatesResult.error) setNotice('Nie udało się pobrać ustawień Serwisu z Supabase. Uruchom migracje słowników Serwisu.');
+    else setNotice('');
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (isActive) loadServiceData();
+  }, [isActive]);
+
+  useEffect(() => {
+    if (dashboardIntent?.type !== 'service') return;
+    if (dashboardIntent.serviceOrderId) setPendingOpenServiceId(dashboardIntent.serviceOrderId);
+    if (dashboardIntent.action === 'create') createNewOrder();
+    onConsumeDashboardIntent?.();
+  }, [dashboardIntent, onConsumeDashboardIntent]);
+
+  useEffect(() => {
+    if (!pendingOpenServiceId || !rows.length) return;
+    const order = rows.find((row) => row.id === pendingOpenServiceId);
+    if (order) openServiceEditor(order);
+    setPendingOpenServiceId(null);
+  }, [pendingOpenServiceId, rows]);
+
+  const resolveClient = (order) => order.clients ?? clients.find((client) => client.id === order.client_id) ?? null;
+  const resolveEquipment = (order) => order.equipment ?? equipmentRows.find((item) => item.id === order.equipment_id) ?? null;
+
+  const tableRows = useMemo(() => rows.map((order) => {
+    const client = resolveClient(order);
+    const equipment = resolveEquipment(order);
+    return {
+      ...order,
+      number: order.service_number,
+      client_name: client?.name ?? '—',
+      equipment_name: order.customer_device_name || equipment?.name || '—',
+      brand_display: order.customer_device_brand || equipment?.brand || '—',
+      model_display: order.customer_device_model || equipment?.model || '—',
+      category_display: order.customer_device_category || equipment?.category || '—',
+      accepted_date_display: formatDashboardDate(order.accepted_date),
+      planned_date_display: formatDashboardDate(order.planned_date),
+      completed_date_display: formatDashboardDate(order.completed_date),
+      total_cost_display: formatServiceMoney(order.total_cost)
+    };
+  }), [rows, clients, equipmentRows]);
+
+  const activeTableRows = useMemo(() => tableRows.filter((order) => order.status !== 'Wydane'), [tableRows]);
+  const completedTableRows = useMemo(() => tableRows.filter((order) => order.status === 'Wydane'), [tableRows]);
+
+  const filteredRows = useMemo(() => {
+    const query = String(filters.search ?? '').trim().toLocaleLowerCase('pl');
+    return activeTableRows.filter((order) => {
+      const matchesStatus = filters.status === 'all' || order.status === filters.status;
+      const matchesPriority = filters.priority === 'all' || order.priority === filters.priority;
+      const matchesCategory = filters.category === 'all' || order.category_display === filters.category || order.customer_device_category === filters.category;
+      const searchable = [order.service_number, order.client_name, order.equipment_name, order.category_display, order.customer_device_brand, order.customer_device_model, order.customer_device_serial, order.status, order.priority, order.fault_description, order.diagnosis]
+        .filter(Boolean)
+        .join(' ')
+        .toLocaleLowerCase('pl');
+      return matchesStatus && matchesPriority && matchesCategory && (!query || searchable.includes(query));
+    });
+  }, [activeTableRows, filters]);
+
+  const serviceCategoryOptions = useMemo(() => [...new Set([...serviceDeviceCategories, ...tableRows.map((order) => order.category_display).filter((item) => item && item !== '—')])].sort((a, b) => a.localeCompare(b, 'pl')), [serviceDeviceCategories, tableRows]);
+
+  const openServiceEditor = (order = null) => {
+    setEditingOrder(order);
+    setEditorOpen(true);
+  };
+
+  const createNewOrder = () => {
+    openServiceEditor({
+      service_number: generateServiceNumber(rows),
+      claim_type: 'Pogwarancyjna',
+      status: serviceStatuses[0] ?? 'Przyjęte',
+      priority: servicePriorities.includes('Normalny') ? 'Normalny' : (servicePriorities[0] ?? 'Normalny'),
+      accepted_date: getLocalIsoDate(),
+      planned_date: '',
+      completed_date: '',
+      fault_description: '',
+      diagnosis: '',
+      work_performed: '',
+      parts_materials: '',
+      labor_cost: '',
+      parts_cost: '',
+      other_cost: '',
+      total_cost: '',
+      estimate_items: [],
+      estimate_status: 'Roboczy',
+      internal_notes: '',
+      attachments: [],
+      notes: ''
+    });
+  };
+
+  const saveServiceOrder = async (order) => {
+    const result = order.id || order.localId
+      ? await updateServiceOrderRecord(order.id ?? order.localId, order)
+      : await createServiceOrderRecord(order);
+    if (result.error) {
+      return { error: result.error };
+    }
+    if (order.status === 'Wydane') setServiceHistoryCollapsed(false);
+    setEditorOpen(false);
+    await loadServiceData();
+    return { error: null };
+  };
+
+  const deleteServiceOrder = (order) => {
+    if (order.status === 'Wydane') {
+      setNotice('Nie można usunąć zlecenia wydanego. Zlecenia wydane znajdują się w historii.');
+      return;
+    }
+    setConfirmDialog({
+      title: 'Usuń zlecenie serwisowe',
+      message: `Usunąć zlecenie ${order.service_number}? Operacja jest nieodwracalna.`,
+      confirmLabel: 'Usuń zlecenie',
+      cancelLabel: 'Anuluj',
+      variant: 'danger',
+      onConfirm: async () => {
+        setConfirmDialog(null);
+        const { error } = await deleteServiceOrderRecord(order.id ?? order.localId, order);
+        if (error) { setNotice(humanizeError(error, 'service')); return; }
+        await loadServiceData();
+      }
+    });
+  };
+
+  const changeServiceStatus = (order) => {
+    setSelectStatusDialog({ order });
+  };
+
+  const handleRestoreServiceOrder = async (order) => {
+    if (!confirm(`Przywrócić zlecenie ${order.service_number} jako aktywne?`)) return;
+    const restoredStatus = serviceStatuses.find((s) => s !== 'Wydane') ?? 'Przyjęte';
+    const result = await saveServiceOrder({ ...order, status: restoredStatus, completed_date: null });
+    if (result?.error) setNotice(humanizeError(result.error, 'service'));
+  };
+
+  const handleDeleteCompletedServiceOrder = async (order) => {
+    if (order.status !== 'Wydane') return;
+    if (!confirm(`Usunąć zlecenie ${order.service_number} z historii?`)) return;
+    const { error, local } = await deleteServiceOrderRecord(order.id ?? order.localId, order);
+    if (error) { alert(humanizeError(error, 'service')); return; }
+    await loadServiceData();
+  };
+
+  const openServiceDocumentPreview = (order, type) => {
+    const client = resolveClient(order);
+    const html = buildServiceOrderDocumentHtml(order, type, { preview: true, client });
+    setServiceDocumentPreview({
+      html,
+      title: SERVICE_DOCUMENT_TITLES[type],
+      fileName: buildServiceDocumentFileName(order, type)
+    });
+  };
+
+  const printServiceDocumentPreview = () => {
+    if (!serviceDocumentPreview) return;
+    printHtmlInIframe(prepareServiceDocumentPrintHtml(serviceDocumentPreview.html, serviceDocumentPreview.fileName));
+  };
+
+  const clearFilters = () => {
+    setFilters({ search: '', status: 'all', priority: 'all', category: 'all' });
+  };
+
+  const openCloseServiceOrderModal = (order) => {
+    setCloseModalNotice('');
+    setClosingServiceOrder(order);
+  };
+
+  const executeCloseServiceOrder = async (order, { workPerformed, notes, withPrint }) => {
+    const updatedOrder = {
+      ...order,
+      status: 'Wydane',
+      completed_date: order.completed_date || getLocalIsoDate(),
+      work_performed: workPerformed,
+      notes: notes || order.notes || ''
+    };
+    const result = await saveServiceOrder(updatedOrder);
+    if (result?.error) {
+      setCloseModalNotice(humanizeError(result.error, 'service'));
+      return;
+    }
+    setClosingServiceOrder(null);
+    setCloseModalNotice('');
+    if (withPrint) {
+      try {
+        const client = resolveClient(updatedOrder);
+        const html = buildServiceOrderDocumentHtml(updatedOrder, 'release', { preview: true, client });
+        setServiceDocumentPreview({
+          html,
+          title: SERVICE_DOCUMENT_TITLES.release,
+          fileName: buildServiceDocumentFileName(updatedOrder, 'release')
+        });
+      } catch {
+        showTransientNotice('Zlecenie zamknięte. Nie udało się wygenerować raportu serwisowego.');
+      }
+    }
+  };
+
+  const setServiceOrderStatus = async (order, newStatus) => {
+    if (newStatus === order.status) return;
+    if (newStatus === 'Wydane') {
+      openCloseServiceOrderModal(order);
+      return;
+    }
+    const result = await saveServiceOrder({ ...order, status: newStatus, completed_date: order.completed_date ?? null });
+    if (result?.error) setNotice(humanizeError(result.error, 'service'));
+  };
+
+  const serviceColumns = [
+    { key: 'service_number', label: 'Numer' },
+    { key: 'client_name', label: 'Klient' },
+    { key: 'equipment_name', label: 'Sprzęt' },
+    { key: 'brand_display', label: 'Marka', renderCell: (row) => row.brand_display || '—' },
+    { key: 'model_display', label: 'Model', renderCell: (row) => row.model_display || '—' },
+    { key: 'category_display', label: 'Kategoria' },
+    { key: 'status', label: 'Status', renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
+    { key: 'priority', label: 'Priorytet', renderCell: (row) => <StatusPill value={row.priority} /> },
+    { key: 'accepted_date_display', label: 'Przyjęcie' },
+    { key: 'planned_date_display', label: 'Planowany termin' },
+    { key: 'external_service', label: 'Serwis zewnętrzny', renderCell: (row) => row.external_service || '—' },
+    { key: 'total_cost_display', label: 'Suma' }
+  ];
+
+  const completedServiceColumns = [
+    { key: 'service_number', label: 'Numer' },
+    { key: 'client_name', label: 'Klient' },
+    { key: 'equipment_name', label: 'Sprzęt' },
+    { key: 'brand_display', label: 'Marka', renderCell: (row) => row.brand_display || '—' },
+    { key: 'model_display', label: 'Model', renderCell: (row) => row.model_display || '—' },
+    { key: 'category_display', label: 'Kategoria' },
+    { key: 'status', label: 'Status' },
+    { key: 'priority', label: 'Priorytet', renderCell: (row) => <StatusPill value={row.priority} /> },
+    { key: 'accepted_date_display', label: 'Przyjęcie' },
+    { key: 'completed_date_display', label: 'Zakończone' },
+    { key: 'external_service', label: 'Serwis zewnętrzny', renderCell: (row) => row.external_service || '—' },
+    { key: 'total_cost_display', label: 'Suma' }
+  ];
+
+  return <div className={`module-page service-module-page ${serviceHistoryCollapsed ? 'service-history-collapsed' : 'service-history-expanded'}`}>
+    <section className="panel hero-panel service-hero-panel">
+      <div className="module-actions">
+        <AppButton variant="primary" className="module-action-button" onClick={createNewOrder}><Plus size={18} />Nowe zlecenie</AppButton>
+        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
+        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Aktywne zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
+      </div>
+      {notice && <div className="notice">{notice}</div>}
+    </section>
+    <section className="panel service-list-panel rentals-records-section">
+      <div className="client-filter-bar service-filter-bar">
+        <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, sprzęt, opis, diagnoza" /></label>
+        <label>Status<AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option>{serviceStatuses.filter((s) => s !== 'Wydane').map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></label>
+        <label>Priorytet<AppSelect value={filters.priority ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, priority: event.target.value }))}><option value="all">Wszystkie</option>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></label>
+        <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{serviceCategoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></label>
+        <AppButton variant="secondary" className="filter-clear-button" onClick={clearFilters}>Wyczyść</AppButton>
+      </div>
+      <DataTable
+        storageKey={SERVICE_TABLE_KEY}
+        loading={loading}
+        columns={serviceColumns}
+        rows={filteredRows}
+        onOpen={openServiceEditor}
+        onDelete={deleteServiceOrder}
+        openLabel="Otwórz"
+        editLabel="Otwórz kartotekę"
+        deleteLabel="Usuń zlecenie"
+        customRowActions={[
+          { key: 'close', label: 'Zamknij zlecenie', icon: CheckCircle2, visible: (row) => row.status !== 'Wydane', onClick: (row) => openCloseServiceOrderModal(row) },
+          { key: 'acceptance', label: 'Utwórz dokument przyjęcia', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
+          { key: 'release', label: 'Utwórz dokument wydania', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') }
+        ]}
+      />
+    </section>
+    <HistorySection
+      title="Historia serwisu"
+      resizeStorageKey="service"
+      count={completedTableRows.length}
+      collapsed={serviceHistoryCollapsed}
+      onToggle={() => setServiceHistoryCollapsed((v) => !v)}
+      className="panel service-list-panel rentals-records-section service-completed-section"
+    >
+      <DataTable
+        storageKey={`${SERVICE_TABLE_KEY}-completed`}
+        loading={loading}
+        columns={completedServiceColumns}
+        rows={completedTableRows}
+        onOpen={openServiceEditor}
+        onDelete={handleDeleteCompletedServiceOrder}
+        openLabel="Podgląd zlecenia"
+        deleteLabel="Usuń z historii"
+        customRowActions={[
+          { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, onClick: handleRestoreServiceOrder },
+          { key: 'acceptance', label: 'Utwórz dokument przyjęcia', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
+          { key: 'release', label: 'Utwórz dokument wydania', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') }
+        ]}
+      />
+    </HistorySection>
+    {editorOpen && <ServiceOrderEditor order={editingOrder} clients={clients} equipmentRows={equipmentRows} existingRows={rows} serviceStatuses={serviceStatuses} servicePriorities={servicePriorities} serviceDeviceCategories={serviceDeviceCategories} serviceIntakeConditions={serviceIntakeConditions} serviceExternalServices={serviceExternalServices} serviceProgressTemplates={serviceProgressTemplates} currentUserName={currentUserName} onClose={() => setEditorOpen(false)} onSave={saveServiceOrder} />}
+    {confirmDialog && <ConfirmDialog
+      title={confirmDialog.title}
+      message={confirmDialog.message}
+      confirmLabel={confirmDialog.confirmLabel}
+      cancelLabel={confirmDialog.cancelLabel}
+      variant={confirmDialog.variant}
+      onConfirm={confirmDialog.onConfirm}
+      onCancel={() => setConfirmDialog(null)}
+    />}
+    {selectStatusDialog && <SelectStatusDialog
+      order={selectStatusDialog.order}
+      statuses={serviceStatuses}
+      onConfirm={async (newStatus) => {
+        const order = selectStatusDialog.order;
+        setSelectStatusDialog(null);
+        if (newStatus === 'Wydane') {
+          openCloseServiceOrderModal(order);
+          return;
+        }
+        const result = await saveServiceOrder({
+          ...order,
+          status: newStatus,
+          completed_date: order.completed_date ?? null
+        });
+        if (result?.error) setNotice(humanizeError(result.error, 'service'));
+      }}
+      onCancel={() => setSelectStatusDialog(null)}
+    />}
+    {closingServiceOrder && <ServiceOrderCloseModal
+      order={closingServiceOrder}
+      notice={closeModalNotice}
+      onClose={() => { setClosingServiceOrder(null); setCloseModalNotice(''); }}
+      onConfirm={(payload) => executeCloseServiceOrder(closingServiceOrder, payload)}
+    />}
+    {serviceDocumentPreview && <DocumentPreviewModal
+      html={serviceDocumentPreview.html}
+      title={serviceDocumentPreview.title}
+      onClose={() => setServiceDocumentPreview(null)}
+      onPrint={printServiceDocumentPreview}
+      onDownload={printServiceDocumentPreview}
+      onGeneratePdf={printServiceDocumentPreview}
+    />}
+  </div>;
+}
