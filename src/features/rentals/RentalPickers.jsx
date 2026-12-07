@@ -109,7 +109,7 @@ export function ClientPickerModal({ clients, selectedClientId, onClose, onConfir
 
   const clientPickerColumns = [
     { key: 'name', label: 'Nazwa', align: 'left', renderCell: (client) => <div className="service-device-cell client-picker-name"><strong>{client.name}{client.id === selectedClientId && <span className="client-picker-current">obecny</span>}</strong><small>{[client.type, client.city].filter(Boolean).join(' · ') || '—'}</small></div> },
-    { key: 'client_kind', label: 'Rodzaj', align: 'left', width: 130 },
+    { key: 'client_kind', label: 'Rodzaj', align: 'left', width: 150 },
     { key: 'phone', label: 'Telefon', align: 'left', width: 140 },
     { key: 'email', label: 'E-mail', align: 'left' },
     { key: 'nip', label: 'NIP', align: 'left', width: 116 }
@@ -129,7 +129,7 @@ export function ClientPickerModal({ clients, selectedClientId, onClose, onConfir
         {onCreateClient && <AppButton variant="primary" size="sm" className="compact-button picker-create-button" onClick={onCreateClient}><Plus size={15} />Nowy klient</AppButton>}
       </div>
       <div className="shared-picker-table-shell">
-        {filteredClients.length ? <DataTable storageKey="client-picker-table-v2" columns={clientPickerColumns} rows={filteredClients} onOpen={onConfirm} onRowClick={(client) => onConfirm(client)} openLabel="Wybierz klienta" enableSelectionActions={false} getRowClassName={(client) => client.id === selectedClientId ? 'client-picker-current-row' : ''} /> : <EmptyState title="Brak klientów spełniających kryteria wyszukiwania." />}
+        {filteredClients.length ? <DataTable storageKey="client-picker-table-v3" columns={clientPickerColumns} rows={filteredClients} onOpen={onConfirm} onRowClick={(client) => onConfirm(client)} openLabel="Wybierz klienta" enableSelectionActions={false} getRowClassName={(client) => client.id === selectedClientId ? 'client-picker-current-row' : ''} /> : <EmptyState title="Brak klientów spełniających kryteria wyszukiwania." />}
       </div>
     </ResizableModalFrame>;
 }
