@@ -3,19 +3,33 @@ import { renderEquipmentStatusCell } from '../../shared/statusColors.jsx';
 export const EQUIPMENT_SET_CATEGORY = 'Zestaw';
 export const EQUIPMENT_SET_COMPONENT_STATUS = 'Składnik zestawu';
 export const EQUIPMENT_AVAILABLE_STATUS = 'Dostępny';
-export const EQUIPMENT_TABLE_KEY = 'equipment-table';
+export const EQUIPMENT_TABLE_KEY = 'equipment-table-v2';
 export const EQUIPMENT_TABLE_COLUMNS = [
-  { key: 'item_type', label: 'Typ' },
-  { key: 'name', label: 'Nazwa', renderCell: (row) => renderEquipmentNameWithBadge(row) },
-  { key: 'category', label: 'Kategoria' },
-  { key: 'brand', label: 'Marka' },
-  { key: 'model', label: 'Model' },
-  { key: 'serial', label: 'Numer seryjny' },
-  { key: 'inventory_number', label: 'Nr inw.' },
-  { key: 'status', label: 'Status', renderCell: renderEquipmentStatusCell },
-  { key: 'location', label: 'Lokalizacja' },
-  { key: 'set_items_count', label: 'Składniki' }
+  { key: 'name', label: 'Nazwa', renderCell: (row) => renderEquipmentNameCell(row) },
+  { key: 'category', label: 'Kategoria', width: 130 },
+  { key: 'serial', label: 'Numer seryjny', width: 150 },
+  { key: 'inventory_number', label: 'Nr inw.', width: 100 },
+  { key: 'status', label: 'Status', width: 150, renderCell: renderEquipmentStatusCell },
+  { key: 'location', label: 'Lokalizacja', width: 170 },
+  { key: 'price_day', label: 'Cena / dzień', width: 110, align: 'right', renderCell: (row) => formatEquipmentPrice(row.price_day) }
 ];
+
+export function formatEquipmentPrice(value) {
+  if (value === '' || value === null || value === undefined) return '—';
+  const number = Number(String(value).replace(',', '.'));
+  return Number.isFinite(number) ? `${number.toLocaleString('pl-PL', { maximumFractionDigits: 2 })} zł` : String(value);
+}
+
+export function renderEquipmentNameCell(row) {
+  const isSet = isEquipmentSet(row);
+  const subtitle = isSet
+    ? `${row.set_items?.length ?? 0} ${(row.set_items?.length ?? 0) === 1 ? 'składnik' : 'składników'}`
+    : [row.brand, row.model].filter(Boolean).join(' ');
+  return <span className="service-device-cell">
+    <strong>{isSet && <span className="equipment-set-badge">ZESTAW</span>}{row.name || '—'}</strong>
+    {subtitle && <small>{subtitle}</small>}
+  </span>;
+}
 
 export function getEquipmentKey(item) {
   return item?.id ?? item?.localId ?? item?.inventory_number ?? item?.serial ?? item?.barcode ?? item?.name ?? '';
