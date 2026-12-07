@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
@@ -306,8 +307,8 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     <section className="panel rentals-command-panel">
       <div className="module-actions">
         <ButtonPrimary onClick={() => openRentalEditor(null)}><Plus size={17} />Nowe wypożyczenie</ButtonPrimary>
-        <ButtonSecondary onClick={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><Download size={15} />CSV</ButtonSecondary>
-        <ButtonSecondary onClick={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><FileText size={15} />PDF</ButtonSecondary>
+        <ButtonSecondary className="phone-hide" onClick={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><Download size={15} />CSV</ButtonSecondary>
+        <ButtonSecondary className="phone-hide" onClick={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><FileText size={15} />PDF</ButtonSecondary>
       </div>
       {notice && <div className="notice rentals-command-notice">{notice}</div>}
       {dashboardRentalFilter !== 'all' && <div className="notice rentals-command-notice">Pokazuję tylko zwroty zaplanowane na dziś. <button type="button" className="inline-notice-button" onClick={() => setDashboardRentalFilter('all')}>Pokaż wszystko</button></div>}
@@ -316,7 +317,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
       <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok wypożyczeń">
         {[['active', 'Aktywne'], ['overdue', 'Po terminie'], ['returned', 'Zwrócone'], ['all', 'Wszystkie']].map(([key, label]) => <button key={key} type="button" aria-selected={view === key && dashboardRentalFilter === 'all'} className={`${view === key && dashboardRentalFilter === 'all' ? 'active' : ''}${key === 'overdue' && viewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => { setView(key); setDashboardRentalFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key]}</span></button>)}
       </AppTabs>
-      <div className="client-filter-bar rentals-filter-bar">
+      <div className="client-filter-bar rentals-filter-bar"><FilterToggle />
         <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, sprzęt, marka, model" /></label>
         <label>Typ wypożyczenia<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option>{rentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}</AppSelect></label>
         <AppButton variant="secondary" className="filter-clear-button" onClick={clearRentalFilters}>Wyczyść</AppButton>

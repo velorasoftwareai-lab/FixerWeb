@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { Package, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -382,8 +383,8 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
         <div className="module-actions">
           <AppButton variant="primary" onClick={() => openEquipmentEditor(null)}><Plus size={18} />Dodaj sprzęt</AppButton>
           <AppButton variant="secondary" onClick={openSetEditor}><Package size={18} />Dodaj zestaw</AppButton>
-          <AppButton variant="secondary" onClick={() => exportTableToCsv(EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><Download size={16} />CSV</AppButton>
-          <AppButton variant="secondary" onClick={() => exportTableToPdf('Sprzęt', EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><FileText size={16} />PDF</AppButton>
+          <AppButton variant="secondary" className="phone-hide" onClick={() => exportTableToCsv(EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><Download size={16} />CSV</AppButton>
+          <AppButton variant="secondary" className="phone-hide" onClick={() => exportTableToPdf('Sprzęt', EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><FileText size={16} />PDF</AppButton>
         </div>
         {notice && <div className="notice">{notice}</div>}
         {dashboardStatusFilter !== 'all' && <div className="notice">Filtr z Dashboardu: status {dashboardStatusFilter}. <button type="button" className="inline-notice-button" onClick={() => setDashboardStatusFilter('all')}>Pokaż wszystko</button></div>}
@@ -392,7 +393,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
         <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok magazynu">
           {EQUIPMENT_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={view === key ? 'active' : ''} onClick={() => { setView(key); setDashboardStatusFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key] ?? 0}</span></button>)}
         </AppTabs>
-        <div className="client-filter-bar equipment-filter-bar">
+        <div className="client-filter-bar equipment-filter-bar"><FilterToggle />
           <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, nr seryjny, kod" /></label>
           <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.categories.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Lokalizacja<AppSelect value={filters.location ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.locations.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>

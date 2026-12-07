@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
@@ -317,13 +318,13 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   };
 
   const serviceColumns = [
-    { key: 'service_number', label: 'Numer', width: 140 },
-    { key: 'client_name', label: 'Klient' },
-    { key: 'equipment_name', label: 'Urządzenie', renderCell: (row) => <span className="service-device-cell"><strong>{row.equipment_name}</strong>{row.device_summary && <small>{row.device_summary}</small>}</span> },
-    { key: 'status', label: 'Status', width: 165, renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
+    { key: 'service_number', mobile: 'meta', label: 'Numer', width: 140 },
+    { key: 'client_name', mobile: 'title', label: 'Klient' },
+    { key: 'equipment_name', mobile: 'sub', label: 'Urządzenie', renderCell: (row) => <span className="service-device-cell"><strong>{row.equipment_name}</strong>{row.device_summary && <small>{row.device_summary}</small>}</span> },
+    { key: 'status', mobile: 'badge', label: 'Status', width: 165, renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
     { key: 'priority', label: 'Priorytet', width: 96, renderCell: (row) => <StatusPill value={row.priority} /> },
     { key: 'accepted_date_display', label: 'Przyjęcie', width: 100 },
-    { key: 'planned_date_display', label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
+    { key: 'planned_date_display', mobile: 'meta', mobileValue: (row) => row._overdueDays > 0 ? `${row._overdueDays} dni po terminie` : (row.planned_date_display ? `termin ${row.planned_date_display}` : ''), label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
     { key: 'total_cost_display', label: 'Suma', width: 104, align: 'right' }
   ];
 
@@ -331,8 +332,8 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     <section className="panel hero-panel service-hero-panel">
       <div className="module-actions">
         <AppButton variant="primary" className="module-action-button" onClick={() => createNewOrder()}><Plus size={18} />Nowe zlecenie</AppButton>
-        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
-        <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
+        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
+        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToPdf('Zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
       </div>
       {notice && <div className="notice">{notice}</div>}
     </section>
@@ -340,7 +341,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
       <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok zleceń serwisowych">
         {SERVICE_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={`${view === key ? 'active' : ''}${key === 'overdue' && viewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => setView(key)}>{label}<span className="tab-count">{viewCounts[key]}</span></button>)}
       </AppTabs>
-      <div className="client-filter-bar service-filter-bar">
+      <div className="client-filter-bar service-filter-bar"><FilterToggle />
         <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, urządzenie, nr seryjny, opis" /></label>
         <label>Status<AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></label>
         <label>Priorytet<AppSelect value={filters.priority ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, priority: event.target.value }))}><option value="all">Wszystkie</option>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></label>
