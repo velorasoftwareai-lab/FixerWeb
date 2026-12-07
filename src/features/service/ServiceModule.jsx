@@ -324,7 +324,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     { key: 'status', mobile: 'badge', label: 'Status', width: 165, renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
     { key: 'priority', label: 'Priorytet', width: 96, renderCell: (row) => <StatusPill value={row.priority} /> },
     { key: 'accepted_date_display', label: 'Przyjęcie', width: 100 },
-    { key: 'planned_date_display', mobile: 'meta', mobileValue: (row) => row._overdueDays > 0 ? `${row._overdueDays} dni po terminie` : (row.planned_date_display ? `termin ${row.planned_date_display}` : ''), label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
+    { key: 'planned_date_display', mobile: 'meta', mobileValue: (row) => row._overdueDays > 0 ? `${row._overdueDays} ${row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie` : (row.planned_date_display ? `termin ${row.planned_date_display}` : ''), label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
     { key: 'total_cost_display', label: 'Suma', width: 104, align: 'right' }
   ];
 

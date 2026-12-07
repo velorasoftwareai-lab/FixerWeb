@@ -27,7 +27,7 @@ export const RENTALS_TABLE_COLUMNS = [
   { key: 'items_summary', mobile: 'sub', label: 'Sprzęt', align: 'left' },
   { key: 'items_count', label: 'Poz.', align: 'right', width: 64 },
   { key: 'start_date_display', label: 'Wydano', align: 'left', width: 104 },
-  { key: 'planned_return_display', mobile: 'meta', mobileValue: (row) => row._overdueDays ? `do ${row.planned_return_display} · ${row._overdueDays} dni po terminie` : (row.planned_return_display ? `do ${row.planned_return_display}` : ''), label: 'Termin zwrotu', align: 'left', width: 130, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
+  { key: 'planned_return_display', mobile: 'meta', mobileValue: (row) => row._overdueDays ? `${row._overdueDays} ${row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie` : (row.planned_return_display ? `zwrot ${row.planned_return_display}` : ''), label: 'Termin zwrotu', align: 'left', width: 130, renderCell: (row) => row._overdueDays ? <span className="rental-overdue-date">{row.planned_return_display}<small>po terminie {row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'}</small></span> : row.planned_return_display },
   { key: 'status', mobile: 'badge', label: 'Status', align: 'left', width: 160 }
 ];
 
