@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, Settings, Sun, Moon, SunMoon } from 'lucide-react';
 import { NotificationsBell } from './AppChrome.jsx';
+import { searchGlobalRecords } from '../services/globalSearchService';
 import { StatusPill } from '../shared/statusColors.jsx';
 
 export const COLOR_THEME_SEQUENCE = ['light', 'soft-dark', 'dark'];
