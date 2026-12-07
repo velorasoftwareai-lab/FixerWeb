@@ -279,13 +279,8 @@ export async function createBackupArchive() {
   return { backup, fileName: getBackupFileName(), warnings: [] };
 }
 
-// Tabele, które musi mieć każda kopia (także starsze kopie w wersji 1.0.0).
+// Główne tabele programu (także w starszych kopiach w wersji 1.0.0).
 const CORE_TABLES = BACKUP_TABLES.slice(0, 18);
-
-function ensureArrayTable(tables, table) {
-  if (!Object.prototype.hasOwnProperty.call(tables, table)) throw new Error(`Backup nie zawiera wymaganej tabeli: ${table}.`);
-  if (!Array.isArray(tables[table])) throw new Error(`Tabela ${table} w backupie ma nieprawidłowy format.`);
-}
 
 function ensureReference(rows, field, allowedIds, message) {
   rows.forEach((row) => {
@@ -295,12 +290,16 @@ function ensureReference(rows, field, allowedIds, message) {
 }
 
 function validateBackupRelations(backup) {
-  const tables = backup.tables ?? {};
-  if (!Object.prototype.hasOwnProperty.call(tables, 'organizer_task_comments')) tables.organizer_task_comments = [];
-  CORE_TABLES.forEach((table) => ensureArrayTable(tables, table));
-  Object.keys(tables).forEach((table) => {
-    if (!Array.isArray(tables[table])) throw new Error(`Tabela ${table} w backupie ma nieprawidłowy format.`);
+  const source = backup.tables ?? {};
+  Object.keys(source).forEach((table) => {
+    if (!Array.isArray(source[table])) throw new Error(`Tabela ${table} w backupie ma nieprawidłowy format.`);
   });
+  if (!CORE_TABLES.some((table) => Array.isArray(source[table]))) {
+    throw new Error('Backup nie zawiera danych programu.');
+  }
+  // Brakująca tabela (np. słownik, którego nie ma w danej bazie) = pusta lista.
+  const tables = {};
+  CORE_TABLES.forEach((table) => { tables[table] = Array.isArray(source[table]) ? source[table] : []; });
 
   REQUIRED_SETTINGS_KEYS.forEach((key) => {
     if (!Object.prototype.hasOwnProperty.call(backup.settings ?? {}, key)) {
