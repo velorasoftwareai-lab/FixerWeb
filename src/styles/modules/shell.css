@@ -1,0 +1,19 @@
+/* Menu boczne: aktywny moduł wyraźnie zaznaczony (granatowy tekst na jasnym tle),
+   mocniej niż samo najechanie myszką. Działa w każdym motywie. */
+.app-shell .sidebar .nav-item.active,
+.app-shell .sidebar .nav-item.active:hover {
+  border-color: transparent;
+  background: var(--fw-color-primary-soft);
+  color: var(--fw-color-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.app-shell .sidebar .nav-item.active svg {
+  color: var(--fw-color-primary);
+}
+
+.app-shell .sidebar .nav-item:not(.active):hover {
+  border-color: transparent;
+  background: var(--fw-color-hover);
+}
