@@ -1,0 +1,117 @@
+/* Serwis: lista z zakładkami widoku i zwarte okno zlecenia.
+   Ten sam wzorzec co kartoteka klienta (clients.css) i wypożyczenie (rentals-card.css). */
+
+/* Lista */
+.service-filter-bar.service-filter-bar{grid-template-columns:minmax(240px,1fr) repeat(3,minmax(140px,190px)) auto}
+.service-device-cell{display:inline-flex;flex-direction:column;min-width:0;line-height:1.25}
+.service-device-cell strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.service-device-cell small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Okno zlecenia */
+.modal-card.service-card{padding:var(--fw-gap-4) var(--fw-gap-5);display:flex;flex-direction:column;overflow:hidden}
+.modal-card.service-card .modal-header{margin-bottom:var(--fw-gap-3);padding-bottom:var(--fw-gap-3)}
+.modal-card.service-card .modal-header h2{font-size:var(--fw-text-lg);line-height:1.25;overflow-wrap:anywhere}
+.modal-card.service-card .ds-modal-content{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:var(--fw-gap-3)}
+.modal-card.service-card .service-form-notice{flex:0 0 auto;margin:0}
+
+/* nagłówek: klient + 8 pól */
+.modal-card.service-card .service-card-head{flex:0 0 auto;display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:var(--fw-gap-4);align-items:stretch}
+.modal-card.service-card .service-card-client{display:flex;min-width:0}
+.modal-card.service-card .service-card-client .client-choice-card{width:100%;height:100%;min-height:0;margin:0}
+.modal-card.service-card .service-card-head-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3);align-items:start}
+
+/* zakładki */
+.modal-card.service-card .service-card-tabs{flex:0 0 auto;margin:0}
+.modal-card.service-card .service-card-tabs .tab-dot{width:7px;height:7px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary)}
+.modal-card.service-card .service-card-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:var(--fw-gap-1)}
+
+/* sekcje */
+.modal-card.service-card .service-card-form{display:flex;flex-direction:column;gap:var(--fw-gap-4)}
+.modal-card.service-card .service-card-section{border:0;background:none;padding:0;margin:0;min-width:0}
+.modal-card.service-card .service-card-section + .service-card-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-3)}
+.modal-card.service-card .service-card-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-3);flex-wrap:wrap;margin:0 0 var(--fw-gap-2)}
+.modal-card.service-card .service-card-section-head .service-card-section-title{margin:0}
+.modal-card.service-card .service-card-section-title{margin:0 0 var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fw-color-text-muted)}
+.modal-card.service-card .service-card-link{display:inline-flex;align-items:center;gap:var(--fw-gap-2);font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
+.modal-card.service-card .service-card-link strong{font-weight:600;color:var(--fw-color-text-strong)}
+.modal-card.service-card .service-card-muted{margin:0;font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
+
+.modal-card.service-card .service-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3);align-items:start}
+.modal-card.service-card .service-card-grid > *{min-width:0;max-width:none;width:auto;grid-area:auto;grid-column:auto}
+.modal-card.service-card .service-card-grid > .sc-span-2{grid-column:span 2}
+.modal-card.service-card .service-card-grid > .sc-span-4{grid-column:1 / -1}
+
+/* wspólne pola */
+.modal-card.service-card .app-form-field{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:var(--fw-text-xs);font-weight:500;color:var(--fw-color-text-soft)}
+.modal-card.service-card input.app-input,
+.modal-card.service-card select.app-input{width:100%;height:var(--fw-control-md);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);font-size:var(--fw-text-base);border-radius:var(--fw-round-md)}
+.modal-card.service-card textarea{width:100%;min-height:0;padding:var(--fw-gap-2) var(--fw-gap-3);font-size:var(--fw-text-base);line-height:1.45;border-radius:var(--fw-round-md);resize:vertical}
+.modal-card.service-card input.is-amount{text-align:right;font-variant-numeric:tabular-nums}
+.modal-card.service-card .money-input{display:flex;align-items:center;gap:var(--fw-gap-2)}
+.modal-card.service-card .money-input input{flex:1;min-width:0}
+.modal-card.service-card .money-input > span{border:0;background:none;padding:0;width:auto;height:auto;min-width:0;box-shadow:none;font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
+
+/* postępy */
+.modal-card.service-card .service-progress-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--fw-gap-3);align-items:end}
+.modal-card.service-card .service-progress-templates{display:flex;flex-wrap:wrap;align-items:center;gap:var(--fw-gap-2);margin-top:var(--fw-gap-2);font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.modal-card.service-card .service-chip{height:26px;padding:0 var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-pill);background:var(--fw-color-surface);font-size:var(--fw-text-xs);color:var(--fw-color-text-soft);cursor:pointer}
+.modal-card.service-card .service-chip:hover{border-color:var(--fw-color-primary);color:var(--fw-color-primary);background:var(--fw-color-primary-soft)}
+.modal-card.service-card .service-timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.modal-card.service-card .service-timeline-item{position:relative;padding:var(--fw-gap-2) 0 var(--fw-gap-3) var(--fw-gap-5);border-left:2px solid var(--fw-color-border);margin-left:6px}
+.modal-card.service-card .service-timeline-item::before{content:"";position:absolute;left:-6px;top:12px;width:10px;height:10px;border-radius:var(--fw-round-pill);background:var(--fw-color-surface);border:2px solid var(--fw-color-primary)}
+.modal-card.service-card .service-timeline-item:last-child{border-left-color:transparent}
+.modal-card.service-card .service-timeline-meta{display:flex;align-items:center;gap:var(--fw-gap-3);font-size:var(--fw-text-xs);color:var(--fw-color-text-muted);min-height:28px}
+.modal-card.service-card .service-timeline-meta strong{font-size:var(--fw-text-sm);font-weight:600;color:var(--fw-color-text-strong)}
+.modal-card.service-card .service-timeline-actions{margin-left:auto;display:inline-flex;gap:var(--fw-gap-1);opacity:.55}
+.modal-card.service-card .service-timeline-item:hover .service-timeline-actions,
+.modal-card.service-card .service-timeline-actions:focus-within{opacity:1}
+.modal-card.service-card .service-timeline-item p{margin:0;font-size:var(--fw-text-base);line-height:1.45;color:var(--fw-color-text);white-space:pre-wrap;overflow-wrap:anywhere}
+.modal-card.service-card .service-timeline-edit{display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.modal-card.service-card .service-timeline-edit > div{display:flex;gap:var(--fw-gap-2)}
+
+/* kosztorys */
+.modal-card.service-card .service-estimate-table{display:flex;flex-direction:column;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg);overflow:hidden}
+.modal-card.service-card .service-estimate-row{display:grid;grid-template-columns:minmax(0,1fr) 180px 96px;gap:var(--fw-gap-3);align-items:center;padding:var(--fw-gap-2) var(--fw-gap-3);border-top:1px solid var(--fw-color-border)}
+.modal-card.service-card .service-estimate-row:first-child{border-top:0}
+.modal-card.service-card .service-estimate-row.is-head{background:var(--fw-color-section-soft);font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fw-color-text-muted);padding-top:var(--fw-gap-2);padding-bottom:var(--fw-gap-2)}
+.modal-card.service-card .service-estimate-row.is-head span:nth-child(2){text-align:right;padding-right:28px}
+.modal-card.service-card .service-estimate-row.is-new{background:var(--fw-color-section-soft)}
+.modal-card.service-card .service-estimate-row > button{justify-self:end}
+.modal-card.service-card .service-estimate-summary{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--fw-gap-4);margin-top:var(--fw-gap-3)}
+.modal-card.service-card .service-estimate-summary .app-form-field{width:220px}
+.modal-card.service-card .service-estimate-total{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.modal-card.service-card .service-estimate-total small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.modal-card.service-card .service-estimate-total strong{font-size:var(--fw-text-lg);font-weight:600;color:var(--fw-color-text-strong);font-variant-numeric:tabular-nums}
+
+/* załączniki */
+.modal-card.service-card .service-attachment-add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 140px auto;gap:var(--fw-gap-2);margin-bottom:var(--fw-gap-3)}
+.modal-card.service-card .service-attachment-list{list-style:none;margin:0;padding:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg)}
+.modal-card.service-card .service-attachment-list li{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:var(--fw-gap-3);align-items:center;padding:var(--fw-gap-2) var(--fw-gap-3);border-top:1px solid var(--fw-color-border)}
+.modal-card.service-card .service-attachment-list li:first-child{border-top:0}
+.modal-card.service-card .service-attachment-type{font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted);text-transform:uppercase;letter-spacing:.04em}
+.modal-card.service-card .service-attachment-name{display:flex;flex-direction:column;min-width:0;font-size:var(--fw-text-base);overflow-wrap:anywhere}
+.modal-card.service-card .service-attachment-name small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+
+/* stopka */
+.modal-card.service-card .ds-modal-footer{align-items:center;margin-top:var(--fw-gap-3);padding-top:var(--fw-gap-3);flex-wrap:wrap}
+.modal-card.service-card .service-card-footer-summary{display:flex;gap:var(--fw-gap-5);margin-right:auto;min-width:0}
+.modal-card.service-card .service-card-footer-summary span{display:flex;flex-direction:column;align-items:flex-start;gap:2px;line-height:1.2}
+.modal-card.service-card .service-card-footer-summary small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.modal-card.service-card .service-card-footer-summary strong{font-size:var(--fw-text-md);font-weight:600;color:var(--fw-color-text-strong);font-variant-numeric:tabular-nums}
+
+@media (max-width:900px){
+  .modal-card.service-card .service-card-head{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .modal-card.service-card .ds-modal-content{overflow:auto}
+  .modal-card.service-card .service-card-body{overflow:visible}
+  .modal-card.service-card .service-card-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-card.service-card .service-card-grid{grid-template-columns:minmax(0,1fr)}
+  .modal-card.service-card .service-card-grid > .sc-span-2,
+  .modal-card.service-card .service-card-grid > .sc-span-4{grid-column:auto}
+  .modal-card.service-card .service-progress-compose{grid-template-columns:minmax(0,1fr)}
+  .modal-card.service-card .service-estimate-row{grid-template-columns:minmax(0,1fr) 120px 40px}
+  .modal-card.service-card .service-attachment-add{grid-template-columns:minmax(0,1fr)}
+  .modal-card.service-card .service-card-footer-summary{width:100%;justify-content:space-between}
+  .modal-card.service-card input.app-input,.modal-card.service-card select.app-input{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
+}

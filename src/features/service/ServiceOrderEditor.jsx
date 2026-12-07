@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, FormField, SectionPanel, EmptyState, AppNotice } from '../../design-system';
+import { CheckCircle2, FileText, Link2, Pencil, Plus, Save, Trash2, Unlink, X } from 'lucide-react';
+import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, FormField, EmptyState, AppNotice } from '../../design-system';
+import { StatusPill } from '../../shared/statusColors.jsx';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord } from '../../services/clientsService';
 import { createServiceOrderProgress, deleteServiceOrderProgress, fetchServiceOrderProgress, SERVICE_ESTIMATE_STATUSES, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderProgress } from '../../services/serviceOrdersService';
@@ -42,7 +43,7 @@ export function buildServiceEstimateItems(order) {
   ].filter((item) => parseServiceAmount(item.amount) > 0).map((item) => ({ ...item, id: crypto.randomUUID() }));
 }
 
-export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', onClose, onSave }) {
+export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', onClose, onSave, onDocument, onRelease }) {
   const [activeTab, setActiveTab] = useState('basic');
   const [form, setForm] = useState(() => ({
     service_number: order?.service_number || generateServiceNumber(existingRows),
@@ -298,14 +299,6 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
 
   const removeAttachment = (index) => update('attachments', form.attachments.filter((_, itemIndex) => itemIndex !== index));
 
-  const tabs = [
-    { id: 'basic', label: 'Dane podstawowe' },
-    { id: 'progress', label: 'Postępy' },
-    { id: 'external', label: 'Serwis zewnętrzny' },
-    { id: 'estimate', label: 'Kosztorys' },
-    { id: 'notes', label: 'Notatki' }
-  ];
-
   if (clientPickerOpen) {
     return <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
   }
@@ -318,136 +311,184 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     return <EquipmentPickerModal title="Opcjonalnie powiąż ze sprzętem z magazynu" availableItems={equipmentRows.filter((item) => !isEquipmentSetComponent(item))} selectedIds={form.equipment_id ? [form.equipment_id] : []} onClose={() => setEquipmentPickerOpen(false)} onConfirm={chooseEquipment} />;
   }
 
+  const isSaved = Boolean(order?.id || order?.localId);
+  const isClosed = ['Wydane', 'Anulowane'].includes(order?.status);
+  const currentRecord = () => ({ ...order, ...form, total_cost: calculatedTotal.toFixed(2) });
+  const deviceSummary = [form.customer_device_name, [form.customer_device_brand, form.customer_device_model].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const tabs = [
+    { id: 'basic', label: 'Zlecenie' },
+    { id: 'progress', label: 'Postępy', count: progressRows.length },
+    { id: 'estimate', label: 'Kosztorys', count: form.estimate_items.length },
+    { id: 'external', label: 'Serwis zewnętrzny', count: form.external_service ? 1 : 0, dot: true },
+    { id: 'notes', label: 'Notatki i załączniki', count: form.attachments.length }
+  ];
+  const field = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppInput type={props.type || 'text'} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
+  const area = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppTextarea rows={props.rows || 3} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
+
   return <ResizableModalFrame
-    className="service-order-modal"
-    storageKey="fixer-service-order-modal"
-    defaultSize={{ width: 1160, height: 740 }}
-    minSize={{ width: 820, height: 580 }}
-    eyebrow="Serwis"
-    title={form.service_number || 'Nowe zlecenie'}
-    description="Kartoteka zlecenia serwisowego"
+    className="service-order-modal service-card"
+    storageKey="fixer-service-card"
+    defaultSize={{ width: 1120, height: 820 }}
+    minSize={{ width: 760, height: 560 }}
+    eyebrow="Zlecenie serwisowe"
+    title={isSaved ? `${form.service_number}${selectedClient?.name ? ` · ${selectedClient.name}` : ''}` : 'Nowe zlecenie serwisowe'}
+    description={deviceSummary || 'Uzupełnij klienta, urządzenie i opis usterki.'}
     onClose={onClose}
-    footer={<><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<>
+      <div className="service-card-footer-summary">
+        <span><small>Status</small><StatusPill value={form.status} /></span>
+        <span><small>Kosztorys</small><strong>{formatServiceMoney(calculatedTotal)}</strong></span>
+      </div>
+      {isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'acceptance')}><FileText size={15} />Przyjęcie</ButtonSecondary>}
+      {isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'release')}><FileText size={15} />Wydanie</ButtonSecondary>}
+      {isSaved && !isClosed && onRelease && <ButtonSecondary onClick={() => onRelease(currentRecord())}><CheckCircle2 size={15} />Wydaj klientowi</ButtonSecondary>}
+      <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>
+      <ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary>
+    </>}
   >
     {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}
-    <div className="service-document-strip">
-      <FormField label="Numer zlecenia"><AppInput value={form.service_number} onChange={(event) => update('service_number', event.target.value)} /></FormField>
-      <FormField label="Typ zgłoszenia"><AppSelect value={form.claim_type} onChange={(event) => update('claim_type', event.target.value)}><option>Gwarancyjna</option><option>Pogwarancyjna</option></AppSelect></FormField>
-      <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
-      <FormField label="Priorytet"><AppSelect value={form.priority} onChange={(event) => update('priority', event.target.value)}>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></FormField>
-      <FormField label="Data przyjęcia"><AppInput type="date" value={form.accepted_date} onChange={(event) => update('accepted_date', event.target.value)} /></FormField>
-      <FormField label="Planowany termin"><AppInput type="date" value={form.planned_date || ''} onChange={(event) => update('planned_date', event.target.value)} /></FormField>
-      <FormField label="Data zakończenia"><AppInput type="date" value={form.completed_date || ''} onChange={(event) => update('completed_date', event.target.value)} /></FormField>
+    <div className="service-card-head">
+      <div className="service-card-client"><ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} className="service-client-chip" /></div>
+      <div className="service-card-head-grid">
+        {field('service_number', 'Numer zlecenia')}
+        <FormField label="Typ zgłoszenia"><AppSelect value={form.claim_type} onChange={(event) => update('claim_type', event.target.value)}><option>Gwarancyjna</option><option>Pogwarancyjna</option></AppSelect></FormField>
+        <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
+        <FormField label="Priorytet"><AppSelect value={form.priority} onChange={(event) => update('priority', event.target.value)}>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></FormField>
+        {field('accepted_date', 'Data przyjęcia', { type: 'date' })}
+        {field('planned_date', 'Planowany termin', { type: 'date' })}
+        {field('completed_date', 'Data wydania', { type: 'date' })}
+        <FormField label="Stan przy przyjęciu"><AppSelect value={form.intake_condition} onChange={(event) => update('intake_condition', event.target.value)}>{conditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
+      </div>
     </div>
-    <AppTabs className="service-order-tabs" aria-label="Sekcje zlecenia serwisowego">
-      {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}
+    <AppTabs className="record-tabs rentals-view-tabs service-card-tabs" aria-label="Sekcje zlecenia serwisowego">
+      {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && !tab.dot && <span className="tab-count">{tab.count}</span>}{tab.count > 0 && tab.dot && <span className="tab-dot" aria-label="uzupełnione" />}</button>)}
     </AppTabs>
-    <div className="service-order-tab-panel">
-      {activeTab === 'basic' && <div className="service-tab-content service-tab-basic">
-        <SectionPanel className="service-record-section" title="Klient i sprzęt klienta">
-          <div className="service-customer-device-grid">
-            <div className="service-link-row">
-              <ClientChoiceCard client={selectedClient} onClick={() => setClientPickerOpen(true)} className="service-client-chip" />
-              <div className="service-linked-equipment-box">
-                <span>Powiązanie z magazynem</span>
-                <strong>{selectedEquipment?.name || 'Brak powiązania'}</strong>
-                <div className="service-inline-actions"><AppButton variant="secondary" size="sm" onClick={() => setEquipmentPickerOpen(true)}>Wybierz</AppButton>{form.equipment_id && <AppButton variant="secondary" size="sm" onClick={clearEquipmentLink}>Odłącz</AppButton>}</div>
-              </div>
-            </div>
-            <div className="service-device-fields-grid">
-              <FormField label="Nazwa urządzenia"><AppInput value={form.customer_device_name} onChange={(event) => update('customer_device_name', event.target.value)} placeholder="np. Sony PXW-Z190 klienta" /></FormField>
-              <FormField label="Marka"><AppInput value={form.customer_device_brand} onChange={(event) => update('customer_device_brand', event.target.value)} /></FormField>
-              <FormField label="Model"><AppInput value={form.customer_device_model} onChange={(event) => update('customer_device_model', event.target.value)} /></FormField>
-              <FormField label="Numer seryjny"><AppInput value={form.customer_device_serial} onChange={(event) => update('customer_device_serial', event.target.value)} /></FormField>
-              <FormField label="Kod / numer"><AppInput value={form.customer_device_code} onChange={(event) => update('customer_device_code', event.target.value)} /></FormField>
-              <FormField label="Kategoria"><AppSelect value={form.customer_device_category} onChange={(event) => update('customer_device_category', event.target.value)}><option value="">Wybierz</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></FormField>
-            </div>
-            <div className="service-intake-fields-grid">
-              <FormField label="Stan przyjęcia"><AppSelect value={form.intake_condition} onChange={(event) => update('intake_condition', event.target.value)}>{conditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
-              <FormField label="Akcesoria"><AppTextarea resizeKey="fixer:ui-resize:service-editor:intakeAccessories" value={form.intake_accessories} onChange={(event) => update('intake_accessories', event.target.value)} placeholder="np. zasilacz, futerał, karta pamięci" /></FormField>
-              <FormField label="Opis wizualny / uwagi"><AppTextarea resizeKey="fixer:ui-resize:service-editor:intakeVisualNotes" value={form.intake_visual_notes} onChange={(event) => update('intake_visual_notes', event.target.value)} placeholder="np. rysy na obudowie, brak zaślepki, ślady zalania" /></FormField>
+    <div className="service-card-body">
+      {activeTab === 'basic' && <div className="service-card-form">
+        <section className="service-card-section">
+          <div className="service-card-section-head">
+            <h3 className="service-card-section-title">Urządzenie klienta</h3>
+            <div className="service-card-link">
+              <Link2 size={14} />
+              <span>Magazyn: <strong>{selectedEquipment?.name || 'brak powiązania'}</strong></span>
+              <AppButton variant="secondary" size="sm" onClick={() => setEquipmentPickerOpen(true)}>{form.equipment_id ? 'Zmień' : 'Powiąż'}</AppButton>
+              {form.equipment_id && <AppButton variant="ghost" size="sm" onClick={clearEquipmentLink} aria-label="Odłącz od magazynu" title="Odłącz od magazynu"><Unlink size={14} /></AppButton>}
             </div>
           </div>
-        </SectionPanel>
-        <SectionPanel className="service-record-section service-fault-section" title="Opis usterki">
-          <FormField label="Opis usterki"><AppTextarea resizeKey="fixer:ui-resize:service-editor:faultDescription" value={form.fault_description} onChange={(event) => update('fault_description', event.target.value)} placeholder="Co zgłasza klient / operator?" /></FormField>
-        </SectionPanel>
+          <div className="service-card-grid">
+            {field('customer_device_name', 'Nazwa urządzenia', { span: 2, required: true, placeholder: 'np. Kamera Sony PXW-Z190' })}
+            {field('customer_device_brand', 'Marka')}
+            {field('customer_device_model', 'Model')}
+            <FormField label="Kategoria"><AppSelect value={form.customer_device_category} onChange={(event) => update('customer_device_category', event.target.value)}><option value="">Wybierz</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></FormField>
+            {field('customer_device_serial', 'Numer seryjny', { span: 2 })}
+            {field('customer_device_code', 'Kod / numer')}
+          </div>
+        </section>
+        <section className="service-card-section">
+          <h3 className="service-card-section-title">Usterka i diagnoza</h3>
+          <div className="service-card-grid">
+            {area('fault_description', 'Opis usterki (zgłoszenie klienta)', { span: 2, required: true, rows: 4, placeholder: 'Co zgłasza klient?' })}
+            {area('diagnosis', 'Diagnoza serwisu', { span: 2, rows: 4, placeholder: 'Co ustalił serwis?' })}
+            {area('intake_accessories', 'Akcesoria przyjęte z urządzeniem', { span: 2, rows: 2, placeholder: 'np. zasilacz, futerał, karta pamięci' })}
+            {area('intake_visual_notes', 'Stan wizualny / uwagi', { span: 2, rows: 2, placeholder: 'np. rysy na obudowie, brak zaślepki' })}
+          </div>
+        </section>
       </div>}
 
-      {activeTab === 'external' && <div className="service-tab-content">
-        <SectionPanel className="service-record-section service-external-section" title="Obsługa zewnętrzna">
-          <div className="service-external-grid">
-            <FormField label="Serwis zewnętrzny"><AppSelect value={form.external_service} onChange={(event) => update('external_service', event.target.value)}><option value="">Brak</option>{externalServices.map((service) => <option key={service} value={service}>{service}</option>)}</AppSelect></FormField>
-            <FormField label="Numer zgłoszenia / RMA"><AppInput value={form.external_rma_number} onChange={(event) => update('external_rma_number', event.target.value)} /></FormField>
-            <FormField label="Data wysłania"><AppInput type="date" value={form.external_sent_date || ''} onChange={(event) => update('external_sent_date', event.target.value)} /></FormField>
-            <FormField label="Data powrotu"><AppInput type="date" value={form.external_return_date || ''} onChange={(event) => update('external_return_date', event.target.value)} /></FormField>
-            <FormField label="Koszt zewnętrzny"><div className="money-input"><AppInput value={form.external_cost} onChange={(event) => update('external_cost', event.target.value)} placeholder="0,00" /><span>zł</span></div></FormField>
-            <FormField className="service-external-notes-field" label="Uwagi do serwisu zewnętrznego"><AppTextarea resizeKey="fixer:ui-resize:service-editor:externalNotes" value={form.external_notes} onChange={(event) => update('external_notes', event.target.value)} /></FormField>
+      {activeTab === 'progress' && <div className="service-card-form">
+        {progressNotice && <AppNotice variant="warning">{progressNotice}</AppNotice>}
+        <section className="service-card-section">
+          <div className="service-progress-compose">
+            <AppTextarea rows={2} value={newProgressText} onChange={(event) => setNewProgressText(event.target.value)} placeholder={orderId ? 'Co zostało zrobione? Wpis zapisze się z Twoim nazwiskiem i godziną.' : 'Zapisz zlecenie, aby dodawać postępy.'} disabled={!orderId} aria-label="Nowy wpis postępu" />
+            <ButtonPrimary onClick={addProgress} disabled={!orderId || !newProgressText.trim()}><Plus size={15} />Dodaj wpis</ButtonPrimary>
           </div>
-        </SectionPanel>
-      </div>}
-
-      {activeTab === 'progress' && <div className="service-tab-content">
-        <SectionPanel className="service-record-section" title="Postępy serwisowania">
-          {progressNotice && <div className="notice">{progressNotice}</div>}
-          <div className="service-progress-add">
-            <FormField label="Nowy wpis"><AppTextarea value={newProgressText} onChange={(event) => setNewProgressText(event.target.value)} placeholder="Krótki opis wykonanej czynności lub statusu prac" /></FormField>
-            <AppButton variant="primary" size="sm" onClick={addProgress}>Dodaj wpis</AppButton>
-          </div>
-          <div className="service-progress-list">
+          {orderId && serviceProgressTemplates.length > 0 && <div className="service-progress-templates"><span>Szybki wpis:</span>{serviceProgressTemplates.map((template) => <button key={template} type="button" className="service-chip" onClick={() => addProgressTemplate(template)}>{template}</button>)}</div>}
+        </section>
+        <section className="service-card-section">
+          <h3 className="service-card-section-title">Historia prac</h3>
+          <ol className="service-timeline">
             {progressRows.map((entry) => {
-              const isEditing = editingProgressId === (entry.id ?? entry.localId);
-              return <div className="service-progress-row" key={entry.id ?? entry.localId}>
-                <div className="service-progress-meta"><strong>{entry.operator_name || 'Operator'}</strong><span>{formatServiceDateTime(entry.created_at)}{entry.updated_at && entry.updated_at !== entry.created_at ? ` · ed. ${formatServiceDateTime(entry.updated_at)}` : ''}</span></div>
-                {isEditing ? <AppTextarea value={editingProgressText} onChange={(event) => setEditingProgressText(event.target.value)} /> : <p>{entry.entry_text}</p>}
-                <div className="service-inline-actions">{isEditing ? <><AppButton variant="secondary" size="sm" onClick={() => saveProgressEdit(entry)}>Zapisz</AppButton><AppButton variant="secondary" size="sm" onClick={() => { setEditingProgressId(null); setEditingProgressText(''); }}>Anuluj</AppButton></> : <><AppButton variant="secondary" size="sm" onClick={() => { setEditingProgressId(entry.id ?? entry.localId); setEditingProgressText(entry.entry_text); }}>Edytuj</AppButton><AppButton variant="secondary" size="sm" onClick={() => removeProgress(entry)}>Usuń</AppButton></>}</div>
-              </div>;
+              const entryId = entry.id ?? entry.localId;
+              const isEditing = editingProgressId === entryId;
+              return <li className="service-timeline-item" key={entryId}>
+                <div className="service-timeline-meta">
+                  <strong>{entry.operator_name || 'Operator'}</strong>
+                  <span>{formatServiceDateTime(entry.created_at)}{entry.updated_at && entry.updated_at !== entry.created_at ? ' · edytowano' : ''}</span>
+                  {!isEditing && <span className="service-timeline-actions">
+                    <AppButton variant="ghost" size="sm" aria-label="Edytuj wpis" title="Edytuj wpis" onClick={() => { setEditingProgressId(entryId); setEditingProgressText(entry.entry_text); }}><Pencil size={14} /></AppButton>
+                    <AppButton variant="ghost" size="sm" aria-label="Usuń wpis" title="Usuń wpis" onClick={() => removeProgress(entry)}><Trash2 size={14} /></AppButton>
+                  </span>}
+                </div>
+                {isEditing ? <div className="service-timeline-edit">
+                  <AppTextarea rows={2} value={editingProgressText} onChange={(event) => setEditingProgressText(event.target.value)} aria-label="Treść wpisu" />
+                  <div><ButtonPrimary size="sm" onClick={() => saveProgressEdit(entry)}>Zapisz</ButtonPrimary><ButtonSecondary size="sm" onClick={() => { setEditingProgressId(null); setEditingProgressText(''); }}>Anuluj</ButtonSecondary></div>
+                </div> : <p>{entry.entry_text}</p>}
+              </li>;
             })}
-            {!progressRows.length && <EmptyState title={orderId ? 'Brak wpisów postępu.' : 'Zapisz zlecenie, aby dodać postępy.'} />}
-          </div>
-        </SectionPanel>
+          </ol>
+          {!progressRows.length && <EmptyState title={orderId ? 'Brak wpisów postępu.' : 'Zapisz zlecenie, aby dodać postępy.'} />}
+        </section>
       </div>}
 
-      {activeTab === 'estimate' && <div className="service-tab-content">
-        <SectionPanel className="service-record-section" title="Kosztorys">
-          <div className="service-estimate-list">
-            <div className="service-estimate-add-bar">
-              <AppInput value={newEstimateItemName} onChange={(event) => setNewEstimateItemName(event.target.value)} placeholder="Nazwa pozycji" onKeyDown={(e) => e.key === 'Enter' && commitNewEstimateItem()} />
-              <div className="money-input"><AppInput value={newEstimateItemAmount} onChange={(event) => setNewEstimateItemAmount(event.target.value)} placeholder="0,00" onKeyDown={(e) => e.key === 'Enter' && commitNewEstimateItem()} /><span>zł</span></div>
-              <AppButton variant="secondary" size="sm" onClick={commitNewEstimateItem} disabled={!newEstimateItemName.trim() || !String(newEstimateItemAmount).trim()}>Dodaj</AppButton>
-            </div>
-            <div className="service-estimate-items">
-              {form.estimate_items.map((item) => <div className="service-estimate-item-row" key={item.id}>
-                <span className="service-estimate-item-name">{item.name}</span>
-                <span className="service-estimate-item-amount">{formatServiceMoney(item.amount)}</span>
-                <button type="button" className="ghost-mini-button" onClick={() => removeEstimateItem(item.id)}>Usuń</button>
-              </div>)}
-              {!form.estimate_items.length && <p className="muted">Brak pozycji kosztorysu.</p>}
-            </div>
-            <div className="service-estimate-footer">
-              <FormField label="Status kosztorysu"><AppSelect value={form.estimate_status} onChange={(event) => update('estimate_status', event.target.value)}>{SERVICE_ESTIMATE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
-              <div className="service-total-box"><span>Koszt końcowy / suma</span><strong>{formatServiceMoney(calculatedTotal)}</strong></div>
+      {activeTab === 'estimate' && <div className="service-card-form">
+        <section className="service-card-section">
+          <div className="service-estimate-table" role="table" aria-label="Pozycje kosztorysu">
+            <div className="service-estimate-row is-head" role="row"><span role="columnheader">Pozycja</span><span role="columnheader">Kwota</span><span /></div>
+            {form.estimate_items.map((item) => <div className="service-estimate-row" role="row" key={item.id}>
+              <AppInput value={item.name} onChange={(event) => updateEstimateItem(item.id, 'name', event.target.value)} aria-label="Nazwa pozycji" />
+              <div className="money-input"><AppInput className="is-amount" value={item.amount} onChange={(event) => updateEstimateItem(item.id, 'amount', event.target.value)} aria-label="Kwota" /><span>zł</span></div>
+              <AppButton variant="ghost" size="sm" aria-label="Usuń pozycję" title="Usuń pozycję" onClick={() => removeEstimateItem(item.id)}><X size={14} /></AppButton>
+            </div>)}
+            <div className="service-estimate-row is-new" role="row">
+              <AppInput value={newEstimateItemName} onChange={(event) => setNewEstimateItemName(event.target.value)} placeholder="Nowa pozycja, np. wymiana matrycy" onKeyDown={(e) => e.key === 'Enter' && commitNewEstimateItem()} aria-label="Nazwa nowej pozycji" />
+              <div className="money-input"><AppInput className="is-amount" value={newEstimateItemAmount} onChange={(event) => setNewEstimateItemAmount(event.target.value)} placeholder="0,00" onKeyDown={(e) => e.key === 'Enter' && commitNewEstimateItem()} aria-label="Kwota nowej pozycji" /><span>zł</span></div>
+              <AppButton variant="secondary" size="sm" onClick={commitNewEstimateItem} disabled={!newEstimateItemName.trim() || !String(newEstimateItemAmount).trim()}><Plus size={14} />Dodaj</AppButton>
             </div>
           </div>
-        </SectionPanel>
+          <div className="service-estimate-summary">
+            <FormField label="Status kosztorysu"><AppSelect value={form.estimate_status} onChange={(event) => update('estimate_status', event.target.value)}>{SERVICE_ESTIMATE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
+            <div className="service-estimate-total"><small>Razem</small><strong>{formatServiceMoney(calculatedTotal)}</strong></div>
+          </div>
+        </section>
       </div>}
 
-      {activeTab === 'notes' && <div className="service-tab-content">
-        <SectionPanel className="service-record-section" title="Notatki wewnętrzne">
-          <FormField label="Opis czynności serwisowych"><AppTextarea resizeKey="fixer:ui-resize:service-editor:workPerformed" className="large-notes" value={form.work_performed} onChange={(event) => update('work_performed', event.target.value)} /></FormField>
-          <FormField label="Notatki operatora"><AppTextarea resizeKey="fixer:ui-resize:service-editor:internalNotes" className="large-notes" value={form.internal_notes} onChange={(event) => update('internal_notes', event.target.value)} placeholder="Wewnętrzne informacje dla obsługi. Nie mieszać z postępami serwisowymi." /></FormField>
-        </SectionPanel>
-        <SectionPanel className="service-record-section" title="Zdjęcia i załączniki">
-          <div className="attachment-add-grid service-attachment-add-grid">
-            <AppInput value={newAttachmentName} onChange={(event) => setNewAttachmentName(event.target.value)} placeholder="Nazwa zdjęcia / załącznika" />
-            <AppInput value={newAttachmentUrl} onChange={(event) => setNewAttachmentUrl(event.target.value)} placeholder="Link, opis lub identyfikator pliku" />
-            <AppSelect value={newAttachmentType} onChange={(event) => setNewAttachmentType(event.target.value)}><option>Zdjęcie</option><option>Protokół</option><option>Inny</option></AppSelect>
-            <AppButton variant="secondary" size="sm" onClick={addAttachment}>Dodaj</AppButton>
+      {activeTab === 'external' && <div className="service-card-form">
+        <section className="service-card-section">
+          <h3 className="service-card-section-title">Naprawa w serwisie zewnętrznym</h3>
+          <div className="service-card-grid">
+            <FormField className="sc-span-2" label="Serwis zewnętrzny"><AppSelect value={form.external_service} onChange={(event) => update('external_service', event.target.value)}><option value="">Brak (naprawa u nas)</option>{externalServices.map((service) => <option key={service} value={service}>{service}</option>)}</AppSelect></FormField>
+            {field('external_rma_number', 'Numer zgłoszenia / RMA', { span: 2 })}
+            {field('external_sent_date', 'Data wysłania', { type: 'date' })}
+            {field('external_return_date', 'Data powrotu', { type: 'date' })}
+            <FormField label="Koszt zewnętrzny"><div className="money-input"><AppInput className="is-amount" value={form.external_cost} onChange={(event) => update('external_cost', event.target.value)} placeholder="0,00" /><span>zł</span></div></FormField>
+            {area('external_notes', 'Uwagi do serwisu zewnętrznego', { span: 4, rows: 3 })}
           </div>
-          <div className="equipment-list-box">
-            {form.attachments.length ? form.attachments.map((item, index) => <div key={`${item.name}-${index}`} className="equipment-list-row"><span><strong>{item.type || 'Załącznik'}:</strong> {item.name || item.url}{item.url && item.name ? ` — ${item.url}` : ''}</span><button type="button" className="ghost-mini-button" onClick={() => removeAttachment(index)}>Usuń</button></div>) : <p className="muted">Możesz zapisać opis, link lub numer dokumentu.</p>}
+        </section>
+      </div>}
+
+      {activeTab === 'notes' && <div className="service-card-form">
+        <section className="service-card-section">
+          <div className="service-card-grid">
+            {area('work_performed', 'Wykonane czynności (trafia na dokument wydania)', { span: 2, rows: 6 })}
+            {area('internal_notes', 'Notatki wewnętrzne (tylko dla serwisu)', { span: 2, rows: 6 })}
           </div>
-        </SectionPanel>
+        </section>
+        <section className="service-card-section">
+          <h3 className="service-card-section-title">Zdjęcia i załączniki</h3>
+          <div className="service-attachment-add">
+            <AppInput value={newAttachmentName} onChange={(event) => setNewAttachmentName(event.target.value)} placeholder="Nazwa, np. Zdjęcie obudowy" aria-label="Nazwa załącznika" />
+            <AppInput value={newAttachmentUrl} onChange={(event) => setNewAttachmentUrl(event.target.value)} placeholder="Link lub numer dokumentu" aria-label="Link załącznika" />
+            <AppSelect value={newAttachmentType} onChange={(event) => setNewAttachmentType(event.target.value)} aria-label="Rodzaj załącznika"><option>Zdjęcie</option><option>Protokół</option><option>Inny</option></AppSelect>
+            <AppButton variant="secondary" size="sm" onClick={addAttachment}><Plus size={14} />Dodaj</AppButton>
+          </div>
+          {form.attachments.length ? <ul className="service-attachment-list">
+            {form.attachments.map((item, index) => <li key={`${item.name}-${index}`}>
+              <span className="service-attachment-type">{item.type || 'Załącznik'}</span>
+              <span className="service-attachment-name">{item.name || item.url}{item.url && item.name && item.url !== item.name ? <small>{item.url}</small> : null}</span>
+              <AppButton variant="ghost" size="sm" aria-label="Usuń załącznik" title="Usuń załącznik" onClick={() => removeAttachment(index)}><X size={14} /></AppButton>
+            </li>)}
+          </ul> : <p className="service-card-muted">Brak załączników. Możesz zapisać nazwę, link albo numer dokumentu.</p>}
+        </section>
       </div>}
     </div>
   </ResizableModalFrame>;
