@@ -39,6 +39,8 @@
 /* przegląd */
 .modal-card.equipment-card .client-overview-contact{grid-template-columns:repeat(3,minmax(0,1fr))}
 .modal-card.equipment-card .equipment-overview-prices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.modal-card.equipment-card .client-overview-list button{grid-template-columns:88px 190px minmax(0,1fr) auto}
+.modal-card.equipment-card .client-overview-list-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* dodawanie zdjęć / plików */
 .modal-card.equipment-card .equipment-card-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--fw-gap-2);margin-bottom:var(--fw-gap-3)}
