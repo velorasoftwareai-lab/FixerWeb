@@ -130,8 +130,8 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
   return (
     <ResizableModalFrame
       className="client-modal client-card"
-      storageKey="fixer-client-card-v2"
-      defaultSize={{ width: 760, height: 640 }}
+      storageKey="fixer-client-card-v3"
+      defaultSize={{ width: 760, height: 780 }}
       minSize={{ width: 600, height: 420 }}
       eyebrow={isNew ? 'Klient' : 'Kartoteka klienta'}
       title={isNew ? 'Nowy klient' : (client?.name || 'Klient bez nazwy')}
