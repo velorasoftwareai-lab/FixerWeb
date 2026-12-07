@@ -113,6 +113,13 @@ Gdy rekord pokazuje powiązany rekord (np. klienta w wypożyczeniu, serwisie, pr
 Dla klienta używaj `ClientChoiceCard` z `onOpen` (kartoteka) i `onChange` (wybór);
 zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`).
 
+## 6c. Spójność całego programu (priorytet)
+
+- Zmiana koloru, tła lub stylu w jednym miejscu = ta sama zmiana we **wszystkich** modułach i widokach
+  (np. kalendarz: Dzień, Tydzień, Miesiąc i Agenda wyglądają tak samo).
+- Kolory tylko z tokenów (`--fw-color-*`), żeby działały w motywie jasnym, pośrednim i ciemnym.
+- Po każdej zmianie wyglądu sprawdź wszystkie widoki modułu w motywie jasnym **i** ciemnym.
+
 ## 7. Jak pilnujemy standardu
 
 - `npm run verify:design` (część `npm run check`, uruchamiane też na GitHubie):
