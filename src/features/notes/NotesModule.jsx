@@ -455,10 +455,10 @@ export function NotatkiModule({ isActive = false }) {
       label: 'Tytuł',
       renderCell: (row) => row.pinned
         ? <span className="notes-title-pinned"><Pin size={14} aria-hidden="true" /><span>{row.title_display}</span></span>
-        : row.title_display
+        : <span className="notes-title-cell" title={row.title_display}>{row.title_display}</span>
     },
-    { key: 'updated_display', label: 'Edycja' },
-    { key: 'created_display', label: 'Utworzono' }
+    { key: 'updated_display', label: 'Ostatnia zmiana', width: 130 },
+    { key: 'created_display', label: 'Utworzono', width: 110 }
   ];
 
   return <div className={`module-page projects-module-page notes-module-page ${detailsCollapsed ? 'details-collapsed' : ''}`}>
