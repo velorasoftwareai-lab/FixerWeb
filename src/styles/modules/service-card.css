@@ -130,3 +130,6 @@
 .modal-card.service-card .app-form-field.has-error input{border-color:var(--fw-color-danger)!important;box-shadow:0 0 0 1px var(--fw-color-danger)}
 .work-list-item-title .service-device-cell{flex:1 1 auto}
 .work-list-item-title .service-device-cell > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+
+/* Notatki: tytuł zajmuje resztę szerokości */
+.notes-title-cell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
