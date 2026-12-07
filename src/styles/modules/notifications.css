@@ -40,7 +40,7 @@
   grid-template-rows:auto minmax(0,1fr);
   gap:8px;
   padding:10px;
-  border:1px solid rgba(148,163,184,.18);
+  border:1px solid var(--fw-color-border-strong);
   border-radius:var(--fw-round-xl);
   background:rgba(15,23,42,.98);
   box-shadow:0 24px 70px rgba(0,0,0,.42);
@@ -52,7 +52,7 @@
   justify-content:space-between;
   gap:8px;
   padding-bottom:6px;
-  border-bottom:1px solid rgba(148,163,184,.12);
+  border-bottom:1px solid var(--fw-color-border);
 }
 .notifications-header > div:first-child{
   min-width:0;
@@ -67,15 +67,15 @@
 }
 .notifications-header span{
   margin-top:1px;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-weight:700;
 }
 .notifications-header button{
-  border:1px solid rgba(148,163,184,.16);
+  border:1px solid var(--fw-color-border);
   border-radius:var(--fw-round-md);
-  background:rgba(148,163,184,.08);
-  color:#dbe7f8;
+  background:var(--fw-color-hover);
+  color:var(--fw-color-text-soft);
   width:28px;
   height:var(--fw-control-sm);
   min-width:28px;
@@ -131,10 +131,10 @@
   grid-template-columns:24px minmax(0,1fr);
   gap:9px;
   align-items:flex-start;
-  border:1px solid rgba(148,163,184,.12);
+  border:1px solid var(--fw-color-border);
   border-radius:var(--fw-round-lg);
   background:rgba(8,13,21,.42);
-  color:#dbe7f8;
+  color:var(--fw-color-text-soft);
   padding:9px;
   text-align:left;
 }
@@ -183,14 +183,14 @@
   line-height:1.15;
 }
 .notification-copy em{
-  color:#cbd5e1;
+  color:var(--fw-color-text-soft);
   font-size:var(--fw-text-xs);
   font-style:normal;
   font-weight:800;
   white-space:nowrap;
 }
 .notification-copy small{
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   line-height:1.25;
   display:-webkit-box;
@@ -203,9 +203,9 @@
 .notifications-state,
 .notifications-empty{
   padding:18px 12px;
-  border:1px dashed rgba(148,163,184,.18);
+  border:1px dashed var(--fw-color-border-strong);
   border-radius:var(--fw-round-lg);
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   text-align:center;
   font-size:var(--fw-text-sm);
   font-weight:800;
@@ -219,29 +219,29 @@
 }
 .app-shell.theme-light .notifications-dropdown{
   background:rgba(255,255,255,.98);
-  border-color:rgba(15,23,42,.12);
+  border-color:var(--fw-color-border);
   box-shadow:0 24px 70px rgba(15,23,42,.18);
 }
 .app-shell.theme-light .notifications-header{
-  border-bottom-color:rgba(15,23,42,.10);
+  border-bottom-color:var(--fw-color-border);
 }
 .app-shell.theme-light .notifications-header strong,
 .app-shell.theme-light .notification-copy strong{
-  color:#0f172a;
+  color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .notifications-header span,
 .app-shell.theme-light .notification-copy small{
-  color:#64748b;
+  color:var(--fw-color-text-muted);
 }
 .app-shell.theme-light .notifications-header button{
-  background:#f8fafc;
-  border-color:rgba(15,23,42,.12);
-  color:#334155;
+  background:var(--fw-color-section);
+  border-color:var(--fw-color-border);
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .notifications-header button:hover:not(:disabled){
-  background:#f0fdfa;
+  background:var(--fw-color-primary-soft);
   border-color:rgba(15, 118, 110,.24);
-  color:#115e59;
+  color:var(--fw-color-primary-2);
 }
 .app-shell.theme-light .notifications-header button.danger-action{
   background:#fff1f2;
@@ -254,9 +254,9 @@
   color:#9f1239;
 }
 .app-shell.theme-light .notification-item{
-  background:#f8fafc;
-  border-color:rgba(15,23,42,.10);
-  color:#334155;
+  background:var(--fw-color-section);
+  border-color:var(--fw-color-border);
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .notification-item:hover,
 .app-shell.theme-light .notification-item.unread{
@@ -264,11 +264,11 @@
   border-color:rgba(15, 118, 110,.20);
 }
 .app-shell.theme-light .notification-copy em{
-  color:#334155;
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .notifications-state,
 .app-shell.theme-light .notifications-empty{
-  border-color:rgba(15,23,42,.12);
-  color:#64748b;
+  border-color:var(--fw-color-border);
+  color:var(--fw-color-text-muted);
 }
 

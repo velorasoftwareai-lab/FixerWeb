@@ -987,7 +987,7 @@ td.selection-cell {
 }
 
 .app-shell.theme-light .selection-cell input[type="checkbox"] {
-  background: #fff;
+  background: var(--fw-color-surface);
   border-color: var(--fw-color-border-strong);
 }
 

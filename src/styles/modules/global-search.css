@@ -23,7 +23,7 @@
   max-height:min(620px,calc(100vh - 104px));
   overflow:auto;
   padding:8px;
-  border:1px solid rgba(148,163,184,.22);
+  border:1px solid var(--fw-color-border-strong);
   border-radius:var(--fw-round-xl);
   background:#0f172a;
   box-shadow:0 24px 80px rgba(0,0,0,.45);
@@ -35,7 +35,7 @@
   display:flex;
   align-items:center;
   justify-content:center;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-weight:800;
 }
 .global-search-group{
@@ -44,7 +44,7 @@
 }
 .global-search-group-title{
   padding:6px 8px 3px;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-weight:900;
   letter-spacing:.12em;
@@ -55,7 +55,7 @@
   border:1px solid transparent;
   border-radius:var(--fw-round-lg);
   background:transparent;
-  color:#dbe7f8;
+  color:var(--fw-color-text-soft);
   display:grid;
   grid-template-columns:auto minmax(0,1fr) auto;
   gap:3px 9px;
@@ -94,30 +94,30 @@
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-weight:700;
 }
 .app-shell.theme-light .global-search-dropdown{
-  background:#ffffff;
-  border-color:#d8e1ee;
+  background:var(--fw-color-surface);
+  border-color:var(--fw-color-border);
   box-shadow:0 24px 70px rgba(15,23,42,.18);
 }
 .app-shell.theme-light .global-search-result{
-  color:#334155;
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .global-search-result:hover,
 .app-shell.theme-light .global-search-result.active{
-  background:#f0fdfa;
-  border-color:#99f6e4;
+  background:var(--fw-color-primary-soft);
+  border-color:var(--fw-color-primary-border);
 }
 .app-shell.theme-light .global-search-title{
-  color:#0f172a;
+  color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .global-search-result small,
 .app-shell.theme-light .global-search-group-title,
 .app-shell.theme-light .global-search-state{
-  color:#64748b;
+  color:var(--fw-color-text-muted);
 }
 
 .app-shell .global-search input{

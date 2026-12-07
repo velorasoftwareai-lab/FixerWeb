@@ -59,7 +59,7 @@
 .app-shell .primary-button:hover:not(:disabled),
 .app-shell .backup-action-button.primary:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 84%, #000 16%);
-  background: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 91%, #fff 9%);
+  background: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 91%, var(--fw-color-surface) 9%);
   color: #fff;
   filter: none;
 }
