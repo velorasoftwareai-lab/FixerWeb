@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Download, FileText, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppSelect, ButtonPrimary, ButtonSecondary, EmptyState } from '../../design-system';
 import { fetchRentals } from '../../services/rentalsService';
 import { fetchServiceOrders } from '../../services/serviceOrdersService';
@@ -15,6 +15,8 @@ import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js'
 import { getStatusColors } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
+
+const MONTH_EVENT_LANES = 3;
 
 export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
   const settings = getCalendarSettings();
@@ -135,9 +137,19 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     const dayKey = toIsoDateValue(day);
     return visibleEvents.filter((event) => event.dateKey <= dayKey && (event.endDateKey || event.dateKey) >= dayKey);
   };
+  // Miesiąc: wydarzenia dłuższe niż tydzień idą na osobny pasek nad kalendarzem (oś czasu),
+  // żeby nie powtarzały się w każdym tygodniu i nie zasłaniały pojedynczych terminów.
+  const isLongEvent = (event) => {
+    const startDay = toCalendarDate(event.dateKey);
+    const endDay = toCalendarDate(event.endDateKey || event.dateKey);
+    return Boolean(startDay && endDay) && Math.round((endDay - startDay) / 86400000) >= 7;
+  };
+  const longEvents = view === 'month' ? visibleEvents.filter(isLongEvent) : [];
+  const gridEvents = view === 'month' ? visibleEvents.filter((event) => !isLongEvent(event)) : visibleEvents;
   const gridEventLayout = usesRangeBars
-    ? buildCalendarGridEventLayout(days, visibleEvents, view === 'week' ? 18 : undefined)
+    ? buildCalendarGridEventLayout(days, gridEvents, view === 'week' ? 18 : MONTH_EVENT_LANES)
     : { segments: [], hiddenByDay: [] };
+  const [longStripOpen, setLongStripOpen] = useStoredState('fixer-calendar-long-strip-open', true);
 
   const move = (direction) => {
     const current = toCalendarDate(anchorDate) ?? new Date();
@@ -192,15 +204,56 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     </button>;
   };
 
-  const renderGrid = () => <div className={`calendar-grid calendar-grid-${view}`}>
+  const anchorMonth = (toCalendarDate(anchorDate) ?? new Date()).getMonth();
+  const renderMonthDayHead = (day) => {
+    const isToday = isSameCalendarDay(day, new Date());
+    const label = day.getDate() === 1 ? day.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }) : String(day.getDate());
+    return <div className="calendar-day-head calendar-month-day-head"><button type="button" className={`calendar-day-number ${isToday ? 'is-today' : ''}`.trim()} onClick={() => openDay(day)} title="Pokaż dzień">{label}</button></div>;
+  };
+
+  const renderLongStrip = () => {
+    if (view !== 'month' || !longEvents.length) return null;
+    const rangeStart = days[0];
+    const totalDays = days.length;
+    const dayIndexOf = (key) => Math.round(((toCalendarDate(key) ?? rangeStart) - rangeStart) / 86400000);
+    const formatShort = (key) => (toCalendarDate(key) ?? new Date()).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+    return <div className={`calendar-long-strip ${longStripOpen ? 'is-open' : ''}`.trim()}>
+      <button type="button" className="calendar-long-strip-toggle" onClick={() => setLongStripOpen(!longStripOpen)} aria-expanded={longStripOpen}>
+        {longStripOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        <strong>Dłuższe niż tydzień</strong><span className="tab-count">{longEvents.length}</span>
+        {!longStripOpen && <small>{longEvents.map((event) => event.title).join(' · ')}</small>}
+      </button>
+      {longStripOpen && <div className="calendar-long-rows" style={{ '--calendar-range-days': totalDays }}>
+        {longEvents.map((event) => {
+          const from = Math.max(0, dayIndexOf(event.dateKey));
+          const to = Math.min(totalDays - 1, dayIndexOf(event.endDateKey || event.dateKey));
+          const color = getCalendarEventColor(event, statusColors, sourceSettings);
+          return <div className="calendar-long-row" key={event.id}>
+            <button type="button" className="calendar-long-name" onClick={() => openEvent(event)} title={`${event.sourceLabel}: ${event.title}`}><span className="calendar-source-dot" style={{ background: color }} /><span>{event.title}</span></button>
+            <div className="calendar-long-track">
+              {Array.from({ length: Math.ceil(totalDays / 7) - 1 }, (_, index) => <span key={index} className="calendar-long-week-line" style={{ left: `${((index + 1) * 7 / totalDays) * 100}%` }} />)}
+              <button type="button" className="calendar-long-bar" style={{ '--event-color': color, left: `${(from / totalDays) * 100}%`, width: `${((to - from + 1) / totalDays) * 100}%` }} onClick={() => openEvent(event)} title={`${event.title}: ${formatShort(event.dateKey)} – ${formatShort(event.endDateKey || event.dateKey)}`}>
+                {formatShort(event.dateKey)} – {formatShort(event.endDateKey || event.dateKey)}
+              </button>
+            </div>
+          </div>;
+        })}
+      </div>}
+    </div>;
+  };
+
+  const renderGrid = () => <>
+  {renderLongStrip()}
+  {view === 'month' && <div className="calendar-month-weekdays">{days.slice(0, 7).map((day) => <span key={day.getDay()}>{day.toLocaleDateString('pl-PL', { weekday: 'short' })}</span>)}</div>}
+  <div className={`calendar-grid calendar-grid-${view}`}>
     {days.map((day, dayIndex) => {
-      const dayEvents = eventsByDay(day);
+      const dayEvents = view === 'month' ? gridEvents.filter((event) => event.dateKey <= toIsoDateValue(day) && (event.endDateKey || event.dateKey) >= toIsoDateValue(day)) : eventsByDay(day);
       const visibleDayEvents = usesRangeBars ? [] : dayEvents;
       const hiddenDayEvents = usesRangeBars ? (gridEventLayout.hiddenByDay[dayIndex] || 0) : 0;
-      const outsideMonth = view === 'month' && day.getMonth() !== (toCalendarDate(anchorDate) ?? new Date()).getMonth();
+      const outsideMonth = view === 'month' && day.getMonth() !== anchorMonth;
       const gridPosition = usesRangeBars ? { gridColumn: (dayIndex % 7) + 1, gridRow: Math.floor(dayIndex / 7) + 1 } : undefined;
       return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))}>
-        <div className="calendar-day-head"><strong>{day.toLocaleDateString('pl-PL', { weekday: view === 'month' ? 'short' : 'long' })}</strong><span>{day.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })}</span></div>
+        {view === 'month' ? renderMonthDayHead(day) : <div className="calendar-day-head"><strong>{day.toLocaleDateString('pl-PL', { weekday: 'long' })}</strong><span>{day.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })}</span></div>}
         <div className="calendar-day-events">{visibleDayEvents.map(renderEvent)}{hiddenDayEvents > 0 && <button type="button" className="calendar-more-events" onClick={() => openDay(day)}>+{hiddenDayEvents} więcej</button>}{!dayEvents.length && <span className="calendar-empty-slot">+ Dodaj</span>}</div>
       </div>;
     })}
@@ -213,7 +266,8 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
         '--calendar-event-lane': segment.lane
       }
     }))}
-  </div>;
+  </div>
+  </>;
 
   const renderAgenda = () => <div className="calendar-agenda">
     {days.map((day) => {

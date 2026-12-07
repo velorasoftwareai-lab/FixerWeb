@@ -1,0 +1,277 @@
+/* Kalendarz — widok Miesiąc (etap 3).
+   Równe wiersze, nazwy dni raz u góry, w komórce tylko numer dnia,
+   maks. 3 paski na tydzień, „+N więcej” we własnym miejscu pod paskami,
+   wydarzenia dłuższe niż tydzień na osobnej osi czasu nad kalendarzem. */
+
+.calendar-surface-panel {
+  --cal-head: 30px;
+  --cal-lane: 22px;
+  --cal-lanes: 3;
+}
+
+/* Oś „Dłuższe niż tydzień” */
+.calendar-long-strip {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--fw-color-border);
+  background: var(--fw-color-surface);
+}
+
+.calendar-long-strip-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--fw-gap-2);
+  min-height: 36px;
+  padding: 0 var(--fw-gap-3);
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text-strong);
+  font-size: var(--fw-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-long-strip-toggle strong {
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+
+.calendar-long-strip-toggle small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fw-color-text-muted);
+  font-size: var(--fw-text-xs);
+}
+
+.calendar-long-rows {
+  display: grid;
+  gap: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 0 var(--fw-gap-3) var(--fw-gap-2);
+}
+
+.calendar-long-row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--fw-gap-3);
+  min-height: 24px;
+}
+
+.calendar-long-name {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-gap-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text-strong);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-long-name span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-long-name:hover span:last-child {
+  text-decoration: underline;
+}
+
+.calendar-long-track {
+  position: relative;
+  height: 20px;
+  border-radius: var(--fw-round-sm);
+  background: color-mix(in srgb, var(--fw-color-surface) 94%, var(--fw-color-text-muted));
+}
+
+.calendar-long-week-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--fw-color-border);
+}
+
+.calendar-long-bar {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 8px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--fw-round-sm);
+  background: color-mix(in srgb, var(--event-color) 70%, var(--fw-color-surface));
+  color: var(--fw-color-on-primary);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendar-long-bar:hover {
+  background: var(--event-color);
+}
+
+/* Nazwy dni tygodnia — jeden wiersz nad siatką */
+.calendar-month-weekdays {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--fw-color-border);
+  background: var(--fw-color-surface);
+}
+
+.calendar-month-weekdays span {
+  padding: 6px var(--fw-gap-2);
+  color: var(--fw-color-text-muted);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+/* Siatka miesiąca */
+.calendar-surface-panel .calendar-grid-month {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(calc(var(--cal-head) + var(--cal-lanes) * var(--cal-lane) + 26px), 1fr);
+  background: var(--fw-color-border);
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-cell {
+  padding: 4px 6px;
+  gap: 0;
+  background: var(--fw-color-surface);
+  box-shadow: none;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-cell:hover {
+  background: var(--fw-color-surface);
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-cell.outside-month {
+  opacity: 1;
+  background: color-mix(in srgb, var(--fw-color-surface) 94%, var(--fw-color-text-muted));
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-cell.outside-month .calendar-day-number {
+  color: var(--fw-color-text-muted);
+}
+
+.calendar-month-day-head {
+  height: calc(var(--cal-head) - 6px);
+  justify-content: flex-start;
+}
+
+.calendar-day-number {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--fw-round-pill);
+  background: transparent;
+  color: var(--fw-color-text-strong);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calendar-day-number:hover {
+  background: var(--fw-color-hover);
+}
+
+.calendar-day-number.is-today {
+  background: var(--fw-color-button-primary);
+  color: var(--fw-color-on-primary);
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-events {
+  overflow: visible;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-empty-slot {
+  display: none;
+}
+
+/* Paski wydarzeń w miesiącu */
+.calendar-surface-panel .calendar-grid-month .calendar-event-span {
+  height: 20px;
+  min-height: 20px;
+  margin-top: calc(var(--cal-head) + var(--calendar-event-lane, 0) * var(--cal-lane));
+  margin-left: 4px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-left: 3px solid var(--event-color);
+  border-radius: var(--fw-round-sm);
+  background: color-mix(in srgb, var(--event-color) 18%, var(--fw-color-surface));
+  color: var(--fw-color-text-strong);
+  display: flex;
+  align-items: center;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-event-span:hover {
+  background: color-mix(in srgb, var(--event-color) 30%, var(--fw-color-surface));
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-event-span span {
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-event-span.continues-before {
+  border-left-width: 0;
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-event-span.continues-after {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* „+N więcej” zawsze pod trzecim paskiem, nigdy na nim */
+.calendar-surface-panel .calendar-grid-month .calendar-more-events {
+  position: absolute;
+  top: calc(var(--cal-head) + var(--cal-lanes) * var(--cal-lane));
+  bottom: auto;
+  left: 4px;
+  right: 4px;
+  width: auto;
+  min-height: 20px;
+  padding: 0 6px;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-primary);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  text-align: left;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-more-events:hover {
+  background: var(--fw-color-primary-soft);
+}
+
+@media (max-width: 900px) {
+  .calendar-surface-panel .calendar-grid-month {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .calendar-long-row {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+}
