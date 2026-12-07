@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
 import { createRentalRecord, deleteRentalRecord, fetchRentals, registerRentalReturn, restoreRentalAsActive, updateRentalRecord } from '../../services/rentalsService';
@@ -13,7 +13,7 @@ import { findUnavailableRentalEquipment, getEquipmentUnavailableForRentalMessage
 import { RENTALS_TABLE_COLUMNS, RENTALS_TABLE_KEY, RENTAL_EXPANDED_ITEMS_COLUMNS, RENTAL_EXPANDED_ITEMS_TABLE_KEY, formatRentalStatus, getLocalIsoDate, getRentalItemBrand, getRentalItemModel, getRentalOverdueDays, summarizeDistinctValues } from './rentalHelpers.jsx';
 import { buildManualRentalItems, buildRentalItemsFromEquipmentSelection, getRentalBaseItems, getRentalItemEquipmentId } from './rentalMoney.js';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { HistorySection } from '../../shared/HistorySection.jsx';
+import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { useStoredState } from '../../shared/storage.js';
@@ -28,11 +28,11 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
   const [editingRental, setEditingRental] = useState(null);
   const [returningRental, setReturningRental] = useState(null);
   const [agreementRental, setAgreementRental] = useState(null);
-  const [returnedCollapsed, setReturnedCollapsed] = useState(true);
+  const [view, setView] = useStoredState('fixer-rentals-view', 'active');
   const [rentalSettings, setRentalSettings] = useState(getRentalNumberingSettings);
   const [rentalTypes, setRentalTypes] = useState(() => getActiveConfigDictionaryNames('rentalTypes'));
   const [returnConditions, setReturnConditions] = useState(() => getActiveConfigDictionaryNames('returnConditions'));
-  const [filters, setFilters] = useStoredState('fixer-rentals-filters', { search: '', status: 'all', type: 'all' });
+  const [filters, setFilters] = useStoredState('fixer-rentals-filters', { search: '', type: 'all' });
   const [dashboardRentalFilter, setDashboardRentalFilter] = useState('all');
   const [pendingOpenRentalId, setPendingOpenRentalId] = useState(null);
   const [notice, setNotice] = useState('');
@@ -73,7 +73,11 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
 
   useEffect(() => {
     if (dashboardIntent?.type !== 'rentals') return;
-    setDashboardRentalFilter(dashboardIntent.filter ?? 'all');
+    const intentFilter = dashboardIntent.filter ?? 'all';
+    if (intentFilter === 'overdue') { setView('overdue'); setDashboardRentalFilter('all'); }
+    else if (intentFilter === 'today') { setView('active'); setDashboardRentalFilter('today'); }
+    else { if (!dashboardIntent.rentalId && dashboardIntent.action !== 'create') setView('active'); setDashboardRentalFilter('all'); }
+    if (dashboardIntent.rentalId) setView('all');
     if (dashboardIntent.rentalId) setPendingOpenRentalId(dashboardIntent.rentalId);
     if (dashboardIntent.action === 'create') openRentalEditor(dashboardIntent.clientId ? { client_id: dashboardIntent.clientId } : null);
     onConsumeDashboardIntent?.();
@@ -170,7 +174,6 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     await loadRentalDictionaries();
     setReturningRental(null);
     setReturnModalNotice('');
-    if (result.data?._return_closed) setReturnedCollapsed(false);
   };
 
   const handleRegisterReturn = (rental, returnedItemIds, returnedCount, totalCount) => {
@@ -228,42 +231,54 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
   const displayRows = enrichedRows.map((rental) => {
     const baseItems = getRentalBaseItems(rental);
     const overdueDays = getRentalOverdueDays(rental);
+    const itemNames = baseItems.map((item) => item.name_snapshot).filter(Boolean);
     return {
       ...rental,
       _rental: rental,
       _rowTone: overdueDays ? 'overdue' : '',
+      _overdueDays: overdueDays,
       rental_number: rental.rental_number,
       rental_type: rental.rental_type ?? '—',
       client: rental.clients?.name ?? '—',
       items_count: baseItems.length,
-      items_summary: baseItems.map((item) => item.name_snapshot).filter(Boolean).join(', ') || '—',
+      items_summary: itemNames.length ? `${itemNames[0]}${itemNames.length > 1 ? ` +${itemNames.length - 1}` : ''}` : '—',
+      _items_search: itemNames.join(' '),
       brands_summary: summarizeDistinctValues(baseItems.map(getRentalItemBrand)),
       models_summary: summarizeDistinctValues(baseItems.map(getRentalItemModel)),
       status: overdueDays ? 'Przeterminowane' : formatRentalStatus(rental.status),
-      planned_return_date: overdueDays ? `${rental.planned_return_date} · po terminie ${overdueDays} ${overdueDays === 1 ? 'dzień' : 'dni'}` : rental.planned_return_date ?? '—',
+      start_date_display: formatDashboardDate(rental.start_date),
+      planned_return_display: formatDashboardDate(rental.planned_return_date),
       actual_return_date: rental.actual_return_date ?? '—'
     };
   });
   const matchesRentalFilters = (row) => {
     const query = String(filters.search ?? '').trim().toLocaleLowerCase('pl');
     const rental = row._rental;
-    if ((filters.status ?? 'all') !== 'all' && rental?.status !== filters.status) return false;
     if ((filters.type ?? 'all') !== 'all' && (rental?.rental_type ?? '') !== filters.type) return false;
     if (query) {
-      const searchable = [row.rental_number, row.client, row.items_summary, row.brands_summary, row.models_summary, row.status, row.rental_type, row.start_date, row.planned_return_date, row.actual_return_date].filter(Boolean).join(' ').toLocaleLowerCase('pl');
+      const searchable = [row.rental_number, row.client, row._items_search, row.brands_summary, row.models_summary, row.status, row.rental_type, row.start_date_display, row.planned_return_display].filter(Boolean).join(' ').toLocaleLowerCase('pl');
       if (!searchable.includes(query)) return false;
     }
     return true;
   };
-  const activeRows = displayRows.filter((row) => {
+  const isReturned = (row) => row._rental?.status === 'returned';
+  const viewCounts = {
+    active: displayRows.filter((row) => !isReturned(row)).length,
+    overdue: displayRows.filter((row) => row._overdueDays > 0).length,
+    returned: displayRows.filter(isReturned).length,
+    all: displayRows.length
+  };
+  const visibleRows = displayRows.filter((row) => {
     const rental = row._rental;
-    if (rental?.status === 'returned') return false;
-    if (dashboardRentalFilter === 'overdue') return getRentalOverdueDays(rental) > 0;
-    if (dashboardRentalFilter === 'today') return String(rental?.planned_return_date ?? '').slice(0, 10) === getLocalIsoDate();
+    if (dashboardRentalFilter === 'today') return !isReturned(row) && String(rental?.planned_return_date ?? '').slice(0, 10) === getLocalIsoDate();
+    if (view === 'active' && isReturned(row)) return false;
+    if (view === 'overdue' && !(row._overdueDays > 0)) return false;
+    if (view === 'returned' && !isReturned(row)) return false;
     return matchesRentalFilters(row);
   });
-  const returnedRows = displayRows.filter((row) => row._rental?.status === 'returned' && matchesRentalFilters(row));
-  const clearRentalFilters = () => setFilters({ search: '', status: 'all', type: 'all' });
+  const clearRentalFilters = () => setFilters({ search: '', type: 'all' });
+  const handleDeleteRow = (row) => (isReturned(row) ? handleDeleteReturnedRental(row) : handleDelete(row));
+  const canRestore = (row) => isReturned(row);
   const canRegisterReturn = (row) => {
     const rental = row._rental ?? row;
     return rental?.status !== 'returned' && getRentalBaseItems(rental).length > 0;
@@ -291,32 +306,23 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     <section className="panel rentals-command-panel">
       <div className="module-actions">
         <ButtonPrimary onClick={() => openRentalEditor(null)}><Plus size={17} />Nowe wypożyczenie</ButtonPrimary>
-        <ButtonSecondary onClick={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, activeRows)} disabled={!activeRows.length}><Download size={15} />CSV</ButtonSecondary>
-        <ButtonSecondary onClick={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, activeRows)} disabled={!activeRows.length}><FileText size={15} />PDF</ButtonSecondary>
+        <ButtonSecondary onClick={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><Download size={15} />CSV</ButtonSecondary>
+        <ButtonSecondary onClick={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><FileText size={15} />PDF</ButtonSecondary>
       </div>
       {notice && <div className="notice rentals-command-notice">{notice}</div>}
-      {dashboardRentalFilter !== 'all' && <div className="notice rentals-command-notice">Filtr z Dashboardu: {dashboardRentalFilter === 'overdue' ? 'po terminie' : dashboardRentalFilter === 'today' ? 'zwroty dzisiaj' : 'aktywne wypożyczenia'}. <button type="button" className="inline-notice-button" onClick={() => setDashboardRentalFilter('all')}>Pokaż wszystko</button></div>}
+      {dashboardRentalFilter !== 'all' && <div className="notice rentals-command-notice">Pokazuję tylko zwroty zaplanowane na dziś. <button type="button" className="inline-notice-button" onClick={() => setDashboardRentalFilter('all')}>Pokaż wszystko</button></div>}
     </section>
     <section className="panel rentals-table-panel rentals-records-section">
+      <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok wypożyczeń">
+        {[['active', 'Aktywne'], ['overdue', 'Po terminie'], ['returned', 'Zwrócone'], ['all', 'Wszystkie']].map(([key, label]) => <button key={key} type="button" aria-selected={view === key && dashboardRentalFilter === 'all'} className={`${view === key && dashboardRentalFilter === 'all' ? 'active' : ''}${key === 'overdue' && viewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => { setView(key); setDashboardRentalFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key]}</span></button>)}
+      </AppTabs>
       <div className="client-filter-bar rentals-filter-bar">
         <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, sprzęt, marka, model" /></label>
-        <label>Status<AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option><option value="active">Aktywne</option><option value="partially_returned">Częściowo zwrócone</option><option value="returned">Zwrócone</option></AppSelect></label>
         <label>Typ wypożyczenia<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option>{rentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}</AppSelect></label>
         <AppButton variant="secondary" className="filter-clear-button" onClick={clearRentalFilters}>Wyczyść</AppButton>
-        {displayRows.length > 0 && activeRows.length + returnedRows.length < displayRows.length && <span className="filter-count">{activeRows.length + returnedRows.length} z {displayRows.length}</span>}
       </div>
-      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={activeRows} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDelete} onBulkDelete={handleBulkDelete} customRowActions={[{ key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setAgreementRental(row._rental ?? row) }, { key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
+      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={visibleRows} onRowClick={(row) => openRentalEditor(row._rental)} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteRow} onBulkDelete={handleBulkDelete} customRowActions={[{ key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) }, { key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setAgreementRental(row._rental ?? row) }, { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: canRestore, onClick: handleRestoreReturnedRental }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
     </section>
-    <HistorySection
-      title="Historia wypożyczeń"
-      resizeStorageKey="rentals"
-      count={returnedRows.length}
-      collapsed={returnedCollapsed}
-      onToggle={() => setReturnedCollapsed((value) => !value)}
-      className="panel rentals-table-panel rentals-records-section returned-rentals-section"
-    >
-      <DataTable storageKey={`${RENTALS_TABLE_KEY}-returned`} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={returnedRows} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteReturnedRental} openLabel="Podgląd wypożyczenia" deleteLabel="Usuń z historii" customRowActions={[{ key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setAgreementRental(row._rental ?? row) }, { key: 'restore', label: 'Przywróć jako aktywne wypożyczenie', icon: RotateCcw, onClick: handleRestoreReturnedRental }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
-    </HistorySection>
     {editorOpen && <RentalEditor rental={editingRental} nextRentalNumber={generateNextRentalNumber(rows)} clients={clients} equipmentRows={equipmentRows} rentalTypes={rentalTypes} rentalSettings={rentalSettings} onClose={() => setEditorOpen(false)} onSave={handleSave} onAgreement={(rentalRecord) => setAgreementRental(rentalRecord)} />}
     {returningRental && <RentalReturnModal rental={returningRental} returnConditions={returnConditions} onClose={() => { setReturningRental(null); setReturnModalNotice(''); }} onConfirm={handleRegisterReturn} notice={returnModalNotice} />}
     {agreementRental && <RentalAgreementModal rental={agreementRental} onClose={() => setAgreementRental(null)} />}
