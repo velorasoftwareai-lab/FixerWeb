@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { usePersistentElementSize } from './uiResize.js';
 
@@ -168,7 +169,10 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
     }
   };
 
-  return <div className="modal-backdrop">
+  // Okno zawsze na wierzchu: renderowane bezpośrednio w .app-shell (poza topbarem, panelami itp.),
+  // więc żaden rodzic z własną warstwą (z-index, transform, overflow) go nie przykryje ani nie przytnie.
+  const portalTarget = typeof document !== 'undefined' ? (document.querySelector('.app-shell') ?? document.body) : null;
+  const surface = <div className="modal-backdrop">
     <div
       ref={dialogRef}
       className={joinClassNames(modalClass, className)}
@@ -192,6 +196,7 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
       {footer && <div className={`${modalPrefix}-modal-footer`}>{footer}</div>}
     </div>
   </div>;
+  return portalTarget ? createPortal(surface, portalTarget) : surface;
 }
 
 export function AppModal(props) {

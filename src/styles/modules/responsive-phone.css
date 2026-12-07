@@ -72,3 +72,20 @@
   /* Panele bez zbędnych ramek i odstępów */
   .app-shell .module-page > .panel{padding:var(--fw-gap-3)}
 }
+
+/* Telefon: pytania (Tak/Anuluj) to małe okno na środku, nie cały ekran.
+   Powiadomienia mają pełne tło (nie przebija moduł pod spodem). */
+@media (max-width: 640px){
+  .app-shell .modal-backdrop:has(> .confirm-dialog){align-items:center;justify-items:center;padding:var(--fw-gap-4)}
+  .app-shell .modal-backdrop > .confirm-dialog{
+    position:relative !important;inset:auto !important;
+    width:100% !important;height:auto !important;max-height:calc(100dvh - 64px) !important;
+    border-radius:var(--fw-round-lg);
+  }
+  .app-shell .modal-backdrop > .confirm-dialog .ds-modal-footer,
+  .app-shell .modal-backdrop > .confirm-dialog .app-modal-footer{display:flex;flex-direction:row;gap:var(--fw-gap-2)}
+  .app-shell .modal-backdrop > .confirm-dialog .ds-modal-footer > *,
+  .app-shell .modal-backdrop > .confirm-dialog .app-modal-footer > *{flex:1 1 0;width:auto}
+  .app-shell .notifications-dropdown{background:var(--fw-color-surface) !important;backdrop-filter:none}
+  .app-shell .notifications-dropdown .notifications-empty{align-self:start}
+}

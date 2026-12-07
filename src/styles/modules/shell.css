@@ -33,3 +33,25 @@
 .app-shell .dashboard-mini-table td:first-child .service-device-cell small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app-shell .dashboard-mini-table td:not(:first-child),
 .app-shell .dashboard-mini-table th{white-space:nowrap}
+
+/* Okna (ModalSurface) są renderowane w .app-shell i zawsze leżą nad panelami, menu i powiadomieniami */
+.app-shell .modal-backdrop{z-index:1000}
+
+/* Powiadomienia: wyraźne znaczniki w każdym motywie */
+.app-shell .notifications-dropdown .notification-item .notification-marker{background:var(--fw-color-primary);color:var(--fw-color-on-primary);opacity:1}
+.app-shell .notifications-dropdown .notification-item.tone-danger .notification-marker{background:var(--fw-color-danger);color:var(--fw-color-on-primary)}
+.app-shell .notifications-dropdown .notification-item.tone-warning .notification-marker{background:var(--fw-color-warning);color:var(--fw-color-on-primary)}
+.app-shell .notifications-dropdown .notification-item.tone-success .notification-marker{background:var(--fw-color-success);color:var(--fw-color-on-primary)}
+.notifications-close-phone{display:none}
+
+/* Telefon: powiadomienia na cały ekran, z przyciskiem Zamknij */
+@media (max-width: 640px){
+  .app-shell .notifications-dropdown{
+    position:fixed;inset:0;width:auto;max-height:none;height:100dvh;
+    border-radius:0;border:0;z-index:900;
+    padding:calc(env(safe-area-inset-top) + var(--fw-gap-3)) var(--fw-gap-3) calc(env(safe-area-inset-bottom) + var(--fw-gap-3));
+    background:var(--fw-color-surface);
+  }
+  .app-shell .notifications-dropdown .notifications-close-phone{display:inline-flex}
+  .app-shell .notifications-dropdown .notifications-actions button{width:var(--fw-control-md);height:var(--fw-control-md)}
+}

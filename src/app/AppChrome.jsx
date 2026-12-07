@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bell, CheckCheck, Eraser, LogOut, Trash2 } from 'lucide-react';
+import { Bell, CheckCheck, Eraser, LogOut, Trash2, X } from 'lucide-react';
 import { AppButton } from '../design-system';
 import { buildOperatorNotifications, readNotificationDeletedMap, readNotificationReadMap, saveNotificationDeletedMap, saveNotificationReadMap } from './notifications.js';
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY, NOTIFICATIONS_DELETED_STORAGE_KEY, NOTIFICATIONS_READ_STORAGE_KEY } from './storageKeys.js';
@@ -113,10 +113,10 @@ export function NotificationsBell({ onNavigate }) {
     if (!activeNotifications.length) return;
     setConfirmDialog({
       title: 'Wyczyść powiadomienia',
-      message: `Wyczyścić wszystkie powiadomienia: ${activeNotifications.length}? Historia lokalna centrum powiadomień zostanie wyczyszczona.`,
+      message: `Usunąć wszystkie powiadomienia (${activeNotifications.length})? Nowe pojawią się, gdy coś się zmieni.`,
       confirmLabel: 'Wyczyść',
       cancelLabel: 'Anuluj',
-      variant: 'warning',
+      variant: 'danger',
       onConfirm: () => {
         setConfirmDialog(null);
         const timestamp = new Date().toISOString();
@@ -148,6 +148,7 @@ export function NotificationsBell({ onNavigate }) {
           <button type="button" onClick={markAllRead} disabled={!unreadCount} title="Oznacz wszystkie jako przeczytane" aria-label="Oznacz wszystkie jako przeczytane"><CheckCheck size={15} /></button>
           <button type="button" onClick={deleteReadNotifications} disabled={!readVisibleCount} title="Usuń przeczytane" aria-label="Usuń przeczytane"><Trash2 size={15} /></button>
           <button type="button" className="danger-action" onClick={clearAllNotifications} disabled={!activeNotifications.length} title="Wyczyść wszystkie" aria-label="Wyczyść wszystkie"><Eraser size={15} /></button>
+          <button type="button" className="notifications-close-phone" onClick={() => setOpen(false)} title="Zamknij" aria-label="Zamknij powiadomienia"><X size={18} /></button>
         </div>
       </div>
       {loading && <div className="notifications-state">Odświeżam...</div>}

@@ -6,7 +6,7 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Tak', cancelLabe
     className="confirm-dialog"
     title={title}
     onClose={onCancel}
-    footer={<><ButtonSecondary size="sm" onClick={onCancel}>{cancelLabel}</ButtonSecondary><AppButton variant={variant} size="sm" onClick={onConfirm}>{confirmLabel}</AppButton></>}
+    footer={<><ButtonSecondary size="sm" onClick={onCancel}>{cancelLabel}</ButtonSecondary><AppButton variant={variant === 'warning' ? 'primary' : variant} size="sm" onClick={onConfirm}>{confirmLabel}</AppButton></>}
   >
     {message && <p className="confirm-dialog-message">{message}</p>}
   </ModalFrame>;
