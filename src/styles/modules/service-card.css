@@ -133,3 +133,8 @@
 
 /* Notatki: tytuł zajmuje resztę szerokości */
 .notes-title-cell{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+
+/* Kalendarz: tydzień mieści się w oknie i każde wydarzenie ma własny wiersz (wcześniej nakładały się) */
+.calendar-grid-week{grid-template-columns:repeat(7,minmax(0,1fr))}
+.calendar-grid-week .calendar-event-span{margin-top:calc(38px + var(--calendar-event-lane,0) * 24px)}
+.calendar-grid-week .calendar-day-cell:hover{background:var(--fw-color-surface)}

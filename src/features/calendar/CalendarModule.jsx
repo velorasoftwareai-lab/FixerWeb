@@ -136,7 +136,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     return visibleEvents.filter((event) => event.dateKey <= dayKey && (event.endDateKey || event.dateKey) >= dayKey);
   };
   const gridEventLayout = usesRangeBars
-    ? buildCalendarGridEventLayout(days, visibleEvents)
+    ? buildCalendarGridEventLayout(days, visibleEvents, view === 'week' ? 18 : undefined)
     : { segments: [], hiddenByDay: [] };
 
   const move = (direction) => {
