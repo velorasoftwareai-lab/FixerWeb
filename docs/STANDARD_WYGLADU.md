@@ -88,6 +88,17 @@ Kolor zawsze znaczy to samo:
 4. Szczegóły rekordu w oknie (`AppModal` / kartoteka): tytuł 20 px, treść w sekcjach,
    w stopce po prawej „Anuluj” (`secondary`) i „Zapisz” (`primary`).
 
+## 6a. Telefon i tablet
+
+Style w `src/styles/modules/responsive.css`:
+
+- do 1024 px: menu boczne chowa się pod przyciskiem „Menu” (☰) w topbarze;
+  panele jeden pod drugim, tabele przewijane w poziomie (min. 880 px szerokości);
+- do 640 px: okna na cały ekran, filtry jeden pod drugim, przyciski i pola 44 px,
+  tekst w polach 16 px (telefon nie powiększa wtedy ekranu), kafelki pulpitu po 2 w rzędzie.
+
+Nowy ekran sprawdzaj też na szerokości telefonu (390 px) i tabletu (810 px).
+
 ## 7. Jak pilnujemy standardu
 
 - `npm run verify:design` (część `npm run check`, uruchamiane też na GitHubie):

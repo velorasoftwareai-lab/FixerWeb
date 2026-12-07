@@ -36,6 +36,7 @@ export function App() {
   const [userAccess, setUserAccess] = useState(createEmptyUserAccess);
   const [demoAuth, setDemoAuth] = useState(() => localStorage.getItem('fixer-demo-auth') === 'true');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('fixer-sidebar') === 'collapsed');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [dashboardEditMode, setDashboardEditMode] = useState(false);
   const [colorTheme, setColorTheme] = useState(() => getInitialUiAppearance().colorTheme);
@@ -659,7 +660,7 @@ export function App() {
   }
 
   return (
-    <div className={`app-shell compact ${sidebarCollapsed ? 'sidebar-collapsed' : ''} theme-${colorTheme}${tableVerticalLines ? ' table-vertical-lines-enabled' : ''}`} style={uiThemeCssVariables}>
+    <div className={`app-shell compact ${sidebarCollapsed ? 'sidebar-collapsed' : ''}${mobileNavOpen ? ' mobile-nav-open' : ''} theme-${colorTheme}${tableVerticalLines ? ' table-vertical-lines-enabled' : ''}`} style={uiThemeCssVariables}>
       <Sidebar
         activeModule={activeModule}
         setActiveModule={(moduleId) => {
@@ -681,6 +682,7 @@ export function App() {
           }
           navigateToModule(moduleId);
         }}
+        onNavigateDone={() => setMobileNavOpen(false)}
         modules={visibleModules}
         collapsed={sidebarCollapsed}
         onToggle={() => {
@@ -692,8 +694,10 @@ export function App() {
         user={currentUser}
         moduleBadges={{ chat: chatUnreadTotal }}
       />
+      {mobileNavOpen && <button type="button" className="mobile-nav-backdrop" aria-label="Zamknij menu" onClick={() => setMobileNavOpen(false)} />}
       <main className="main-area">
         <Topbar
+          onOpenMobileNav={() => setMobileNavOpen(true)}
           module={currentModule}
           globalSearch={globalSearch}
           setGlobalSearch={setGlobalSearch}

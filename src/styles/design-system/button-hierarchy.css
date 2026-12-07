@@ -281,7 +281,8 @@
   font-size: var(--fw-text-sm);
 }
 .app-shell .app-notice.app-notice-info,
-.app-shell .notice {
+.app-shell .notice,
+.app-shell .loading-line {
   border-color: color-mix(in srgb, var(--fw-color-info) 22%, transparent);
   background: var(--fw-color-info-bg);
   color: var(--fw-color-info-text);
