@@ -1,0 +1,273 @@
+/* Czat — nowy wygląd (etap 3). Nadpisuje starsze reguły z users-chat.css.
+   Lewy panel: Kanały, Rozmowy prywatne, Osoby. Prawy: nagłówek, dymki wiadomości, pole pisania. */
+
+.chat-module .chat-sidebar {
+  background: var(--fw-color-surface);
+  padding: var(--fw-gap-3) var(--fw-gap-2);
+  gap: var(--fw-gap-4);
+}
+
+.chat-module .chat-sidebar-section h3,
+.chat-module .chat-sidebar-section-toggle .project-section-name {
+  padding: 0 var(--fw-gap-2);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  letter-spacing: .05em;
+  color: var(--fw-color-text-muted);
+}
+
+.chat-module .chat-sidebar-section-toggle {
+  background: transparent;
+  padding: 0;
+  min-height: 24px;
+}
+
+.chat-module .chat-sidebar-section-toggle .project-icon-action {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text-muted);
+}
+
+.chat-module .chat-public-thread-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 var(--fw-gap-2);
+  border: 0;
+  border-radius: var(--fw-round-sm);
+  background: transparent;
+  color: var(--fw-color-primary);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+}
+
+.chat-module .chat-public-thread-add:hover {
+  background: var(--fw-color-primary-soft);
+}
+
+.chat-module .chat-public-threads-list {
+  padding-left: 0;
+  max-height: 260px;
+}
+
+.chat-module .chat-conversation {
+  min-height: 34px;
+  padding: 6px var(--fw-gap-2);
+  border: 0;
+  border-radius: var(--fw-round-sm);
+  font-size: var(--fw-text-sm);
+}
+
+.chat-module .chat-conversation:hover {
+  background: var(--fw-color-hover);
+}
+
+.chat-module .chat-conversation.active {
+  background: var(--fw-color-primary-soft);
+  color: var(--fw-color-primary);
+  font-weight: 600;
+}
+
+.chat-module .chat-conversation.chat-public-thread {
+  padding: 0;
+}
+
+.chat-module .chat-public-thread-button {
+  min-height: 34px;
+  padding: 6px var(--fw-gap-2);
+  color: inherit;
+  font-weight: inherit;
+}
+
+.chat-channel-icon {
+  flex: 0 0 auto;
+  color: var(--fw-color-text-muted);
+}
+
+.chat-conversation.active .chat-channel-icon {
+  color: var(--fw-color-primary);
+}
+
+.chat-unread-badge {
+  flex: 0 0 auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--fw-round-pill);
+  background: var(--fw-color-button-primary);
+  color: var(--fw-color-on-primary);
+  font-size: var(--fw-text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.chat-sidebar-empty {
+  margin: 0;
+  padding: var(--fw-gap-1) var(--fw-gap-2);
+  color: var(--fw-color-text-muted);
+  font-size: var(--fw-text-xs);
+  line-height: 1.4;
+}
+
+.chat-module .chat-public-thread-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fw-gap-1);
+  padding: 0 var(--fw-gap-2);
+}
+
+.chat-module .chat-public-thread-create .chat-public-thread-input {
+  flex: 1 1 100%;
+  height: var(--fw-control-sm);
+  min-height: var(--fw-control-sm);
+}
+
+/* Prawy panel */
+.chat-module .chat-header {
+  min-height: 56px;
+  background: var(--fw-color-surface);
+  padding: var(--fw-gap-2) var(--fw-gap-4);
+}
+
+.chat-module .chat-header h2 {
+  font-size: var(--fw-text-lg);
+  font-weight: 700;
+}
+
+.chat-module .chat-confirm-delete {
+  display: flex;
+  align-items: center;
+  gap: var(--fw-gap-2);
+  margin: var(--fw-gap-3) var(--fw-gap-4) 0;
+  padding: var(--fw-gap-2) var(--fw-gap-3);
+  border: 1px solid color-mix(in srgb, var(--fw-color-danger) 30%, transparent);
+  border-radius: var(--fw-round-md);
+  background: var(--fw-color-danger-bg);
+}
+
+.chat-module .chat-confirm-delete > div {
+  flex: 1 1 auto;
+}
+
+.chat-module .chat-messages {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: var(--fw-gap-4);
+  background: var(--fw-color-section-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.chat-module .chat-messages > .ds-empty-state {
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: center;
+}
+
+.chat-module .chat-messages .ds-empty-state p {
+  margin: var(--fw-gap-1) 0 0;
+  color: var(--fw-color-text-muted);
+  font-size: var(--fw-text-sm);
+}
+
+.chat-module .chat-date-separator {
+  align-self: stretch;
+}
+
+.chat-module .chat-message {
+  max-width: min(72%, 640px);
+  border: 1px solid var(--fw-color-border);
+  border-radius: var(--fw-round-lg) var(--fw-round-lg) var(--fw-round-lg) var(--fw-round-sm);
+  background: var(--fw-color-surface);
+  padding: var(--fw-gap-2) var(--fw-gap-3);
+  margin-bottom: var(--fw-gap-2);
+}
+
+.chat-module .chat-message-meta {
+  justify-content: flex-start;
+  gap: var(--fw-gap-2);
+}
+
+.chat-module .chat-message-meta strong {
+  color: var(--chat-author-color, var(--fw-color-text-strong));
+  font-size: var(--fw-text-xs);
+}
+
+.chat-module .chat-message-meta span {
+  color: var(--fw-color-text-muted);
+}
+
+.chat-module .chat-message p {
+  margin-top: 2px;
+  font-size: var(--fw-text-sm);
+}
+
+.chat-module .chat-message.is-own {
+  align-self: flex-end;
+  border-color: var(--fw-color-button-primary);
+  border-radius: var(--fw-round-lg) var(--fw-round-lg) var(--fw-round-sm) var(--fw-round-lg);
+  background: var(--fw-color-button-primary);
+}
+
+.chat-module .chat-message.is-own .chat-message-meta strong,
+.chat-module .chat-message.is-own .chat-message-meta span,
+.chat-module .chat-message.is-own p {
+  color: var(--fw-color-on-primary);
+}
+
+.chat-module .chat-message.is-own .chat-message-meta span {
+  opacity: .75;
+}
+
+.chat-module .chat-delete-button {
+  position: static;
+  display: inline-block;
+  margin-top: var(--fw-gap-1);
+}
+
+.chat-module .chat-message.is-own .chat-delete-button {
+  color: var(--fw-color-on-primary);
+  text-decoration: underline;
+}
+
+.chat-module .chat-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--fw-gap-2);
+  margin: 0;
+  padding: var(--fw-gap-3) var(--fw-gap-4);
+  border-top: 1px solid var(--fw-color-border);
+  background: var(--fw-color-surface);
+}
+
+.chat-module .chat-composer textarea {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: var(--fw-control-md);
+  max-height: 140px;
+  padding: 9px var(--fw-gap-3);
+  border-radius: var(--fw-round-md);
+  background: var(--fw-color-surface);
+}
+
+.chat-module .chat-composer .app-button {
+  position: static;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .chat-module .chat-message {
+    max-width: 88%;
+  }
+}

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Hash, Plus, Send } from 'lucide-react';
 import { AppButton, AppTextarea, EmptyState, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 import {
   CHAT_ALL_CONVERSATION_ID,
@@ -987,17 +987,6 @@ export default function ChatModule({
 
   return <div className="chat-module" ref={chatModuleRef} style={{ '--chat-sidebar-width': `${sidebarWidth}px` }}>
     <aside className="chat-sidebar">
-      <div className="chat-sidebar-section chat-contacts-section">
-        <h3>Kontakty</h3>
-        <div className="chat-contacts-list">
-          {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => setSelectedContactId(user.id)} onDoubleClick={() => openConversationWithContact(user)}>
-            <span className="chat-conversation-user">
-              <span className="chat-user-avatar" style={{ '--chat-user-color': user.user_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(user.user_color) }}>{getChatInitial(user)}</span>
-              <span>{getChatUserDisplayName(user)}</span>
-            </span>
-          </button>)}
-        </div>
-      </div>
       <div className="chat-sidebar-section chat-general-section">
         <div className="chat-general-section-head">
           <div className="project-section-toggle chat-sidebar-section-toggle">
@@ -1015,37 +1004,27 @@ export default function ChatModule({
             >{generalSectionExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
             <span
               className="project-section-name"
-              onClick={() => {
-                if (!generalSectionExpanded) {
-                  toggleGeneralSectionExpanded();
-                  return;
-                }
-                selectConversation(CHAT_ALL_CONVERSATION_ID);
-              }}
+              onClick={toggleGeneralSectionExpanded}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  if (!generalSectionExpanded) toggleGeneralSectionExpanded();
-                  else selectConversation(CHAT_ALL_CONVERSATION_ID);
+                  toggleGeneralSectionExpanded();
                 }
               }}
               role="button"
               tabIndex={0}
-            >Ogólny</span>
-            {unreadCounts[CHAT_ALL_CONVERSATION_ID] > 0 && generalSectionExpanded && (
-              <span className="chat-general-unread">({unreadCounts[CHAT_ALL_CONVERSATION_ID]})</span>
-            )}
+            >Kanały</span>
           </div>
           {canCreate && generalSectionExpanded && <button type="button" className="chat-public-thread-add" onClick={(event) => {
             event.stopPropagation();
             startCreatePublicThread();
-          }}>+ Dodaj</button>}
+          }} title="Nowy wątek"><Plus size={14} />Wątek</button>}
         </div>
         {generalSectionExpanded && <>
           {creatingPublicThread && (
             <form className="chat-public-thread-create" onSubmit={submitPublicThread}>
               <input
-                className="chat-public-thread-input"
+                className="app-input chat-public-thread-input"
                 type="text"
                 value={publicThreadDraft}
                 onChange={(event) => setPublicThreadDraft(event.target.value)}
@@ -1055,11 +1034,17 @@ export default function ChatModule({
                 disabled={creatingPublicThreadBusy}
                 autoFocus
               />
-              <button type="submit" disabled={creatingPublicThreadBusy || !publicThreadDraft.trim()}>Utwórz</button>
-              <button type="button" className="chat-public-thread-cancel" onClick={cancelCreatePublicThread} disabled={creatingPublicThreadBusy}>Anuluj</button>
+              <AppButton type="submit" variant="primary" size="sm" disabled={creatingPublicThreadBusy || !publicThreadDraft.trim()}>Utwórz</AppButton>
+              <AppButton type="button" variant="secondary" size="sm" className="chat-public-thread-cancel" onClick={cancelCreatePublicThread} disabled={creatingPublicThreadBusy}>Anuluj</AppButton>
             </form>
           )}
           <div className="chat-public-threads-list">
+            <div className={`chat-conversation chat-public-thread chat-general-channel ${selectedConversationId === CHAT_ALL_CONVERSATION_ID ? 'active' : ''}`}>
+              <button type="button" className="chat-public-thread-button" onClick={() => selectConversation(CHAT_ALL_CONVERSATION_ID)}>
+                <span className="chat-conversation-user"><Hash size={15} className="chat-channel-icon" /><span className="chat-public-thread-title">{CHAT_GENERAL_LABEL}</span></span>
+                {unreadCounts[CHAT_ALL_CONVERSATION_ID] > 0 && <span className="chat-unread-badge">{unreadCounts[CHAT_ALL_CONVERSATION_ID]}</span>}
+              </button>
+            </div>
             {publicThreads.map((thread) => {
               const unread = unreadCounts[thread.conversation_key] ?? 0;
               const isRenaming = renamingThreadId === thread.id;
@@ -1078,9 +1063,10 @@ export default function ChatModule({
                   />
                   : <button type="button" className="chat-public-thread-button" onClick={() => selectConversation(thread.conversation_key)} onContextMenu={(event) => openPublicThreadContextMenu(event, thread)}>
                     <span className="chat-conversation-user">
+                      <Hash size={15} className="chat-channel-icon" />
                       <span className="chat-public-thread-title">{thread.title}</span>
                     </span>
-                    {unread > 0 && <span>({unread})</span>}
+                    {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
                   </button>}
               </div>;
             })}
@@ -1106,10 +1092,23 @@ export default function ChatModule({
                 <span className="chat-user-avatar" style={{ '--chat-user-color': conversation.partner_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(conversation.partner_color) }}>{getChatInitial({ full_name: conversation.partner_name })}</span>
                 <span className="chat-conversation-lines"><strong>{conversation.partner_name}</strong>{meta && <small>{meta}</small>}</span>
               </span>
-              {unread > 0 && <span>({unread})</span>}
+              {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
             </button>;
           })}
+          {!conversations.length && <p className="chat-sidebar-empty">Kliknij osobę poniżej, aby zacząć rozmowę.</p>}
         </div>}
+      </div>
+      <div className="chat-sidebar-section chat-contacts-section">
+        <h3>Osoby</h3>
+        <div className="chat-contacts-list">
+          {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => { setSelectedContactId(user.id); openConversationWithContact(user); }} title="Kliknij, aby napisać">
+            <span className="chat-conversation-user">
+              <span className="chat-user-avatar" style={{ '--chat-user-color': user.user_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(user.user_color) }}>{getChatInitial(user)}</span>
+              <span>{getChatUserDisplayName(user)}</span>
+            </span>
+          </button>)}
+          {!contacts.length && <p className="chat-sidebar-empty">Brak innych użytkowników.</p>}
+        </div>
       </div>
     </aside>
     <div className="chat-sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość panelu czatu" onPointerDown={startSidebarResize} />
@@ -1142,23 +1141,23 @@ export default function ChatModule({
               </p>
           )}
         </div>
-        {selectedConversationUuid && !selectedPublicThread && <button type="button" className="chat-delete-conversation-button" onClick={() => setDeleteConversationConfirm(true)}>Usuń rozmowę</button>}
-        {!selectedConversationUuid && !selectedPublicThread && isAdmin && <button type="button" className="chat-delete-conversation-button" onClick={() => setClearPublicConfirm(true)}>Wyczyść historię</button>}
+        {selectedConversationUuid && !selectedPublicThread && <AppButton variant="secondary" size="sm" className="chat-delete-conversation-button" onClick={() => setDeleteConversationConfirm(true)}>Usuń rozmowę</AppButton>}
+        {!selectedConversationUuid && !selectedPublicThread && isAdmin && <AppButton variant="secondary" size="sm" className="chat-delete-conversation-button" onClick={() => setClearPublicConfirm(true)}>Wyczyść historię</AppButton>}
       </div>
       {deleteThreadConfirm && <div className="chat-confirm-delete">
         <div><strong>Czy na pewno chcesz usunąć wątek?</strong><span>Wątek i jego wiadomości zostaną trwale usunięte dla wszystkich.</span></div>
-        <button type="button" onClick={() => setDeleteThreadConfirm(false)} disabled={deletingThread}>Anuluj</button>
-        <button type="button" onClick={removePublicThread} disabled={deletingThread}>Usuń</button>
+        <AppButton variant="secondary" size="sm" onClick={() => setDeleteThreadConfirm(false)} disabled={deletingThread}>Anuluj</AppButton>
+        <AppButton variant="danger" size="sm" onClick={removePublicThread} disabled={deletingThread}>Usuń</AppButton>
       </div>}
       {deleteConversationConfirm && <div className="chat-confirm-delete">
         <div><strong>Czy na pewno chcesz usunąć rozmowę?</strong><span>Rozmowa zostanie ukryta tylko dla Ciebie.</span></div>
-        <button type="button" onClick={() => setDeleteConversationConfirm(false)} disabled={deletingConversation}>Anuluj</button>
-        <button type="button" onClick={removeConversation} disabled={deletingConversation}>Usuń</button>
+        <AppButton variant="secondary" size="sm" onClick={() => setDeleteConversationConfirm(false)} disabled={deletingConversation}>Anuluj</AppButton>
+        <AppButton variant="danger" size="sm" onClick={removeConversation} disabled={deletingConversation}>Usuń</AppButton>
       </div>}
       {clearPublicConfirm && <div className="chat-confirm-delete">
         <div><strong>Czy na pewno chcesz wyczyścić historię?</strong><span>Wiadomości z kanału {CHAT_GENERAL_LABEL} zostaną usunięte.</span></div>
-        <button type="button" onClick={() => setClearPublicConfirm(false)} disabled={clearingPublicHistory}>Anuluj</button>
-        <button type="button" onClick={clearPublicHistory} disabled={clearingPublicHistory}>Wyczyść</button>
+        <AppButton variant="secondary" size="sm" onClick={() => setClearPublicConfirm(false)} disabled={clearingPublicHistory}>Anuluj</AppButton>
+        <AppButton variant="danger" size="sm" onClick={clearPublicHistory} disabled={clearingPublicHistory}>Wyczyść</AppButton>
       </div>}
       {notice && <div className="notice chat-notice">{notice}</div>}
       <div className="chat-messages" ref={messagesRef} onScroll={() => {
@@ -1178,7 +1177,7 @@ export default function ChatModule({
                 <span>{dateSeparatorLabel}</span>
               </div>
             )}
-            <article className="chat-message" style={{ '--chat-author-color': authorColor }}>
+            <article className={`chat-message ${message.sender_user_id === currentUserId ? 'is-own' : ''}`.trim()} style={{ '--chat-author-color': authorColor }}>
               <div className="chat-message-meta">
                 <strong>{authorName}</strong>
                 <span>{formatChatTime(message.created_at)}</span>
@@ -1188,7 +1187,7 @@ export default function ChatModule({
             </article>
           </React.Fragment>;
         })}
-        {!messages.length && <EmptyState title="Brak wiadomości." />}
+        {!messages.length && <EmptyState title="Brak wiadomości" description="Napisz pierwszą wiadomość poniżej." />}
       </div>
       <div className="chat-composer">
         <AppTextarea
@@ -1199,9 +1198,9 @@ export default function ChatModule({
           onKeyDown={handleDraftKeyDown}
           placeholder={canCreate ? 'Napisz wiadomość...' : 'Masz dostęp tylko do odczytu.'}
           disabled={!canCreate || sending}
-          rows={2}
+          rows={1}
         />
-        <AppButton variant="primary" onClick={sendMessage} disabled={!canCreate || sending || !draft.trim()}>Wyślij</AppButton>
+        <AppButton variant="primary" onClick={sendMessage} disabled={!canCreate || sending || !draft.trim()}><Send size={15} />Wyślij</AppButton>
       </div>
     </section>
     {contextMenu?.type === 'thread' && contextMenu.thread && <ChatContextMenu
