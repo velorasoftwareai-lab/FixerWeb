@@ -9,6 +9,15 @@ import { fetchServiceOrders } from './serviceOrdersService';
 export const BACKUP_VERSION = '2.0.0';
 const SUPPORTED_BACKUP_VERSIONS = ['1.0.0', BACKUP_VERSION];
 
+// Plik ze zmyślonymi danymi do wersji testowej. Starsze wersje programu (produkcja)
+// nie znają tej wersji pliku i go odrzucą; ta wersja przyjmuje go tylko w bazie testowej.
+export const TEST_DATA_VERSION = '2.0.0-dane-testowe';
+const TEST_DATABASE_REF = 'zttyfqajwonicdoouwvo';
+
+export function isTestDatabase(url = import.meta.env.VITE_SUPABASE_URL) {
+  return String(url ?? '').includes(TEST_DATABASE_REF);
+}
+
 function formatRentalStatusLabel(status) {
   if (status === 'returned') return 'Zwrócone';
   if (status === 'partially_returned') return 'Częściowo zwrócone';
@@ -327,7 +336,9 @@ function validateBackupRelations(backup) {
 export function validateBackupObject(backup) {
   if (!backup || typeof backup !== 'object') throw new Error('Plik backupu jest pusty albo ma nieprawidłowy format.');
   if (backup.app !== 'FIXER WEB') throw new Error('To nie jest backup FIXER WEB.');
-  if (!SUPPORTED_BACKUP_VERSIONS.includes(backup.version)) throw new Error(`Nieobsługiwana wersja backupu: ${backup.version || 'brak'}.`);
+  if (backup.version === TEST_DATA_VERSION) {
+    if (!isTestDatabase()) throw new Error('To są zmyślone dane testowe. Można je wgrać tylko w wersji testowej Fixera (fixer-web-test).');
+  } else if (!SUPPORTED_BACKUP_VERSIONS.includes(backup.version)) throw new Error(`Nieobsługiwana wersja backupu: ${backup.version || 'brak'}.`);
   if (!backup.tables || typeof backup.tables !== 'object') throw new Error('Backup nie zawiera sekcji danych.');
   if (!backup.settings || typeof backup.settings !== 'object') throw new Error('Backup nie zawiera sekcji ustawień.');
   if (!backup.checksum) throw new Error('Backup nie zawiera sumy kontrolnej.');
@@ -364,7 +375,7 @@ export async function restoreBackupArchive(backup) {
   }
 
   // Kopia automatyczna nie zawiera ustawień przeglądarki, więc ich nie nadpisujemy.
-  if (backup.meta?.type !== 'snapshot') writeLocalStorageSettings(backup.settings);
+  if (backup.meta?.type !== 'snapshot' && backup.version !== TEST_DATA_VERSION) writeLocalStorageSettings(backup.settings);
   const skipped = Object.values(data?.tables ?? {}).reduce((sum, row) => sum + (Number(row?.skipped) || 0), 0);
   const warnings = skipped
     ? [`Pominięto ${skipped} wpisów powiązanych z kontami użytkowników, których nie ma w tej bazie.`]
