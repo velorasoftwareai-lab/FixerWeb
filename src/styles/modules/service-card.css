@@ -120,3 +120,9 @@
   .modal-card.service-card .service-card-footer-summary{width:100%;justify-content:space-between}
   .modal-card.service-card input.app-input,.modal-card.service-card select.app-input{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
 }
+
+/* Zadania i projekty: zakładki widoku + filtr w jednym wierszu */
+.projects-view-tabs{display:flex;align-items:center;flex-wrap:wrap}
+.projects-view-tabs .projects-left-collapse-button{margin-left:auto}
+.projects-filter-bar.projects-filter-bar{display:grid;grid-template-columns:minmax(200px,1fr) minmax(130px,180px) minmax(130px,180px);gap:var(--fw-gap-2) var(--fw-gap-3);align-items:end}
+.work-type-pill.work-type-pill-compact{min-width:0;width:auto;padding:0 8px}

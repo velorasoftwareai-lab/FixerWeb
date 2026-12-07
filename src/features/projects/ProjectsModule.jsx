@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Plus, RotateCcw } from 'lucide-react';
-import { AppButton, AppInput, AppSelect } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { fetchClients } from '../../services/clientsService';
 import { DEFAULT_ORGANIZER_CATEGORIES, deleteOrganizerTask, fetchOrganizerCategories, fetchOrganizerTasks, createOrganizerTask, reorderOrganizerTasks, updateOrganizerTask } from '../../services/organizerService';
@@ -20,7 +20,6 @@ import { ProjectTableTitle, WorkTypeBadge } from './projectUi.jsx';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { HistorySection } from '../../shared/HistorySection.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { removeRecordById, upsertRecordById } from '../../shared/records.js';
@@ -28,6 +27,14 @@ import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { getCurrentCommentAuthor } from '../../shared/users.js';
 import { humanizeError } from '../../shared/validation.js';
+
+function overdueDaysFor(dueDate, status) {
+  if (!dueDate || isCompletedStatus(status)) return 0;
+  const today = new Date(`${getLocalIsoDate()}T00:00:00`);
+  const due = new Date(`${String(dueDate).slice(0, 10)}T00:00:00`);
+  const diff = Math.round((today - due) / 86400000);
+  return Number.isFinite(diff) && diff > 0 ? diff : 0;
+}
 
 export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, colorTheme = 'dark', permissions = { view: true, create: true, edit: true, delete: true }, currentUser = null }) {
   const currentUserId = currentUser?.profile?.id ?? currentUser?.id ?? null;
@@ -70,7 +77,9 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const workspaceRestoreStartedRef = useRef(false);
   const pendingMiddleTaskIdRef = useRef(null);
   const documentSettings = getDocumentSettings();
-  const isTasksOnlyView = (filters.type ?? 'all') === 'task';
+  const workView = ['all', 'task', 'project', 'overdue', 'done'].includes(filters.type) ? filters.type : 'all';
+  const isTasksOnlyView = workView === 'task';
+  const isListView = workView === 'all' || workView === 'task' || workView === 'project';
   const commentAuthor = useMemo(() => getCurrentCommentAuthor(currentUser), [currentUser?.id, currentUser?.email, currentUser?.name, currentUser?.profile?.full_name, currentUser?.profile?.email, currentUser?.profile?.user_color]);
   const canManageAllProjectComments = currentUser?.profile?.role === 'admin' && currentUser?.profile?.is_active === true;
   const canCreateProjects = permissions.create === true;
@@ -232,6 +241,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     if (dashboardIntent.projectId) setPendingOpenProjectId(dashboardIntent.projectId);
     if (dashboardIntent.taskId) setPendingOpenSimpleTaskId(dashboardIntent.taskId);
     if (dashboardIntent.filter === 'tasks') setFilters((current) => ({ ...current, type: 'task' }));
+    if (dashboardIntent.filter === 'overdue') setFilters((current) => ({ ...current, type: 'overdue' }));
     if (dashboardIntent.action === 'create-task') openNewSimpleTask();
     onConsumeDashboardIntent?.();
     setWorkspaceRestoreDone(true);
@@ -627,7 +637,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   };
 
   const activeColumns = [
-    { key: 'type_label', label: 'Typ', align: 'center', renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
+    { key: 'type_label', label: 'Typ', width: 92, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
@@ -641,16 +651,15 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           <span className={row._source?.archived || isCompletedStatus(row._source?.status) ? 'work-title-done' : ''}>{row.displayTitle}</span>
         </div>
     },
-    { key: 'client_name', label: 'Klient / powiązanie' },
-    { key: 'status', label: 'Status', renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
-    { key: 'priority', label: 'Priorytet', renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.priority} statuses={workPriorityNames} onStatusChange={(priority) => row._workType === 'project' ? setProjectPriority(row._source, priority) : setSimpleTaskPriority(row._source, priority)} /> : <StatusPill value={row.priority} /> },
-    { key: 'due_date', label: 'Termin' },
-    { key: 'created_display', label: 'Utworzono' }
+    { key: 'client_name', label: 'Klient / powiązanie', width: 200 },
+    { key: 'status', label: 'Status', width: 150, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
+    { key: 'priority', label: 'Priorytet', width: 120, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.priority} statuses={workPriorityNames} onStatusChange={(priority) => row._workType === 'project' ? setProjectPriority(row._source, priority) : setSimpleTaskPriority(row._source, priority)} /> : <StatusPill value={row.priority} /> },
+    { key: 'due_display', label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.due_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : row.due_display },
+    { key: 'created_display', label: 'Utworzono', width: 104 }
   ];
 
   const historyColumns = [
-    { key: 'type_label', label: 'Typ', align: 'center', renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
-    { key: 'project_number', label: 'Numer' },
+    { key: 'type_label', label: 'Typ', width: 92, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
@@ -664,12 +673,11 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           <ProjectTableTitle project={row._project ?? row} title={row.displayTitle} titleClassName={isCompletedStatus(row.status) ? 'work-title-project work-title-done' : 'work-title-project'} />
         </div>
     },
-    { key: 'client_name', label: 'Klient / powiązanie' },
-    { key: 'status', label: 'Status', renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'task' ? setSimpleTaskStatus(row._source ?? row, status) : setProjectStatus(row._project ?? row, status)} /> : <StatusPill value={row.status} /> },
-    { key: 'priority', label: 'Priorytet', renderCell: (row) => <StatusPill value={row.priority} /> },
-    { key: 'due_date', label: 'Termin' },
-    { key: 'created_display', label: 'Utworzono' },
-    { key: 'completed_display', label: 'Zakończono' }
+    { key: 'client_name', label: 'Klient / powiązanie', width: 200 },
+    { key: 'status', label: 'Status', width: 150, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'task' ? setSimpleTaskStatus(row._source ?? row, status) : setProjectStatus(row._project ?? row, status)} /> : <StatusPill value={row.status} /> },
+    { key: 'priority', label: 'Priorytet', width: 110, renderCell: (row) => <StatusPill value={row.priority} /> },
+    { key: 'due_display', label: 'Termin', width: 104 },
+    { key: 'completed_display', label: 'Zakończono', width: 104 }
   ];
 
   const mapProjectRow = (r) => ({
@@ -683,6 +691,8 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     displayTitle: String(r.name ?? '').trim() || 'Projekt bez nazwy',
     title: String(r.name ?? '').trim() || 'Projekt bez nazwy',
     client_name: r.clients?.name ?? '',
+    due_display: r.due_date ? formatDashboardDate(r.due_date) : '—',
+    _overdueDays: overdueDaysFor(r.due_date, r.status),
     created_display: r.created_at ? formatDashboardDate(r.created_at) : '—',
     completed_display: r.completed_at ? formatDashboardDate(r.completed_at) : '—'
   });
@@ -699,22 +709,32 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     title: String(task.title ?? '').trim() || 'Zadanie bez tytułu',
     project_number: '—',
     client_name: task.linked_label || task.category || '',
+    due_display: task.due_date ? formatDashboardDate(task.due_date) : '—',
+    _overdueDays: overdueDaysFor(task.due_date, task.status),
     created_display: task.created_at ? formatDashboardDate(task.created_at) : '—',
     completed_display: task.completed_date ? formatDashboardDate(task.completed_date) : '—'
   });
 
   const workRows = [...activeRows.map(mapProjectRow), ...activeOrganizerRows.map(mapTaskRow)];
-  const filterWorkRows = (source) => source.filter((row) => {
+  const filterWorkRows = (source, viewKey = workView) => source.filter((row) => {
     const q = (filters.search ?? '').toLowerCase().trim();
-    if ((filters.type ?? 'all') !== 'all' && row._workType !== filters.type) return false;
+    if ((viewKey === 'task' || viewKey === 'project') && row._workType !== viewKey) return false;
+    if (viewKey === 'overdue' && !(row._overdueDays > 0)) return false;
     if (filters.status && normalizeWorkStatus(row.status) !== filters.status) return false;
     if (filters.priority && normalizeWorkPriority(row.priority) !== filters.priority) return false;
     if (q && !`${row.displayTitle} ${row.project_number ?? ''} ${row.client_name ?? ''} ${row.description ?? ''} ${row.status ?? ''} ${row.priority ?? ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
 
-  const activeTableRows = filterWorkRows(workRows);
   const historyTableRows = [...historyProjectRows.map(mapProjectRow), ...historyOrganizerRows.map(mapTaskRow)];
+  const activeTableRows = workView === 'done' ? filterWorkRows(historyTableRows) : filterWorkRows(workRows);
+  const workViewCounts = {
+    all: workRows.length,
+    task: workRows.filter((row) => row._workType === 'task').length,
+    project: workRows.filter((row) => row._workType === 'project').length,
+    overdue: workRows.filter((row) => row._overdueDays > 0).length,
+    done: historyTableRows.length
+  };
   const activeTableRowsSignature = activeTableRows.map((row) => row.work_key).join('\u0001');
   const projectOrderFiltersActive = Boolean(String(filters.search ?? '').trim() || filters.status || filters.priority);
 
@@ -1327,26 +1347,30 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
         </aside>
         : <div className="projects-list-pane" style={{ flexGrow: hasProjectBoard ? leftColumnFlex : 1 }}>
         <section className="panel service-list-panel rentals-records-section projects-list-panel">
-          <div className="module-filters project-filter-bar">
-            <div className="work-type-switch" role="group" aria-label="Typ wpisu">
-              {[['all', 'Wszystko'], ['task', 'Zadania'], ['project', 'Projekty']].map(([value, label]) => (
-                <button key={value} type="button" className={(filters.type ?? 'all') === value ? 'active' : ''} onClick={() => setFilters((current) => ({ ...current, type: value }))}>{label}</button>
-              ))}
-            </div>
-            <AppInput placeholder="Szukaj..." value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} />
-            <AppSelect value={filters.status ?? ''} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
-              <option value="">Wszystkie statusy</option>
-              {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-            </AppSelect>
-            <AppSelect value={filters.priority ?? ''} onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value }))}>
-              <option value="">Wszystkie priorytety</option>
-              {workPriorityNames.map((p) => <option key={p}>{p}</option>)}
-            </AppSelect>
+          <AppTabs className="record-tabs rentals-view-tabs projects-view-tabs" aria-label="Widok zadań i projektów">
+            {[['all', 'Wszystko'], ['task', 'Zadania'], ['project', 'Projekty'], ['overdue', 'Po terminie'], ['done', 'Zakończone']].map(([value, label]) => (
+              <button key={value} type="button" aria-selected={workView === value} className={`${workView === value ? 'active' : ''}${value === 'overdue' && workViewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => setFilters((current) => ({ ...current, type: value }))}>{label}<span className="tab-count">{workViewCounts[value]}</span></button>
+            ))}
             <button type="button" className="project-icon-action projects-left-collapse-button" onClick={() => setLeftCollapsed(true)} aria-label="Zwiń listę" title="Zwiń listę"><ChevronLeft size={15} /></button>
+          </AppTabs>
+          <div className="client-filter-bar project-filter-bar projects-filter-bar">
+            <label>Szukaj<AppInput placeholder="Nazwa, klient, opis" value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} /></label>
+            <label>Status<AppSelect value={filters.status ?? ''} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
+              <option value="">Wszystkie</option>
+              {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+            </AppSelect></label>
+            <label>Priorytet<AppSelect value={filters.priority ?? ''} onChange={(e) => setFilters((f) => ({ ...f, priority: e.target.value }))}>
+              <option value="">Wszystkie</option>
+              {workPriorityNames.map((p) => <option key={p}>{p}</option>)}
+            </AppSelect></label>
           </div>
-          <DataTable storageKey={PROJECTS_TABLE_KEY} loading={loading} columns={activeColumns} rows={activeTableRows}
+          <DataTable storageKey={workView === 'done' ? PROJECTS_HISTORY_TABLE_KEY : PROJECTS_TABLE_KEY} loading={loading} columns={workView === 'done' ? historyColumns : activeColumns} rows={activeTableRows}
             enableSelectionActions={false}
-            onReorderRows={canEditProjects ? (isTasksOnlyView ? handleReorderOrganizerTasks : handleReorderProjects) : null}
+            customRowActions={workView === 'done' && canEditProjects ? [
+              { key: 'restore-task', label: 'Przywróć zadanie', icon: RotateCcw, visible: (row) => row._workType === 'task', onClick: restoreWorkItem },
+              { key: 'restore-project', label: 'Przywróć projekt', icon: RotateCcw, visible: (row) => row._workType === 'project', onClick: restoreWorkItem }
+            ] : undefined}
+            onReorderRows={canEditProjects && isListView ? (isTasksOnlyView ? handleReorderOrganizerTasks : handleReorderProjects) : null}
             isRowReorderable={(row) => isTasksOnlyView ? row._workType === 'task' : row._workType === 'project'}
             rowReorderDisabled={loading || projectOrderFiltersActive}
             enableSorting={isTasksOnlyView}
@@ -1392,20 +1416,6 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           : null)}
     </div>
 
-    <HistorySection title="Historia zadań i projektów" resizeStorageKey="projects" count={historyTableRows.length} collapsed={historyCollapsed} onToggle={() => setHistoryCollapsed((v) => !v)} className="panel projects-history-section">
-      <DataTable storageKey={PROJECTS_HISTORY_TABLE_KEY} columns={historyColumns} rows={historyTableRows}
-        enableSelectionActions={false}
-        getRowClassName={(row) => row._workType ? `work-row work-row-${row._workType}` : ''}
-        getRowStyle={(row) => row._workType === 'project' && normalizeAccentColor(row._source?.accent_color)
-          ? { '--work-row-accent': normalizeAccentColor(row._source.accent_color) }
-          : undefined}
-        onRowClick={selectWorkItem} onOpen={openWorkItem} onEdit={canEditProjects ? editWorkItem : null} onDelete={canDeleteProjects ? deleteWorkItem : null} openLabel="Otwórz"
-        customRowActions={canEditProjects ? [
-          { key: 'restore-task', label: 'Przywróć zadanie', icon: RotateCcw, visible: (row) => row._workType === 'task', onClick: restoreWorkItem },
-          { key: 'restore-project', label: 'Przywróć projekt', icon: RotateCcw, visible: (row) => row._workType === 'project', onClick: restoreWorkItem }
-        ] : []}
-      />
-    </HistorySection>
 
     {editorOpen && <ProjectEditor project={editingProject} clients={clients} allProjects={rows} documentSettings={documentSettings} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} onClose={() => { setEditorOpen(false); setEditingProject(null); }} onSave={saveProject} />}
     {taskEditorOpen && <OrganizerTaskEditor task={editingSimpleTask} categories={categories} workPriorities={workPriorityNames} onClose={() => { setTaskEditorOpen(false); setEditingSimpleTask(null); }} onSave={saveSimpleTask} />}

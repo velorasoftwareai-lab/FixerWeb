@@ -31,7 +31,7 @@ export function ProjectTableTitle({ project, title, titleClassName = '' }) {
 export function WorkTypeBadge({ type }) {
   const isProject = type === 'project';
   return <span className={`work-type-pill work-type-pill-inline work-type-pill-compact ${isProject ? 'project' : 'task'}`} title={isProject ? 'Projekt' : 'Zadanie'} aria-label={isProject ? 'Projekt' : 'Zadanie'}>
-    {isProject ? 'P-' : 'Z-'}
+    {isProject ? 'Projekt' : 'Zadanie'}
   </span>;
 }
 
