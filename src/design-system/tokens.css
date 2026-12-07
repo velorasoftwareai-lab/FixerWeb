@@ -250,3 +250,20 @@
   --fw-shadow-modal: 0 18px 54px rgba(15, 23, 42, .32);
   --fw-shadow-menu: 0 12px 28px rgba(15, 23, 42, .24);
 }
+
+/* Telefon (do 640 px): większe litery i większe cele dotyku.
+   Tekst podstawowy 16 px, opisy 14 px, pola 16 px (iPhone nie przybliża ekranu). */
+@media (max-width: 640px) {
+  :root,
+  .app-shell {
+    --fw-text-xs: 13px;
+    --fw-text-sm: 14px;
+    --fw-text-base: 16px;
+    --fw-text-md: 17px;
+    --fw-text-lg: 20px;
+    --fw-text-xl: 22px;
+    --fw-control-sm: 36px;
+    --fw-control-md: 44px;
+    --fw-control-lg: 48px;
+  }
+}

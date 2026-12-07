@@ -550,8 +550,8 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       {loading && <div className="loading-line">Ładowanie danych...</div>}
       {!loading && sortedRows.length === 0 && <div className="data-cards-empty">Brak pozycji.</div>}
       {sortedRows.map((row, index) => {
-        const subs = subColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '');
-        const metas = metaColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '');
+        const subs = subColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '' && value !== '—');
+        const metas = metaColumns.map((column) => plain(column, row)).filter((value) => value !== null && value !== undefined && value !== '' && value !== '—');
         const badgeValue = badgeColumn ? row[badgeColumn.key] : null;
         const customRowClass = typeof getRowClassName === 'function' ? getRowClassName(row) : '';
         const overdue = Number(row._overdueDays) > 0 || row._rowTone === 'overdue';
