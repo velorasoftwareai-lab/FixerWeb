@@ -3,9 +3,6 @@
    Standard: docs/STANDARD_WYGLADU.md. */
 
 .modal-card.client-card{
-  height:auto!important;
-  min-height:420px;
-  max-height:calc(100vh - 48px);
   padding:var(--fw-gap-4) var(--fw-gap-5);
   display:flex;
   flex-direction:column;
