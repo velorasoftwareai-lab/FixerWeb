@@ -56,10 +56,8 @@
   .app-shell .dashboard-metrics-grid .dashboard-metric-card.card-zero{display:none}
 
   /* Pulpit: małe tabele pokazują tylko to, co najważniejsze */
-  .app-shell .dashboard-mini-table--services th:nth-child(1), .app-shell .dashboard-mini-table--services td:nth-child(1),
-  .app-shell .dashboard-mini-table--services th:nth-child(4), .app-shell .dashboard-mini-table--services td:nth-child(4),
-  .app-shell .dashboard-mini-table--rentals th:nth-child(1), .app-shell .dashboard-mini-table--rentals td:nth-child(1),
-  .app-shell .dashboard-mini-table--rentals th:nth-child(4), .app-shell .dashboard-mini-table--rentals td:nth-child(4),
+  .app-shell .dashboard-mini-table--services th:nth-child(3), .app-shell .dashboard-mini-table--services td:nth-child(3),
+  .app-shell .dashboard-mini-table--rentals th:nth-child(3), .app-shell .dashboard-mini-table--rentals td:nth-child(3),
   .app-shell .dashboard-mini-table--tasks th:nth-child(2), .app-shell .dashboard-mini-table--tasks td:nth-child(2){display:none}
   .app-shell .dashboard-mini-table{width:100%;min-width:0;table-layout:auto}
   .app-shell .dashboard-mini-table td{white-space:normal}
