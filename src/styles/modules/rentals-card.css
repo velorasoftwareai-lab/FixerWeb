@@ -80,3 +80,14 @@
   .modal-card.rental-card .ds-modal-footer{flex-wrap:wrap}
   .modal-card.rental-card .app-form-field input,.modal-card.rental-card .app-form-field select{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
 }
+
+/* Zwrot sprzętu */
+.modal-card.rental-return-card .rental-return-row{grid-template-columns:28px minmax(260px,1.6fr) minmax(140px,.6fr) minmax(180px,1fr) 130px;min-height:60px}
+.modal-card.rental-return-card .rental-return-name strong{white-space:normal;overflow-wrap:anywhere}
+.modal-card.rental-return-card .rental-return-status{justify-self:end}
+.modal-card.rental-return-card .ds-modal-footer .rental-return-all{margin-right:auto}
+@media (max-width:760px){
+  .modal-card.rental-return-card .rental-return-row{grid-template-columns:28px minmax(0,1fr);row-gap:var(--fw-gap-2)}
+  .modal-card.rental-return-card .rental-return-row > :nth-child(n+3){grid-column:2}
+  .modal-card.rental-return-card .rental-return-status{justify-self:start}
+}

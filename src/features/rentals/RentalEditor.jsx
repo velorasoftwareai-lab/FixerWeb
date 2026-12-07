@@ -62,7 +62,7 @@ export function RentalItemPriceInput({ value, onChange, disabled = false }) {
   );
 }
 
-export function RentalEditor({ rental, nextRentalNumber = '', clients, equipmentRows, rentalTypes = getActiveConfigDictionaryNames('rentalTypes'), rentalSettings = getRentalNumberingSettings(), onClose, onSave, onAgreement }) {
+export function RentalEditor({ rental, nextRentalNumber = '', clients, equipmentRows, rentalTypes = getActiveConfigDictionaryNames('rentalTypes'), rentalSettings = getRentalNumberingSettings(), onClose, onSave, onAgreement, onRegisterReturn = null }) {
   const selectedBaseItems = getRentalBaseItems(rental);
   const initialManualItems = selectedBaseItems
     .filter((item) => !item.equipment_id)
@@ -486,6 +486,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
           {!settlementOptional && <span><small>Brutto</small><strong>{formatTermsAmount(financialTotals.totalGross) || '0,00'} zł</strong></span>}
           {settlementOptional && <span><small>Rozliczenie</small><strong>{form.rental_type}</strong></span>}
         </div>
+        {rental?.id && onRegisterReturn && rental.status !== 'returned' && getRentalBaseItems(rental).length > 0 && <ButtonSecondary onClick={() => onRegisterReturn(rental)}><CheckCircle2 size={16} />Zarejestruj zwrot</ButtonSecondary>}
         {rental?.id && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}
         <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>
         <ButtonPrimary onClick={submit}><Save size={17} />Zapisz</ButtonPrimary>
