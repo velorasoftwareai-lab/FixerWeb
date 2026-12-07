@@ -242,7 +242,7 @@
  *   success — dobrze / dostępne / zwrócone
  *   warning — uwaga / dziś / czeka
  *   danger  — problem / po terminie / błąd
- *   info    — w toku / wydane / informacja (niebieski, nie kolor akcentu)
+ *   info    — w toku / wydane / informacja (fioletowy, nie kolor akcentu)
  */
 .app-shell .app-badge.app-badge-info,
 .app-shell .ds-status-pill.tone-info {

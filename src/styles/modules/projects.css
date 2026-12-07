@@ -158,7 +158,7 @@
 .resizing-project-columns .projects-columns-splitter::after,
 .project-details-splitter:hover::after,
 .resizing-project-details .project-details-splitter::after{
-  background:rgba(45, 212, 191,.58);
+  background:rgba(107, 134, 217,.58);
   opacity:1;
 }
 .resizing-project-columns,
@@ -261,8 +261,8 @@
 .project-task-inspector-resizer:hover::before,
 .project-task-inspector-resizer:active::before,
 body.resizing-project-task-inspector .project-task-inspector-resizer::before{
-  background:rgba(45, 212, 191,.54);
-  box-shadow:0 0 0 1px rgba(45, 212, 191,.10);
+  background:rgba(107, 134, 217,.54);
+  box-shadow:0 0 0 1px rgba(107, 134, 217,.10);
 }
 body.resizing-project-task-inspector,
 body.resizing-project-task-inspector *{
@@ -276,8 +276,8 @@ body.resizing-project-task-inspector *{
   min-height:var(--fw-control-sm);
 }
 .project-task-details-toggle.is-collapsed{
-  background:rgba(45, 212, 191,.11);
-  border-color:rgba(45, 212, 191,.24);
+  background:rgba(107, 134, 217,.11);
+  border-color:rgba(107, 134, 217,.24);
 }
 .project-inspector-grid{
   display:grid;
@@ -608,8 +608,8 @@ body.resizing-project-task-inspector *{
   color:var(--project-section-header-muted, var(--fw-color-text-muted));
 }
 .project-detail-section-head.is-colored .project-detail-section-action{
-  border-color:var(--project-section-header-action-border, rgba(45, 212, 191,.18));
-  background:var(--project-section-header-action-bg, rgba(45, 212, 191,.07));
+  border-color:var(--project-section-header-action-border, rgba(107, 134, 217,.18));
+  background:var(--project-section-header-action-bg, rgba(107, 134, 217,.07));
   color:var(--project-section-header-text, var(--fw-color-text-soft));
 }
 .project-detail-section-head.is-colored .project-detail-section-delete{
@@ -848,9 +848,9 @@ body.resizing-project-task-inspector *{
   opacity:.56;
 }
 .project-detail-section-action{
-  border:1px solid rgba(45, 212, 191,.18);
-  background:rgba(45, 212, 191,.07);
-  color:#99f6e4;
+  border:1px solid rgba(107, 134, 217,.18);
+  background:rgba(107, 134, 217,.07);
+  color:#bccbf5;
 }
 .project-detail-section-delete{
   border:1px solid rgba(248,113,113,.18);
@@ -864,9 +864,9 @@ body.resizing-project-task-inspector *{
   opacity:1;
 }
 .project-detail-section-action:hover{
-  border-color:rgba(45, 212, 191,.40);
-  background:rgba(45, 212, 191,.15);
-  color:#f0fdfa;
+  border-color:rgba(107, 134, 217,.40);
+  background:rgba(107, 134, 217,.15);
+  color:#eff4ff;
 }
 .project-detail-section-delete:hover{
   border-color:rgba(248,113,113,.38);
@@ -891,8 +891,8 @@ body.resizing-project-task-inspector *{
 }
 .project-detail-task-item.is-dragging{
   opacity:.62;
-  background:rgba(45, 212, 191,.14);
-  box-shadow:inset 0 0 0 1px rgba(45, 212, 191,.34);
+  background:rgba(107, 134, 217,.14);
+  box-shadow:inset 0 0 0 1px rgba(107, 134, 217,.34);
 }
 .project-detail-task-item.is-drop-before::before,
 .project-detail-task-item.is-drop-after::after{
@@ -904,8 +904,8 @@ body.resizing-project-task-inspector *{
   z-index:3;
   pointer-events:none;
   border-radius:var(--fw-round-pill);
-  background:linear-gradient(90deg, rgba(45, 212, 191,.18), rgba(45, 212, 191,.72), rgba(45, 212, 191,.18));
-  box-shadow:0 0 0 1px rgba(45, 212, 191,.16);
+  background:linear-gradient(90deg, rgba(107, 134, 217,.18), rgba(107, 134, 217,.72), rgba(107, 134, 217,.18));
+  box-shadow:0 0 0 1px rgba(107, 134, 217,.16);
 }
 .project-detail-task-item.is-drop-before::before{
   top:-2px;
@@ -914,8 +914,8 @@ body.resizing-project-task-inspector *{
   bottom:-2px;
 }
 .project-detail-task-item.is-selected{
-  background:rgba(45, 212, 191,.12);
-  box-shadow:inset 3px 0 0 rgba(45, 212, 191,.78), inset 0 0 0 1px rgba(45, 212, 191,.18);
+  background:rgba(107, 134, 217,.12);
+  box-shadow:inset 3px 0 0 rgba(107, 134, 217,.78), inset 0 0 0 1px rgba(107, 134, 217,.18);
 }
 .project-detail-task-item.is-expanded{
   background:rgba(148,163,184,.055);
@@ -944,8 +944,8 @@ body.resizing-project-task-inspector *{
   padding:0;
 }
 .project-task-done-toggle:hover{
-  border-color:rgba(45, 212, 191,.6);
-  background:rgba(45, 212, 191,.10);
+  border-color:rgba(107, 134, 217,.6);
+  background:rgba(107, 134, 217,.10);
 }
 .project-task-done-toggle.checked{
   border-color:rgba(34,197,94,.42);
@@ -957,7 +957,7 @@ body.resizing-project-task-inspector *{
   stroke-width:2.4;
 }
 .project-detail-task-row:hover{
-  background:rgba(45, 212, 191,.09);
+  background:rgba(107, 134, 217,.09);
 }
 .project-detail-task-item.is-done{
   opacity:.72;
@@ -1013,15 +1013,15 @@ body.resizing-project-task-inspector *{
   border-radius:var(--fw-round-md);
   display:grid;
   place-items:center;
-  color:#99f6e4;
-  background:rgba(45, 212, 191,.12);
+  color:#bccbf5;
+  background:rgba(107, 134, 217,.12);
   font-size:var(--fw-text-xs);
   font-weight:900;
   padding:0;
   cursor:pointer;
 }
 .project-detail-task-comments:hover{
-  background:rgba(45, 212, 191,.20);
+  background:rgba(107, 134, 217,.20);
 }
 .project-detail-task-comments.has-comments{
   color:#86efac;
@@ -1201,7 +1201,7 @@ body.resizing-project-task-inspector *{
   position:relative;
   border:1px solid var(--fw-color-border);
   border-left-width:3px;
-  border-left-color:var(--project-comment-author-color,#0f766e);
+  border-left-color:var(--project-comment-author-color,#1e3a8a);
   border-radius:var(--fw-round-lg);
   background:var(--fw-color-hover);
   padding:6px 9px;
@@ -1286,7 +1286,7 @@ body.resizing-project-task-inspector *{
   gap:8px;
 }
 .project-comment-interactive-row:not(.is-editing):hover{
-  background:rgba(45, 212, 191,.08);
+  background:rgba(107, 134, 217,.08);
 }
 .row-context-menu.theme-light{
   background:var(--fw-color-surface);
@@ -1309,7 +1309,7 @@ body.resizing-project-task-inspector *{
   outline:none;
 }
 .simple-task-details-card.project-comment-interactive-row:focus-visible{
-  box-shadow:0 0 0 2px rgba(45, 212, 191,.35);
+  box-shadow:0 0 0 2px rgba(107, 134, 217,.35);
 }
 .simple-task-comments{
   display:grid;
@@ -1409,7 +1409,7 @@ body.resizing-project-task-inspector *{
 }
 .app-shell.theme-light .project-details-type{
   color:var(--fw-color-primary-2)!important;
-  border-color:rgba(15, 118, 110,.18);
+  border-color:rgba(30, 58, 138,.18);
   background:var(--fw-color-primary-soft);
 }
 .app-shell.theme-light .project-accent-color-swatch{
@@ -1442,9 +1442,9 @@ body.resizing-project-task-inspector *{
   --fw-color-text-muted:#64748b;
   --fw-color-text-soft:#334155;
   --fw-color-section-soft:rgba(241,245,249,.82);
-  --fw-color-primary-soft:rgba(15, 118, 110,.10);
-  --fw-color-primary-border:rgba(15, 118, 110,.28);
-  --fw-color-menu-active:#115e59;
+  --fw-color-primary-soft:rgba(30, 58, 138,.10);
+  --fw-color-primary-border:rgba(30, 58, 138,.28);
+  --fw-color-menu-active:#172e6e;
   --fw-color-danger:#dc2626;
   --fw-color-danger-text:#be123c;
   --fw-color-danger-bg:rgba(225,29,72,.08);
@@ -1470,14 +1470,14 @@ body.resizing-project-task-inspector *{
   color:#be123c;
 }
 .app-shell.theme-light .project-detail-section-action{
-  border-color:rgba(15, 118, 110,.16);
-  background:rgba(15, 118, 110,.06);
+  border-color:rgba(30, 58, 138,.16);
+  background:rgba(30, 58, 138,.06);
   color:var(--fw-color-primary-2);
 }
 .app-shell.theme-light .project-detail-section-action:hover{
-  border-color:rgba(15, 118, 110,.30);
-  background:rgba(15, 118, 110,.11);
-  color:#134e4a;
+  border-color:rgba(30, 58, 138,.30);
+  background:rgba(30, 58, 138,.11);
+  color:#13265a;
 }
 .app-shell.theme-light .project-detail-section-delete:hover{
   border-color:rgba(225,29,72,.30);
@@ -1491,7 +1491,7 @@ body.resizing-project-task-inspector *{
 }
 .app-shell.theme-light .work-type-pill.project{
   color:var(--fw-color-primary-2);
-  border-color:rgba(15, 118, 110,.18);
+  border-color:rgba(30, 58, 138,.18);
   background:var(--fw-color-primary-soft);
 }
 .app-shell.theme-light .work-type-pill.task{
@@ -1508,21 +1508,21 @@ body.resizing-project-task-inspector *{
   letter-spacing:-.02em;
 }
 .app-shell.theme-light .table-shell tbody tr.work-row-project td:first-child{
-  box-shadow:inset 4px 0 0 rgba(15, 118, 110,.62);
+  box-shadow:inset 4px 0 0 rgba(30, 58, 138,.62);
 }
 .app-shell.theme-light .table-shell tbody tr.work-row-task td:first-child{
   box-shadow:inset 4px 0 0 rgba(22,163,74,.58);
 }
 .app-shell.theme-light .projects-list-panel .table-shell tbody tr.active-row{
-  background:rgba(15, 118, 110,.10);
-  box-shadow:inset 3px 0 0 rgba(15, 118, 110,.55);
+  background:rgba(30, 58, 138,.10);
+  box-shadow:inset 3px 0 0 rgba(30, 58, 138,.55);
 }
 .app-shell.theme-light .projects-list-panel .table-shell tbody tr.active-row td{
   color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .projects-list-panel .table-shell tbody tr.active-row:hover,
 .app-shell.theme-light .projects-list-panel .table-shell tbody tr.active-row:hover td{
-  background:rgba(15, 118, 110,.10);
+  background:rgba(30, 58, 138,.10);
   color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .work-title-done{
@@ -1537,7 +1537,7 @@ body.resizing-project-task-inspector *{
 }
 .app-shell.theme-light .work-type-switch button:hover,
 .app-shell.theme-light .work-type-switch button.active{
-  background:rgba(15, 118, 110,.09);
+  background:rgba(30, 58, 138,.09);
   color:var(--fw-color-primary-2);
 }
 .app-shell.theme-light .calendar-source-color-field{
@@ -1579,18 +1579,18 @@ body.resizing-project-task-inspector *{
   color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .project-detail-task-row:hover{
-  background:rgba(15, 118, 110,.07);
+  background:rgba(30, 58, 138,.07);
 }
 .app-shell.theme-light .project-comment-interactive-row:not(.is-editing):hover{
-  background:rgba(15, 118, 110,.05);
+  background:rgba(30, 58, 138,.05);
 }
 .app-shell.theme-light .project-detail-task-item.is-expanded{
   background:rgba(15,23,42,.035);
   box-shadow:inset 0 0 0 1px rgba(15,23,42,.08);
 }
 .app-shell.theme-light .project-detail-task-item.is-selected{
-  background:rgba(15, 118, 110,.10);
-  box-shadow:inset 3px 0 0 rgba(15, 118, 110,.62), inset 0 0 0 1px rgba(15, 118, 110,.14);
+  background:rgba(30, 58, 138,.10);
+  box-shadow:inset 3px 0 0 rgba(30, 58, 138,.62), inset 0 0 0 1px rgba(30, 58, 138,.14);
 }
 .app-shell.theme-light .project-inspector-related{
   background:rgba(248,250,252,.72);
@@ -1607,7 +1607,7 @@ body.resizing-project-task-inspector *{
   color:var(--fw-color-success);
 }
 .app-shell.theme-light .project-task-done-toggle:hover{
-  border-color:rgba(15, 118, 110,.34);
+  border-color:rgba(30, 58, 138,.34);
   background:var(--fw-color-primary-soft);
 }
 .app-shell.theme-light .project-task-done-toggle.checked{

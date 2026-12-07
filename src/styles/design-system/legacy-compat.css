@@ -180,14 +180,14 @@
 .app-button-secondary,
 .ds-button-secondary{
   color:var(--fw-color-text-strong);
-  border-color:rgba(45, 212, 191,.30);
+  border-color:rgba(107, 134, 217,.30);
   background:rgba(30,41,59,.72);
 }
 .secondary-button:hover,
 .app-button-secondary:hover,
 .ds-button-secondary:hover{
   border-color:var(--fw-color-primary-border);
-  background:rgba(15, 118, 110,.20);
+  background:rgba(30, 58, 138,.20);
 }
 .app-shell.theme-light .secondary-button,
 .app-shell.theme-light .app-button-secondary,
@@ -199,8 +199,8 @@
 .app-shell.theme-light .secondary-button:hover,
 .app-shell.theme-light .app-button-secondary:hover,
 .app-shell.theme-light .ds-button-secondary:hover{
-  background:rgba(204, 251, 241,.82);
-  border-color:rgba(15, 118, 110,.36);
+  background:rgba(219, 228, 255,.82);
+  border-color:rgba(30, 58, 138,.36);
 }
 .client-modal.resizable-client-modal,
 .equipment-card-modal.resizable-equipment-modal,
@@ -415,7 +415,7 @@
 .rental-items-section-resizer:active::before,
 body.rental-items-section-resizing .rental-items-section-resizer::before{
   height:2px;
-  background:rgba(45, 212, 191,.48);
+  background:rgba(107, 134, 217,.48);
 }
 body.rental-items-section-resizing,
 body.rental-items-section-resizing *{
@@ -427,7 +427,7 @@ body.rental-items-section-resizing *{
 .app-shell.theme-light .rental-items-section-resizer:hover::before,
 .app-shell.theme-light .rental-items-section-resizer:active::before,
 .app-shell.theme-light body.rental-items-section-resizing .rental-items-section-resizer::before{
-  background:rgba(15, 118, 110,.34);
+  background:rgba(30, 58, 138,.34);
 }
 .rental-items-section{
   display:flex;

@@ -3,7 +3,7 @@
 Obowiązuje w **każdym** module i w każdej nowej funkcji. Cel: program wygląda
 i działa tak samo wszędzie, więc kto nauczy się jednego modułu, umie wszystkie.
 
-Styl: **A+C** (wybrany 7.12.2026) — jasny, czytelny, akcent morski, menu z boku,
+Styl: **A+C** (wybrany 7.12.2026; kolor przewodni granatowy zamiast morskiego, decyzja z tego samego dnia) — jasny, czytelny, menu z boku,
 duże kafelki szybkich akcji na pulpicie i na ekranach dotykowych.
 
 Podgląd na żywo: **Ustawienia → Wzornik wyglądu** (`src/features/settings/StyleGuidePanel.jsx`).
@@ -65,12 +65,12 @@ Kolor zawsze znaczy to samo:
 | `success` | zielony | dostępny, zwrócone, gotowe, zapisano |
 | `warning` | żółty | zwrot dziś, czeka na części, uwaga |
 | `danger` | czerwony | po terminie, uszkodzony, błąd |
-| `info` | niebieski | wydane, w toku, informacja |
+| `info` | fioletowy | wydane, w toku, informacja |
 | `neutral` | szary | archiwum, brak |
 
 - Status w tabeli lub kartotece: `StatusPill` (`tone` albo automatycznie z nazwy).
 - Komunikat: `AppNotice variant="info|success|warning|error"`.
-- Kolor akcentu (morski) **nie** jest kolorem statusu — tylko akcje i zaznaczenie.
+- Kolor akcentu (granatowy) **nie** jest kolorem statusu — tylko akcje i zaznaczenie.
 
 ## 5. Odstępy, zaokrąglenia, kolory
 

@@ -15,12 +15,12 @@
   text-align:left;
 }
 .backup-action-button.primary{
-  border-color:rgba(45, 212, 191,.34);
-  background:rgba(45, 212, 191,.13);
+  border-color:rgba(107, 134, 217,.34);
+  background:rgba(107, 134, 217,.13);
 }
 .backup-action-button:hover{
-  border-color:rgba(45, 212, 191,.45);
-  background:rgba(45, 212, 191,.14);
+  border-color:rgba(107, 134, 217,.45);
+  background:rgba(107, 134, 217,.14);
 }
 .backup-action-button:disabled{
   opacity:.55;
@@ -124,10 +124,10 @@
   gap:6px;
 }
 .backup-scope-list span{
-  border:1px solid rgba(45, 212, 191,.25);
+  border:1px solid rgba(107, 134, 217,.25);
   border-radius:var(--fw-round-pill);
-  background:rgba(45, 212, 191,.10);
-  color:#99f6e4;
+  background:rgba(107, 134, 217,.10);
+  color:#bccbf5;
   padding:5px 8px;
   font-size:var(--fw-text-xs);
   font-weight:800;

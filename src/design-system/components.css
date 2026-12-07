@@ -473,7 +473,7 @@
 .app-badge-info,
 .ds-status-pill.tone-info {
   background: var(--fw-color-primary-soft);
-  color: #99f6e4;
+  color: #bccbf5;
 }
 
 .app-badge-success,
@@ -595,7 +595,7 @@
 
 .app-shell.theme-light .app-badge-info,
 .app-shell.theme-light .ds-status-pill.tone-info {
-  color: #134e4a;
+  color: #13265a;
 }
 
 .app-table{
@@ -696,7 +696,7 @@
 .app-notice-info {
   border: 1px solid var(--fw-color-primary-border);
   background: var(--fw-color-primary-soft);
-  color: #99f6e4;
+  color: #bccbf5;
 }
 .app-notice-success {
   border: 1px solid rgba(34, 197, 94, .32);
@@ -713,7 +713,7 @@
   background: var(--fw-color-danger-bg);
   color: var(--fw-color-danger-text);
 }
-.app-shell.theme-light .app-notice-info    { color: #134e4a; }
+.app-shell.theme-light .app-notice-info    { color: #13265a; }
 .app-shell.theme-light .app-notice-success { color: #14532d; }
 .app-shell.theme-light .app-notice-warning { color: #92400e; }
 .app-shell.theme-light .app-notice-error   { color: #991b1b; }

@@ -97,14 +97,14 @@
 }
 .record-tabs button:hover,
 .service-order-tabs button:hover{
-  background:rgba(45, 212, 191,.1);
-  border-color:rgba(45, 212, 191,.28);
+  background:rgba(107, 134, 217,.1);
+  border-color:rgba(107, 134, 217,.28);
 }
 .record-tabs button.active,
 .service-order-tabs button.active{
-  background:rgba(45, 212, 191,.16);
-  border-color:rgba(45, 212, 191,.38);
-  color:#f0fdfa;
+  background:rgba(107, 134, 217,.16);
+  border-color:rgba(107, 134, 217,.38);
+  color:#eff4ff;
 }
 .service-order-tab-panel{
   flex:1 1 auto;
@@ -197,7 +197,7 @@
   background:rgba(148,163,184,.1);
 }
 .service-status-option.active{
-  background:rgba(45, 212, 191,.12);
+  background:rgba(107, 134, 217,.12);
 }
 .service-status-dropdown.theme-light{
   background:var(--fw-color-surface);
@@ -208,7 +208,7 @@
   background:var(--fw-color-primary-soft);
 }
 .service-status-dropdown.theme-light .service-status-option.active{
-  background:rgba(15, 118, 110,.1);
+  background:rgba(30, 58, 138,.1);
 }
 .service-status-dropdown.theme-light .status-pill{
   border:1px solid transparent;
@@ -241,9 +241,9 @@
   color:#075985;
 }
 .service-status-dropdown.theme-light .status-pill.info{
-  background:#ccfbf1;
+  background:#dbe4ff;
   border-color:var(--fw-color-primary-border);
-  color:#134e4a;
+  color:#13265a;
 }
 .app-shell.theme-light .service-status-chevron{
   color:var(--fw-color-text-muted);
@@ -335,8 +335,8 @@
   align-items:center;
 }
 .service-link-card:hover{
-  border-color:rgba(45, 212, 191,.42);
-  background:rgba(45, 212, 191,.1);
+  border-color:rgba(107, 134, 217,.42);
+  background:rgba(107, 134, 217,.1);
 }
 .service-link-card.selected{
   border-color:rgba(34,197,94,.32);
@@ -642,12 +642,12 @@
   cursor:pointer;
 }
 .client-choice-card:hover{
-  border-color:rgba(45, 212, 191,.42);
-  background:rgba(45, 212, 191,.10);
+  border-color:rgba(107, 134, 217,.42);
+  background:rgba(107, 134, 217,.10);
 }
 .client-choice-card.selected{
-  border-color:rgba(45, 212, 191,.38);
-  background:rgba(45, 212, 191,.12);
+  border-color:rgba(107, 134, 217,.38);
+  background:rgba(107, 134, 217,.12);
 }
 .client-choice-card span,
 .client-choice-card small{

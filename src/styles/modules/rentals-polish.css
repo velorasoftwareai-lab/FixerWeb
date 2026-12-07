@@ -9,7 +9,7 @@
 }
 .status-pill.info{
   background:var(--fw-color-primary-soft);
-  color:#99f6e4;
+  color:#bccbf5;
 }
 .status-pill.success{
   background:var(--fw-color-success-bg);
@@ -34,7 +34,7 @@
   background:rgba(239,68,68,.14);
 }
 .app-shell.theme-light .status-pill.info{
-  color:#134e4a;
+  color:#13265a;
 }
 .app-shell.theme-light .table-shell tbody tr.row-tone-overdue{
   background:rgba(254,226,226,.72);
@@ -48,7 +48,7 @@
 }
 .rental-status-field .ds-status-pill.tone-info,
 .rental-items-table .ds-status-pill.tone-info{
-  color:#99f6e4;
+  color:#bccbf5;
   background:var(--fw-color-primary-soft);
   border-color:var(--fw-color-primary-border);
 }
@@ -72,7 +72,7 @@
 }
 .app-shell.theme-light .rental-status-field .ds-status-pill.tone-info,
 .app-shell.theme-light .rental-items-table .ds-status-pill.tone-info{
-  color:#134e4a;
+  color:#13265a;
 }
 .app-shell.theme-light .rental-status-field .ds-status-pill.tone-success,
 .app-shell.theme-light .rental-items-table .ds-status-pill.tone-success{
