@@ -292,5 +292,5 @@
 
 /* Light theme override: stronger red on white */
 .app-shell.theme-light .row-context-menu .danger-action {
-  color: #dc2626;
+  color: var(--fw-color-danger);
 }

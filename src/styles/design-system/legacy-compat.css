@@ -19,7 +19,7 @@
 .app-shell.theme-light .ds-form-field select:disabled,
 .app-shell.theme-light .ds-form-field textarea:disabled{
   background:rgba(241,245,249,.88);
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
 }
 .resizable-picker-modal .modal-actions .ds-button,
 .resizable-picker-modal .modal-actions .app-button,
@@ -56,7 +56,7 @@
 }
 .app-shell.theme-light .rental-return-condition .app-input,
 .app-shell.theme-light .rental-return-notes .app-input{
-  background:rgba(255,255,255,.96);
+  background:var(--fw-color-surface);
   border-color:var(--fw-color-border-strong);
   color:var(--fw-color-text-strong);
 }
@@ -193,7 +193,7 @@
 .app-shell.theme-light .app-button-secondary,
 .app-shell.theme-light .ds-button-secondary{
   color:#1e293b;
-  border-color:rgba(15, 118, 110,.22);
+  border-color:var(--fw-color-primary-border);
   background:rgba(248,250,252,.96);
 }
 .app-shell.theme-light .secondary-button:hover,

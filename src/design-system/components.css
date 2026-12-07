@@ -537,13 +537,13 @@
 }
 
 .app-shell.theme-light .ds-save-status.is-saving{ color:#92400e; }
-.app-shell.theme-light .ds-save-status.is-dirty{ color:#64748b; }
+.app-shell.theme-light .ds-save-status.is-dirty{ color:var(--fw-color-text-muted); }
 .app-shell.theme-light .ds-save-status.is-saved{ color:#166534; }
-.app-shell.theme-light .ds-save-status.is-error{ color:#b91c1c; }
+.app-shell.theme-light .ds-save-status.is-error{ color:var(--fw-color-danger); }
 
 .app-shell.theme-light .ds-status-pill.has-custom-color{
   background:color-mix(in srgb,var(--ds-status-color) 12%,transparent);
-  color:color-mix(in srgb,var(--ds-status-color) 68%,#0f172a);
+  color:color-mix(in srgb,var(--ds-status-color) 68%,var(--fw-color-text-strong));
 }
 
 .ds-color-picker{
@@ -681,7 +681,7 @@
 .app-shell.theme-light .ds-form-field input,
 .app-shell.theme-light .ds-form-field select,
 .app-shell.theme-light .ds-form-field textarea {
-  background: rgba(255, 255, 255, .96);
+  background: var(--fw-color-surface);
   color: var(--fw-color-text-strong);
 }
 

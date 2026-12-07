@@ -21,7 +21,7 @@
   gap:8px;
   margin-bottom:8px;
   padding:8px;
-  border:1px solid rgba(148,163,184,.12);
+  border:1px solid var(--fw-color-border);
   border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.05);
 }
@@ -89,7 +89,7 @@
 }
 .status-color-picker-label{
   margin:0 0 8px;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-weight:800;
   letter-spacing:.08em;
@@ -126,8 +126,8 @@
   padding:5px 8px;
   border:1px solid rgba(148,163,184,.2);
   border-radius:var(--fw-round-sm);
-  background:rgba(148,163,184,.08);
-  color:#94a3b8;
+  background:var(--fw-color-hover);
+  color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-weight:800;
   cursor:pointer;
@@ -141,20 +141,20 @@
 }
 .app-shell.theme-light .status-color-picker{
   background:rgba(255,255,255,.98);
-  border-color:rgba(15,23,42,.12);
+  border-color:var(--fw-color-border);
   box-shadow:0 12px 32px rgba(15,23,42,.15);
 }
 .app-shell.theme-light .status-color-picker-label{
-  color:#64748b;
+  color:var(--fw-color-text-muted);
 }
 .app-shell.theme-light .status-color-reset-btn{
-  border-color:rgba(15,23,42,.12);
-  background:rgba(15,23,42,.04);
-  color:#64748b;
+  border-color:var(--fw-color-border);
+  background:var(--fw-color-hover);
+  color:var(--fw-color-text-muted);
 }
 .app-shell.theme-light .status-color-reset-btn:hover{
   background:rgba(20, 184, 166,.08);
-  color:#115e59;
+  color:var(--fw-color-primary-2);
   border-color:rgba(20, 184, 166,.24);
 }
 .app-shell.theme-light .status-color-swatch{

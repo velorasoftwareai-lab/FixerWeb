@@ -104,7 +104,7 @@
 }
 .app-shell.theme-light .money-input span{
   background:rgba(241,245,249,.88);
-  border-color:rgba(15,23,42,.12);
+  border-color:var(--fw-color-border);
 }
 @media(max-width:1250px){
   .rental-document-grid{
