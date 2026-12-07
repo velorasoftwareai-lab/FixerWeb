@@ -1971,10 +1971,10 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
             <div><p className="eyebrow">Dashboard</p><h3>Widoczność elementów</h3><p className="muted">Włącz elementy, które mają być widoczne na ekranie głównym.</p></div>
             <AppButton variant="secondary" size="sm" onClick={resetDashboardPreferences}><RotateCcw size={14} />Resetuj</AppButton>
           </div>
-          <div className="settings-toggle-grid">
+          <div className="settings-toggle-grid settings-check-list">
             {DASHBOARD_ITEMS.map((item) => <label className="settings-option-row" key={item.id}>
               <input type="checkbox" checked={dashboardSettings.visible[item.id] !== false} onChange={() => toggleDashboardItem(item.id)} />
-              <span><strong>{item.label}</strong><small>Widoczność sekcji na Dashboardzie.</small></span>
+              <span><strong>{item.label}</strong></span>
             </label>)}
           </div>
         </section>
@@ -2385,10 +2385,11 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
               <div><p className="eyebrow">System</p><h3>Backup</h3><p className="muted">Pełna kopia danych, relacji i ustawień programu do jednego pliku JSON.</p></div>
             </div>
             <div className="system-action-grid">
-              <button type="button" className="backup-action-button primary" onClick={() => createBackupFile()} disabled={backupBusy || !isBackupAdmin}>
-                <Download size={18} />
-                <span><strong>Utwórz pełną kopię</strong><small>{isBackupAdmin ? 'Plik obejmuje wszystkie dane programu: także notatki, czat, użytkowników i wzory umów.' : 'Kopię zapasową może zrobić tylko administrator.'}</small></span>
-              </button>
+              <div className="system-backup-card">
+                <strong>Pełna kopia zapasowa</strong>
+                <p className="muted">{isBackupAdmin ? 'Plik obejmuje wszystkie dane programu: także notatki, czat, użytkowników i wzory umów.' : 'Kopię zapasową może zrobić tylko administrator.'}</p>
+                <AppButton variant="primary" onClick={() => createBackupFile()} disabled={backupBusy || !isBackupAdmin}><Download size={16} />Utwórz pełną kopię</AppButton>
+              </div>
               <div className="system-info-panel">
                 <strong>Zakres kopii</strong>
                 <p className="muted">Backup obejmuje wszystkie aktualnie obsługiwane obszary danych w FIXER WEB.</p>
@@ -2404,10 +2405,11 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
               <div><p className="eyebrow">System</p><h3>Restore</h3><p className="muted">Przywracanie danych z pliku backupu. Przed nadpisaniem danych pojawi się potwierdzenie.</p></div>
             </div>
             <div className="system-action-grid one-column">
-              <button type="button" className="backup-action-button" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy || !isBackupAdmin}>
-                <FolderOpen size={18} />
-                <span><strong>Przywróć z backupu</strong><small>{isBackupAdmin ? 'Po wybraniu pliku system pokaże podsumowanie i poprosi o potwierdzenie importu.' : 'Przywracać kopię może tylko administrator.'}</small></span>
-              </button>
+              <div className="system-backup-card">
+                <strong>Przywróć z pliku kopii</strong>
+                <p className="muted">{isBackupAdmin ? 'Po wybraniu pliku program pokaże podsumowanie i poprosi o potwierdzenie.' : 'Przywracać kopię może tylko administrator.'}</p>
+                <AppButton variant="secondary" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy || !isBackupAdmin}><FolderOpen size={16} />Wybierz plik kopii…</AppButton>
+              </div>
               <div className="system-warning-panel">
                 <strong>Bezpieczny import</strong>
                 <p>Przywracanie niczego nie kasuje. Wpisy z kopii wracają na swoje miejsce, a wpisy dodane później zostają. Przed każdym przywróceniem program sam zapisuje kopię obecnego stanu (poniżej).</p>
