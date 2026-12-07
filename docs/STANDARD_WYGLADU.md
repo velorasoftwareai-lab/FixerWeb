@@ -129,3 +129,10 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
     `npm run verify:design -- --update`, żeby obniżyć limit.
 - Nowy element, którego nie ma we wzorniku: najpierw dodaj go do `src/design-system`
   i do Wzornika, dopiero potem użyj w module.
+
+## 6d. Ustawienia (układ v3)
+
+- Menu Ustawień ma grupy: Firma, Praca, Wygląd, Dane i dostęp. Nowa opcja trafia do istniejącej sekcji, a nie do nowej pozycji menu, jeśli tylko pasuje.
+- Tytuł i opis sekcji pokazuje panel (`SettingsSectionShell` z `title`, `description`, `actions`). Nie powtarzamy go w treści.
+- Treść to płaskie sekcje `.settings-flat-section` z tytułem `.settings-flat-title` (małe, WIELKIE litery) i polami w siatce `.settings-grid4` (`sg-span-2`, `sg-span-4`). Bez kart w kartach.
+- Style: `src/styles/modules/settings-v3.css`.

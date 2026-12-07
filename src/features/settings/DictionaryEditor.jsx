@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { AppButton, AppInput } from '../../design-system';
 import { StatusColorPicker } from '../../shared/statusColors.jsx';
 
@@ -160,7 +160,7 @@ export function DictionaryEditor({
                 {supportsActiveState && <button type="button" className={`dictionary-icon-button ${row.active === false ? 'cancel' : 'save'}`} onClick={() => toggleActive(row)} disabled={row.readonly || !onToggleActive || busyKey === `active-${row.id}`} aria-label={row.active === false ? 'Nieaktywna' : 'Aktywna'} title={row.active === false ? 'Nieaktywna' : 'Aktywna'}>{row.active === false ? '○' : '✓'}</button>}
                 {onMove && <button type="button" className="dictionary-icon-button order" onClick={() => moveItem(row, -1)} disabled={!canMove || index === 0 || busyKey === `move-${row.id}`} aria-label="Przesuń wyżej" title="Przesuń wyżej"><ArrowUp size={14} /></button>}
                 {onMove && <button type="button" className="dictionary-icon-button order" onClick={() => moveItem(row, 1)} disabled={!canMove || index >= normalizedItems.length - 1 || busyKey === `move-${row.id}`} aria-label="Przesuń niżej" title="Przesuń niżej"><ArrowDown size={14} /></button>}
-                {onEdit && <button type="button" className="dictionary-icon-button edit" onClick={() => startEdit(row)} disabled={row.readonly} aria-label="Edytuj" title={row.readonly ? row.readonlyLabel || 'Tylko do odczytu' : 'Edytuj'}>✎</button>}
+                {onEdit && <button type="button" className="dictionary-icon-button edit" onClick={() => startEdit(row)} disabled={row.readonly} aria-label="Edytuj" title={row.readonly ? row.readonlyLabel || 'Tylko do odczytu' : 'Edytuj'}><Pencil size={13} /></button>}
                 {onDelete && <button type="button" className="dictionary-icon-button remove" onClick={() => deleteItem(row)} disabled={row.readonly || busyKey === `delete-${row.id}`} aria-label="Usuń" title={row.readonly ? row.readonlyLabel || 'Tylko do odczytu' : 'Usuń'}><Trash2 size={14} /></button>}
               </>}
           </div>

@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
+import { ArrowDown, ArrowUp, Building2, DatabaseBackup, LayoutDashboard, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
-  ['templates', 'Szablony dokumentów', 'Umowy, protokoły, raporty i dokumenty wewnętrzne'],
-  ['numbering', 'Numeracja dokumentów', 'Formaty numerów dla każdego typu dokumentu'],
+  ['templates', 'Wzory dokumentów', 'Umowy, protokoły, raporty i dokumenty wewnętrzne'],
+  ['numbering', 'Numeracja', 'Formaty numerów dla każdego typu dokumentu'],
   ['company', 'Logo i dane firmy', 'Jedno źródło danych dla wszystkich dokumentów'],
-  ['designer', 'Projektant dokumentów', 'Edytor pełnoekranowy A4: układ i elementy']
+  ['designer', 'Projektant A4', 'Edytor pełnoekranowy A4: układ i elementy']
 ];
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { addClientTypeRecord, deleteClientTypeRecord, fetchClientTypes, resetClientTypesRecords, updateClientTypeRecord } from '../../services/clientTypesService';
@@ -77,15 +77,17 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const sections = isDocumentsMode
     ? [{ id: 'documents', label: 'Dokumenty', icon: FileText, description: 'Szablony, numeracja, profil firmy i projektant.' }]
     : [
-      { id: 'interface', label: 'Interfejs', icon: SlidersHorizontal, description: 'Motyw, dashboard, tabele, widoki i preferencje pracy.' },
-      { id: 'dictionaries', label: 'Słowniki', icon: List, description: 'Statusy, kategorie, priorytety, lokalizacje i stany w modułach.' },
-      { id: 'documents', label: 'Dokumenty i szablony', icon: FileText, description: 'Szablony, numeracja, profil firmy i projektant.' },
-      { id: 'integrations', label: 'Integracje', icon: CalendarDays, description: 'Kalendarz, powiadomienia, import, eksport i przyszłe połączenia.' },
-      { id: 'system', label: 'System', icon: Settings, description: 'Backup, restore, diagnostyka, migracje i przyszła administracja.' },
-      { id: 'styleguide', label: 'Wzornik wyglądu', icon: Palette, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
-      ...(isAdmin ? [{ id: 'users', label: 'Użytkownicy i uprawnienia', icon: ShieldCheck, description: 'Konta, role, statusy i przyszłe permissions.' }] : [])
+      { id: 'company', group: 'Firma', label: 'Dane firmy', icon: Building2, description: 'Nazwa, adres, kontakt i logo. Te dane trafiają na wszystkie dokumenty.' },
+      { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wzory umów i protokołów, numeracja dokumentów, projektant A4.' },
+      { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
+      { id: 'dashboard', group: 'Praca', label: 'Pulpit', icon: LayoutDashboard, description: 'Które kafelki i listy widać na ekranie startowym.' },
+      { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
+      { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny lub ciemny motyw, kolory programu i wygląd tabel. Zapisywane w tej przeglądarce.' },
+      { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
+      { id: 'system', group: 'Dane i dostęp', label: 'Kopie i eksport', icon: DatabaseBackup, description: 'Kopia zapasowa całego programu, przywracanie z pliku i eksport tabel do arkusza.' },
+      ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : [])
     ];
-  const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'interface');
+  const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'company');
   const [activeSubs, setActiveSubs] = useState({});
   const subSectionsMap = {
     company: [],
@@ -799,7 +801,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   };
 
   useEffect(() => {
-    if (activeSection === 'system' && activeSystemPanel === 'restore') loadBackupSnapshots();
+    if (activeSection === 'system') loadBackupSnapshots();
   }, [activeSection, activeSystemPanel, isBackupAdmin]);
 
   const downloadSnapshotFile = async (snapshotId) => {
@@ -996,7 +998,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       templates: { section: 'documents', documentPanel: 'agreement' },
       numbering: { section: 'documents', documentPanel: 'numbering' },
       documentNumbering: { section: 'documents', documentPanel: 'numbering' },
-      documentCompany: { section: 'documents', documentPanel: 'company' },
+      documentCompany: { section: 'company' },
       designer: { section: 'documents', documentPanel: 'designer' },
       documentDesigner: { section: 'documents', documentPanel: 'designer' },
       archive: { section: 'documents', documentPanel: 'agreement' },
@@ -1688,11 +1690,13 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const settingsSearchTargets = [
     { section: 'documents', documentPanel: 'agreement', label: 'Szablony dokumentów', keywords: 'dokumenty szablony umowy protokoly raporty wydruki pdf' },
     { section: 'documents', documentPanel: 'numbering', label: 'Numeracja dokumentów', keywords: 'dokumenty numeracja numery format prefix prefiks wypozyczenia serwis projekty' },
-    { section: 'documents', documentPanel: 'company', label: 'Logo i dane firmy', keywords: 'dokumenty firma logo dane firmowe stopka naglowek' },
+    { section: 'company', label: 'Dane firmy i logo', keywords: 'firma logo dane firmowe nip adres telefon konto stopka naglowek' },
+    { section: 'dashboard', label: 'Pulpit', keywords: 'pulpit dashboard kafelki ekran startowy widocznosc' },
+    { section: 'interface', label: 'Motyw i kolory', keywords: 'motyw ciemny jasny kolory wyglad tabele linie' },
     { section: 'documents', documentPanel: 'designer', label: 'Projektant dokumentów', keywords: 'dokumenty projektant kreator edytor szablon a4 layout' },
     { section: 'integrations', integrationPanel: 'calendar', label: 'Kalendarz', keywords: 'kalendarz zrodla kolory filtr roboczy wydarzenia' },
-    { section: 'system', systemPanel: 'backup', label: 'Backup', keywords: 'backup kopie bezpieczenstwa pelna kopia json' },
-    { section: 'system', systemPanel: 'restore', label: 'Restore', keywords: 'restore przywroc import backup przywracanie' },
+    { section: 'system', systemPanel: 'backup', label: 'Kopia zapasowa', keywords: 'backup kopie bezpieczenstwa pelna kopia json' },
+    { section: 'system', systemPanel: 'restore', label: 'Przywracanie kopii', keywords: 'restore przywroc import backup przywracanie' },
     { section: 'system', systemPanel: 'csv', label: 'Eksport CSV', keywords: 'csv eksport klienci sprzet wypozyczenia serwis zadania' },
     ...(isAdmin ? [{ section: 'users', label: 'Użytkownicy i uprawnienia', keywords: 'uzytkownicy użytkownicy uprawnienia permissions role admin konta' }] : []),
     { section: 'dictionaries', sub: 'service', label: 'Statusy serwisu', keywords: 'status statusy serwis zlecenia priorytet priorytety' },
@@ -1759,104 +1763,94 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const activeSubsInSection = getActiveSub(activeSection);
   const currentSubSections = subSectionsMap[activeSection] || [];
   const currentSection = sections.find((section) => section.id === activeSection) ?? sections[0];
-  const CurrentSectionIcon = currentSection?.icon ?? Settings;
   const companyFieldErrors = {
     email: companyProfile.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(companyProfile.email) ? 'Sprawdź format adresu e-mail.' : '',
     website: companyProfile.website && !/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}/i.test(companyProfile.website) ? 'Sprawdź format adresu WWW.' : ''
   };
 
-  return <div className="settings-v2-layout">
-    <div className="settings-v2-header">
+  const companyActions = <>
+    <AppButton variant="secondary" size="sm" onClick={resetCompanySettings} disabled={!appSettingsReady || companySaving}>Wyczyść</AppButton>
+    <AppButton variant="primary" size="sm" onClick={saveCompanySettings} disabled={!appSettingsReady || companySaving}><Save size={14} />Zapisz</AppButton>
+  </>;
+  const sectionActions = {
+    company: companyActions,
+    dashboard: <AppButton variant="secondary" size="sm" onClick={resetDashboardPreferences}><RotateCcw size={14} />Przywróć domyślne</AppButton>,
+    integrations: <AppButton variant="secondary" size="sm" onClick={resetCalendarSourceSettings}><RotateCcw size={14} />Przywróć domyślne</AppButton>
+  };
+
+  return <div className={`settings-v2-layout ${isDocumentsMode ? '' : 'settings-v3'}`}>
+    {isDocumentsMode && <div className="settings-v2-header">
       <div className="settings-v2-context">
-        {!isDocumentsMode && <span className="settings-v2-context-icon"><CurrentSectionIcon size={18} /></span>}
         <div>
-          <p className="eyebrow">{isDocumentsMode ? 'Moduł biznesowy' : 'Ustawienia'}</p>
-          <h2>{isDocumentsMode ? 'Dokumenty' : currentSection?.label}</h2>
-          <p className="muted">{isDocumentsMode ? 'Szablony, numeracja, dane firmy, projektant A4 i archiwum PDF.' : currentSection?.description}</p>
+          <p className="eyebrow">Moduł biznesowy</p>
+          <h2>Dokumenty</h2>
+          <p className="muted">Szablony, numeracja, dane firmy, projektant A4 i archiwum PDF.</p>
         </div>
       </div>
-      {!isDocumentsMode && <SettingsSearch value={settingsSearch} onChange={setSettingsSearch} results={settingsSearchResults} onOpenResult={openSettingsSearchTarget} />}
-    </div>
+    </div>}
     <div className="settings-sidebar-layout settings-v2-body">
-      {!isDocumentsMode && <SettingsNavigation sections={visibleSections} activeSection={activeSection} onSelect={handleSectionChange} />}
-      <SettingsSectionShell subSections={currentSubSections} activeSub={activeSubsInSection} onSubChange={(subId) => setActiveSubs((prev) => ({ ...prev, [activeSection]: subId }))}>
+      {!isDocumentsMode && <SettingsNavigation sections={visibleSections} activeSection={activeSection} onSelect={handleSectionChange}
+        search={<SettingsSearch value={settingsSearch} onChange={setSettingsSearch} results={settingsSearchResults} onOpenResult={openSettingsSearchTarget} />} />}
+      <SettingsSectionShell
+        title={isDocumentsMode ? null : currentSection?.label}
+        description={isDocumentsMode ? null : currentSection?.description}
+        actions={isDocumentsMode ? null : sectionActions[activeSection]}
+        subSections={currentSubSections} activeSub={activeSubsInSection} onSubChange={(subId) => setActiveSubs((prev) => ({ ...prev, [activeSection]: subId }))}>
 
-      {activeSection === 'company' && <CompanySettingsPanel><div className="settings-form-screen company-v2-screen">
-        <div className="settings-screen-toolbar">
-          <div>
-            <h3>Profil firmy</h3>
-            <p className="muted">Dane używane w aplikacji, na wydrukach i dokumentach PDF.</p>
-          </div>
-          <div className="settings-action-row">
-            <AppButton variant="secondary" size="sm" onClick={resetCompanySettings} disabled={!appSettingsReady || companySaving}>Wyczyść</AppButton>
-            <AppButton variant="primary" size="sm" onClick={saveCompanySettings} disabled={!appSettingsReady || companySaving}><Save size={15} />Zapisz</AppButton>
-          </div>
-        </div>
+      {activeSection === 'company' && <CompanySettingsPanel><div className="settings-company-v3">
         {(!appSettingsReady || companySaving) && <div className="notice settings-inline-notice">{companySaving ? 'Zapisywanie danych firmy…' : 'Ładowanie danych firmy z bazy…'}</div>}
         {companySaveNotice && <div className="notice firm-save-notice settings-inline-notice">{companySaveNotice}</div>}
-
-        <div className="settings-form-layout">
-          <div className="settings-form-main">
-            <section className="settings-form-section">
-              <div className="settings-section-title"><h4>Dane firmy</h4><p className="muted">Nazwa i identyfikatory widoczne w kartotece oraz dokumentach.</p></div>
-              <div className="settings-field-grid two-columns">
-                <label className="firm-field field-wide">Nazwa firmy<AppInput value={companyProfile.name} onChange={(event) => updateCompanyProfile('name', event.target.value)} placeholder="np. BMX Media" /></label>
-                <label className="firm-field field-wide">Nazwa na dokumentach<AppInput value={companyProfile.legalName} onChange={(event) => updateCompanyProfile('legalName', event.target.value)} placeholder="np. BMX Media Sp. z o.o." /></label>
+        <div className="settings-company-v3-layout">
+          <div className="settings-flat-sections">
+            <section className="settings-flat-section">
+              <h3 className="settings-flat-title">Firma</h3>
+              <div className="settings-grid4">
+                <label className="firm-field sg-span-2">Nazwa firmy<AppInput value={companyProfile.name} onChange={(event) => updateCompanyProfile('name', event.target.value)} placeholder="np. BMX Media" /></label>
+                <label className="firm-field sg-span-2">Pełna nazwa na dokumentach<AppInput value={companyProfile.legalName} onChange={(event) => updateCompanyProfile('legalName', event.target.value)} placeholder="np. BMX Media Sp. z o.o." /></label>
                 <label className="firm-field">NIP<AppInput value={companyProfile.nip} onChange={(event) => updateCompanyProfile('nip', event.target.value)} placeholder="0000000000" /></label>
                 <label className="firm-field">REGON<AppInput value={companyProfile.regon} onChange={(event) => updateCompanyProfile('regon', event.target.value)} /></label>
                 <label className="firm-field">KRS<AppInput value={companyProfile.krs || ''} onChange={(event) => updateCompanyProfile('krs', event.target.value)} /></label>
               </div>
             </section>
-
-            <section className="settings-form-section">
-              <div className="settings-section-title"><h4>Adres</h4><p className="muted">Adres firmy oraz miejscowość używana w treści dokumentów.</p></div>
-              <div className="settings-field-grid address-grid-v2">
-                <label className="firm-field field-street">Ulica<AppInput value={companyProfile.street} onChange={(event) => updateCompanyProfile('street', event.target.value)} /></label>
+            <section className="settings-flat-section">
+              <h3 className="settings-flat-title">Adres</h3>
+              <div className="settings-grid4">
+                <label className="firm-field sg-span-2">Ulica<AppInput value={companyProfile.street} onChange={(event) => updateCompanyProfile('street', event.target.value)} /></label>
                 <label className="firm-field">Nr budynku<AppInput value={companyProfile.buildingNumber} onChange={(event) => updateCompanyProfile('buildingNumber', event.target.value)} /></label>
                 <label className="firm-field">Nr lokalu<AppInput value={companyProfile.apartmentNumber} onChange={(event) => updateCompanyProfile('apartmentNumber', event.target.value)} /></label>
                 <label className="firm-field">Kod pocztowy<AppInput value={companyProfile.postalCode} onChange={(event) => updateCompanyProfile('postalCode', event.target.value)} placeholder="00-000" /></label>
                 <label className="firm-field">Miasto<AppInput value={companyProfile.city} onChange={(event) => updateCompanyProfile('city', event.target.value)} /></label>
                 <label className="firm-field">Kraj<AppInput value={companyProfile.country} onChange={(event) => updateCompanyProfile('country', event.target.value)} /></label>
-                <label className="firm-field field-wide">Miejscowość dokumentów<AppInput value={companyProfile.documentCity} onChange={(event) => updateCompanyProfile('documentCity', event.target.value)} placeholder="np. Zabrzu" /><small>Forma używana w zdaniu „Umowa została zawarta w ...”.</small></label>
+                <label className="firm-field" title="Forma używana w zdaniu „Umowa została zawarta w ...”">Miejscowość w umowie<AppInput value={companyProfile.documentCity} onChange={(event) => updateCompanyProfile('documentCity', event.target.value)} placeholder="np. Zabrzu" /></label>
               </div>
             </section>
-
-            <section className="settings-form-section">
-              <div className="settings-section-title"><h4>Kontakt</h4><p className="muted">Dane kontaktowe drukowane na dokumentach, jeśli są uzupełnione.</p></div>
-              <div className="settings-field-grid three-columns">
+            <section className="settings-flat-section">
+              <h3 className="settings-flat-title">Kontakt i płatności</h3>
+              <div className="settings-grid4">
                 <label className="firm-field">Telefon<AppInput value={companyProfile.phone} onChange={(event) => updateCompanyProfile('phone', event.target.value)} /></label>
                 <label className="firm-field">E-mail<AppInput value={companyProfile.email} onChange={(event) => updateCompanyProfile('email', event.target.value)} />{companyFieldErrors.email && <small className="settings-field-error">{companyFieldErrors.email}</small>}</label>
-                <label className="firm-field">Strona WWW<AppInput value={companyProfile.website} onChange={(event) => updateCompanyProfile('website', event.target.value)} placeholder="https://..." />{companyFieldErrors.website && <small className="settings-field-error">{companyFieldErrors.website}</small>}</label>
+                <label className="firm-field sg-span-2">Strona WWW<AppInput value={companyProfile.website} onChange={(event) => updateCompanyProfile('website', event.target.value)} placeholder="https://..." />{companyFieldErrors.website && <small className="settings-field-error">{companyFieldErrors.website}</small>}</label>
+                <label className="firm-field sg-span-4">Numer konta bankowego<AppInput value={companyProfile.bankAccount} onChange={(event) => updateCompanyProfile('bankAccount', event.target.value)} /></label>
               </div>
             </section>
-
-            <section className="settings-form-section">
-              <div className="settings-section-title"><h4>Logo</h4><p className="muted">Logo jest zapisywane lokalnie w profilu firmy i używane na dokumentach.</p></div>
-              <div className="company-logo-row-v2">
+            <section className="settings-flat-section">
+              <h3 className="settings-flat-title">Na dokumentach</h3>
+              <div className="settings-company-logo-row">
                 <div className="firm-logo-preview compact">
                   {companyProfile.logoDataUrl ? <img src={companyProfile.logoDataUrl} alt="Logo firmy" /> : <span>Logo</span>}
                 </div>
-                <div className="firm-logo-actions">
-                  <label className="app-button app-button-secondary app-button-sm file-button"><FolderOpen size={14} />Dodaj / zmień<input type="file" accept="image/*" onChange={handleCompanyLogoUpload} /></label>
-                  <AppButton variant="secondary" size="sm" onClick={removeCompanyLogo} disabled={!companyProfile.logoDataUrl}>Usuń</AppButton>
-                  <label className="settings-check compact-check"><input type="checkbox" checked={companyProfile.showLogoOnDocuments !== false} onChange={(event) => updateCompanyProfile('showLogoOnDocuments', event.target.checked)} />Pokazuj na dokumentach</label>
-                </div>
+                <label className="app-button app-button-secondary app-button-sm file-button"><FolderOpen size={14} />{companyProfile.logoDataUrl ? 'Zmień logo' : 'Dodaj logo'}<input type="file" accept="image/*" onChange={handleCompanyLogoUpload} /></label>
+                <AppButton variant="secondary" size="sm" onClick={removeCompanyLogo} disabled={!companyProfile.logoDataUrl}>Usuń logo</AppButton>
+                <label className="settings-check compact-check"><input type="checkbox" checked={companyProfile.showLogoOnDocuments !== false} onChange={(event) => updateCompanyProfile('showLogoOnDocuments', event.target.checked)} />Pokazuj logo na dokumentach</label>
               </div>
-            </section>
-
-            <section className="settings-form-section">
-              <div className="settings-section-title"><h4>Dane dokumentów</h4><p className="muted">Dodatkowe informacje wykorzystywane przy generowaniu dokumentów.</p></div>
-              <div className="settings-field-grid two-columns">
-                <label className="firm-field field-wide">Numer konta<AppInput value={companyProfile.bankAccount} onChange={(event) => updateCompanyProfile('bankAccount', event.target.value)} /></label>
-                <label className="firm-field">Waluta<AppInput value={rentalNumbering.currency || 'zł'} disabled /></label>
-                <label className="firm-field field-wide">Nagłówek dokumentów<AppTextarea resizeKey="fixer:textarea:settings:document_header" value={companyProfile.documentHeader} onChange={(event) => updateCompanyProfile('documentHeader', event.target.value)} rows={2} /></label>
-                <label className="firm-field field-wide">Stopka dokumentów<AppTextarea resizeKey="fixer:textarea:settings:document_footer" value={companyProfile.documentFooter} onChange={(event) => updateCompanyProfile('documentFooter', event.target.value)} rows={2} placeholder="np. Dziękujemy za współpracę." /></label>
+              <div className="settings-grid4">
+                <label className="firm-field sg-span-2">Nagłówek dokumentów<AppTextarea resizeKey="fixer:textarea:settings:document_header" value={companyProfile.documentHeader} onChange={(event) => updateCompanyProfile('documentHeader', event.target.value)} rows={2} /></label>
+                <label className="firm-field sg-span-2">Stopka dokumentów<AppTextarea resizeKey="fixer:textarea:settings:document_footer" value={companyProfile.documentFooter} onChange={(event) => updateCompanyProfile('documentFooter', event.target.value)} rows={2} placeholder="np. Dziękujemy za współpracę." /></label>
               </div>
             </section>
           </div>
-
-          <aside className="settings-preview-panel company-preview-panel">
-            <div className="settings-section-title"><h4>Podgląd na dokumentach</h4><p className="muted">Tak dane firmy będą prezentowane w dokumentach.</p></div>
+          <aside className="settings-company-preview">
+            <h3 className="settings-flat-title">Podgląd na dokumencie</h3>
             <div className="firm-document-preview">
               {companyProfile.logoDataUrl && companyProfile.showLogoOnDocuments !== false && <img src={companyProfile.logoDataUrl} alt="Logo firmy" />}
               <strong>{companyProfile.legalName || companyProfile.name || 'Nazwa na dokumentach'}</strong>
@@ -1867,10 +1861,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
               </>}
               <dl>
                 <dt>NIP</dt><dd>{companyProfile.nip || '—'}</dd>
-                <dt>REGON</dt><dd>{companyProfile.regon || '—'}</dd>
-                <dt>KRS</dt><dd>{companyProfile.krs || '—'}</dd>
                 <dt>Telefon</dt><dd>{companyProfile.phone || '—'}</dd>
-                <dt>Email</dt><dd>{companyProfile.email || '—'}</dd>
+                <dt>E-mail</dt><dd>{companyProfile.email || '—'}</dd>
                 <dt>WWW</dt><dd>{companyProfile.website || '—'}</dd>
               </dl>
             </div>
@@ -1878,11 +1870,9 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         </div>
       </div></CompanySettingsPanel>}
 
-      {activeSection === 'interface' && <InterfaceSettingsPanel><div className="settings-config-screen interface-v2-screen">
-        <section className="settings-config-card">
-          <div className="settings-config-card-header">
-            <div><p className="eyebrow">Wygląd</p><h3>Motyw aplikacji</h3><p className="muted">Motyw jest zapamiętywany lokalnie w przeglądarce.</p></div>
-          </div>
+      {activeSection === 'interface' && <InterfaceSettingsPanel><div className="settings-flat-sections">
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Motyw</h3>
           <div className="theme-choice-row interface-theme-switch">
             {themeOptions.map((option) => {
               const Icon = option.icon;
@@ -1891,11 +1881,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
           </div>
         </section>
 
-        <section className="settings-config-card">
-          <div className="settings-config-card-header">
-            <div><p className="eyebrow">Kolory interfejsu</p><h3>Presety i personalizacja</h3><p className="muted">Zmiany są widoczne natychmiast i zapisywane lokalnie.</p></div>
-          </div>
-
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Kolory</h3>
           <div className="ui-theme-toolbar">
             <label className="firm-field">
               Preset kolorów
@@ -1973,28 +1960,23 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
           </details>
         </section>
 
-        <section className="settings-config-card">
-          <div className="settings-config-card-header">
-            <div><p className="eyebrow">Dashboard</p><h3>Widoczność elementów</h3><p className="muted">Włącz elementy, które mają być widoczne na ekranie głównym.</p></div>
-            <AppButton variant="secondary" size="sm" onClick={resetDashboardPreferences}><RotateCcw size={14} />Resetuj</AppButton>
-          </div>
-          <div className="settings-toggle-grid settings-check-list">
-            {DASHBOARD_ITEMS.map((item) => <label className="settings-option-row" key={item.id}>
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Tabele</h3>
+          <label className="settings-check compact-check"><input type="checkbox" checked={Boolean(preferences.tableVerticalLines)} onChange={(event) => updatePreference('tableVerticalLines', event.target.checked)} />Pionowe linie między kolumnami</label>
+        </section>
+      </div></InterfaceSettingsPanel>}
+
+      {activeSection === 'dashboard' && <div className="settings-flat-sections">
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Widoczne na pulpicie</h3>
+          <div className="settings-check-list">
+            {DASHBOARD_ITEMS.map((item) => <label className="settings-check compact-check" key={item.id}>
               <input type="checkbox" checked={dashboardSettings.visible[item.id] !== false} onChange={() => toggleDashboardItem(item.id)} />
-              <span><strong>{item.label}</strong></span>
+              {item.label}
             </label>)}
           </div>
         </section>
-
-        <section className="settings-config-card">
-          <div className="settings-config-card-header">
-            <div><p className="eyebrow">Tabele</p><h3>Wygląd tabel</h3><p className="muted">Opcjonalne elementy wizualne tabel w modułach FIXER WEB.</p></div>
-          </div>
-          <div className="settings-toggle-grid">
-            <label className="settings-option-row"><input type="checkbox" checked={Boolean(preferences.tableVerticalLines)} onChange={(event) => updatePreference('tableVerticalLines', event.target.checked)} /><span><strong>Pionowe linie w tabelach</strong><small>Pokazuje delikatne linie oddzielające kolumny w tabelach.</small></span></label>
-          </div>
-        </section>
-      </div></InterfaceSettingsPanel>}
+      </div>}
 
       {activeSection === 'dictionaries' && activeSubsInSection === 'clients' && <DictionariesSettingsPanel><div className="settings-pane-grid settings-pane-grid-wide compact-settings-grid">
         {renderClientTypesDictionaryEditor()}
@@ -2025,7 +2007,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
             <strong>{label}</strong><small>{description}</small>
           </button>)}
         </aside> : <AppTabs className="settings-sub-tabs-bar documents-sub-tabs" aria-label="Dokumenty">
-          {DOCUMENT_PANELS.map(([id, label]) => <button key={id} type="button" aria-selected={activeDocumentPanel === id} className={`settings-sub-tab ${activeDocumentPanel === id ? 'active' : ''}`} onClick={() => openDocumentPanel(id)}>{label}</button>)}
+          {DOCUMENT_PANELS.filter(([id]) => id !== 'company').map(([id, label]) => <button key={id} type="button" aria-selected={activeDocumentPanel === id} className={`settings-sub-tab ${activeDocumentPanel === id ? 'active' : ''}`} onClick={() => openDocumentPanel(id)}>{label}</button>)}
         </AppTabs>}
         <div className="documents-detail-panel documents-v2-detail">
           {documentSettingsNotice && <div className="notice firm-save-notice settings-inline-notice">{documentSettingsNotice}</div>}
@@ -2071,22 +2053,23 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
 
           {effectiveDocumentPanel === 'numbering' && <section className="settings-config-card documents-config-card">
             <div className="settings-config-card-header">
-              <div><p className="eyebrow">Dokumenty</p><h3>Numeracja</h3><p className="muted">Aktualny mechanizm generowania numerów pozostaje bez zmian. Puste prefiksy i formaty nie zostaną zapisane.</p></div>
+              <div><p className="eyebrow">Dokumenty</p><h3>Numeracja</h3><p className="muted">Jak program numeruje nowe dokumenty. Zmiana dotyczy tylko nowych numerów.</p></div>
               <div className="settings-action-row">
                 <AppButton variant="secondary" size="sm" onClick={resetDocumentNumberingState}><RotateCcw size={14} />Domyślne</AppButton>
                 <AppButton variant="primary" size="sm" onClick={saveDocumentSettingsState} disabled={!appSettingsReady || documentSettingsSaving}><Save size={14} />Zapisz</AppButton>
               </div>
             </div>
-            <div className="document-numbering-list documents-numbering-v2">
+            <div className="settings-numbering-table">
+              <div className="settings-numbering-head"><span>Dokument</span><span>Prefiks</span><span>Format</span><span>Cyfry</span><span>Przykład</span></div>
               {documentNumberingRows.map((row) => {
                 const prefixEmpty = !String(row.value.prefix ?? '').trim();
                 const formatEmpty = !String(row.value.format ?? '').trim();
-                return <div className={`document-numbering-row ${prefixEmpty || formatEmpty ? 'invalid' : ''}`} key={row.key}>
+                return <div className={`settings-numbering-row ${prefixEmpty || formatEmpty ? 'invalid' : ''}`} key={row.key}>
                   <strong>{row.label}</strong>
-                  <label className="firm-field">Prefiks<AppInput value={row.value.prefix} onChange={(event) => row.onChange(row.key, 'prefix', event.target.value)} />{prefixEmpty && <small className="settings-field-error">Prefiks jest wymagany.</small>}</label>
-                  <label className="firm-field">Format<AppSelect value={row.value.format} onChange={(event) => row.onChange(row.key, 'format', event.target.value)}>{RENTAL_NUMBER_FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label}</option>)}</AppSelect>{formatEmpty && <small className="settings-field-error">Format jest wymagany.</small>}</label>
-                  <label className="firm-field">Cyfry<AppInput type="number" min="1" value={row.value.padding ?? 3} onChange={(event) => row.onChange(row.key, 'padding', event.target.value)} /></label>
-                  <span className="document-number-preview"><small>Przykład</small>{row.preview}</span>
+                  <div><AppInput aria-label={`Prefiks: ${row.label}`} value={row.value.prefix} onChange={(event) => row.onChange(row.key, 'prefix', event.target.value)} />{prefixEmpty && <small className="settings-field-error">Wymagany.</small>}</div>
+                  <div><AppSelect aria-label={`Format: ${row.label}`} value={row.value.format} onChange={(event) => row.onChange(row.key, 'format', event.target.value)}>{RENTAL_NUMBER_FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label}</option>)}</AppSelect>{formatEmpty && <small className="settings-field-error">Wymagany.</small>}</div>
+                  <AppInput aria-label={`Cyfry: ${row.label}`} type="number" min="1" value={row.value.padding ?? 3} onChange={(event) => row.onChange(row.key, 'padding', event.target.value)} />
+                  <code className="settings-numbering-preview">{row.preview}</code>
                 </div>;
               })}
             </div>
@@ -2369,93 +2352,52 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         </div>}
       </div></DocumentsSettingsPanel>}
 
-      {activeSection === 'system' && <SystemSettingsPanel><div className="documents-settings-pane documents-workspace documents-v2-workspace settings-subsystem-workspace system-subsystem-workspace">
-        <aside className="documents-nav-panel documents-v2-nav settings-subsystem-nav">
-          {[
-            ['backup', 'Backup', 'Pełna kopia danych'],
-            ['restore', 'Restore', 'Przywracanie z pliku'],
-            ['csv', 'Eksport CSV', 'Szybkie eksporty tabel']
-          ].map(([id, label, description]) => <button key={id} type="button" className={`documents-nav-item ${activeSystemPanel === id ? 'active' : ''}`} onClick={() => setActiveSystemPanel(id)}>
-            <strong>{label}</strong><small>{description}</small>
-          </button>)}
-        </aside>
-        <div className="documents-detail-panel documents-v2-detail settings-subsystem-detail">
-          {backupNotice && <div className="notice firm-save-notice settings-inline-notice">{backupNotice}</div>}
-          <input ref={restoreInputRef} type="file" accept="application/json,.json" onChange={handleRestoreFile} className="backup-file-input" />
+      {activeSection === 'system' && <SystemSettingsPanel><div className="settings-flat-sections">
+        {backupNotice && <div className="notice firm-save-notice settings-inline-notice">{backupNotice}</div>}
+        <input ref={restoreInputRef} type="file" accept="application/json,.json" onChange={handleRestoreFile} className="backup-file-input" />
 
-          {activeSystemPanel === 'backup' && <section className="settings-config-card system-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">System</p><h3>Backup</h3><p className="muted">Pełna kopia danych, relacji i ustawień programu do jednego pliku JSON.</p></div>
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Kopia zapasowa</h3>
+          <div className="settings-action-line">
+            <p>{isBackupAdmin ? 'Zapisuje cały program do jednego pliku na tym komputerze: klientów, sprzęt, wypożyczenia, serwis, zadania, notatki, czat, użytkowników i ustawienia.' : 'Kopię zapasową może zrobić tylko administrator.'}</p>
+            <AppButton variant="primary" size="sm" onClick={() => createBackupFile()} disabled={backupBusy || !isBackupAdmin}><Download size={14} />Utwórz kopię</AppButton>
+          </div>
+          <details className="settings-inline-details">
+            <summary>Co jest w kopii ({BACKUP_INCLUDED_TABLES.length} obszarów)</summary>
+            <div className="backup-scope-list compact-scope-list">
+              {BACKUP_INCLUDED_TABLES.map((table) => <span key={table}>{formatBackupTableLabel(table)}</span>)}
             </div>
-            <div className="system-action-grid">
-              <div className="system-backup-card">
-                <strong>Pełna kopia zapasowa</strong>
-                <p className="muted">{isBackupAdmin ? 'Plik obejmuje wszystkie dane programu: także notatki, czat, użytkowników i wzory umów.' : 'Kopię zapasową może zrobić tylko administrator.'}</p>
-                <AppButton variant="primary" onClick={() => createBackupFile()} disabled={backupBusy || !isBackupAdmin}><Download size={16} />Utwórz pełną kopię</AppButton>
-              </div>
-              <div className="system-info-panel">
-                <strong>Zakres kopii</strong>
-                <p className="muted">Backup obejmuje wszystkie aktualnie obsługiwane obszary danych w FIXER WEB.</p>
-                <div className="backup-scope-list compact-scope-list">
-                  {BACKUP_INCLUDED_TABLES.map((table) => <span key={table}>{formatBackupTableLabel(table)}</span>)}
-                </div>
-              </div>
-            </div>
-          </section>}
+          </details>
+        </section>
 
-          {activeSystemPanel === 'restore' && <section className="settings-config-card system-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">System</p><h3>Restore</h3><p className="muted">Przywracanie danych z pliku backupu. Przed nadpisaniem danych pojawi się potwierdzenie.</p></div>
-            </div>
-            <div className="system-action-grid one-column">
-              <div className="system-backup-card">
-                <strong>Przywróć z pliku kopii</strong>
-                <p className="muted">{isBackupAdmin ? 'Po wybraniu pliku program pokaże podsumowanie i poprosi o potwierdzenie.' : 'Przywracać kopię może tylko administrator.'}</p>
-                <AppButton variant="secondary" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy || !isBackupAdmin}><FolderOpen size={16} />Wybierz plik kopii…</AppButton>
-              </div>
-              <div className="system-warning-panel">
-                <strong>Bezpieczny import</strong>
-                <p>Przywracanie niczego nie kasuje. Wpisy z kopii wracają na swoje miejsce, a wpisy dodane później zostają. Przed każdym przywróceniem program sam zapisuje kopię obecnego stanu (poniżej).</p>
-              </div>
-              {isSupabaseConfigured && isBackupAdmin && <div className="system-info-panel">
-                <strong>Kopie automatyczne</strong>
-                <p className="muted">Stan danych sprzed ostatnich przywróceń (10 ostatnich). Pobrany plik można przywrócić jak zwykły backup.</p>
-                {backupSnapshots.length === 0
-                  ? <p className="muted">Brak kopii automatycznych.</p>
-                  : <div className="backup-scope-list">
-                    {backupSnapshots.map((snapshot) => <AppButton key={snapshot.id} variant="secondary" size="sm" onClick={() => downloadSnapshotFile(snapshot.id)} disabled={backupBusy}>
-                      {new Date(snapshot.created_at).toLocaleString('pl-PL')}{snapshot.created_by_name ? ` · ${snapshot.created_by_name}` : ''}
-                    </AppButton>)}
-                  </div>}
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Przywracanie z kopii</h3>
+          <div className="settings-action-line">
+            <p>{isBackupAdmin ? 'Nic nie jest kasowane: wpisy z pliku wracają na swoje miejsce, a dodane później zostają. Przed przywróceniem program sam zapisuje kopię obecnego stanu.' : 'Przywracać kopię może tylko administrator.'}</p>
+            <AppButton variant="secondary" size="sm" onClick={() => restoreInputRef.current?.click()} disabled={backupBusy || !isBackupAdmin}><FolderOpen size={14} />Wybierz plik kopii…</AppButton>
+          </div>
+          {isSupabaseConfigured && isBackupAdmin && <div className="settings-subblock">
+            <span className="settings-subblock-label">Kopie automatyczne sprzed przywróceń (10 ostatnich)</span>
+            {backupSnapshots.length === 0
+              ? <p className="muted">Brak kopii automatycznych.</p>
+              : <div className="backup-scope-list">
+                {backupSnapshots.map((snapshot) => <AppButton key={snapshot.id} variant="secondary" size="sm" onClick={() => downloadSnapshotFile(snapshot.id)} disabled={backupBusy}>
+                  <Download size={13} />{new Date(snapshot.created_at).toLocaleString('pl-PL')}{snapshot.created_by_name ? ` · ${snapshot.created_by_name}` : ''}
+                </AppButton>)}
               </div>}
-            </div>
-          </section>}
+          </div>}
+        </section>
 
-          {activeSystemPanel === 'csv' && <section className="settings-config-card system-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">System</p><h3>Eksport CSV</h3><p className="muted">Szybki eksport danych operacyjnych do arkuszy. Format eksportu pozostaje bez zmian.</p></div>
-            </div>
-            <div className="backup-csv-grid system-csv-grid">
-              <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('clients')} disabled={backupBusy}>Klienci CSV</AppButton>
-              <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('equipment')} disabled={backupBusy}>Sprzęt CSV</AppButton>
-              <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('rentals')} disabled={backupBusy}>Wypożyczenia CSV</AppButton>
-              <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('service')} disabled={backupBusy}>Serwis CSV</AppButton>
-              <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('organizer')} disabled={backupBusy}>Zadania CSV</AppButton>
-            </div>
-          </section>}
-
-          {activeSystemPanel === 'diagnostics' && <section className="settings-config-card system-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">System</p><h3>Diagnostyka</h3><p className="muted">Krótki, użytkowy przegląd konfiguracji administracyjnej bez technicznych tabel.</p></div>
-            </div>
-            <div className="system-diagnostics-grid">
-              <div className="system-diagnostic-row"><strong>Backup</strong><span>{BACKUP_INCLUDED_TABLES.length} obszarów danych w pełnej kopii</span></div>
-              <div className="system-diagnostic-row"><strong>Eksport CSV</strong><span>Klienci, Sprzęt, Wypożyczenia, Serwis i Zadania</span></div>
-              <div className="system-diagnostic-row"><strong>Kalendarz</strong><span>{CALENDAR_SOURCES.length} źródeł skonfigurowanych w Integracjach</span></div>
-              <div className="system-diagnostic-row"><strong>Ustawienia lokalne</strong><span>Preferencje interfejsu i dokumentów są przechowywane lokalnie zgodnie z dotychczasowym mechanizmem.</span></div>
-            </div>
-          </section>}
-        </div>
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Eksport do arkusza (CSV)</h3>
+          <div className="settings-button-row">
+            <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('clients')} disabled={backupBusy}>Klienci</AppButton>
+            <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('equipment')} disabled={backupBusy}>Sprzęt</AppButton>
+            <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('rentals')} disabled={backupBusy}>Wypożyczenia</AppButton>
+            <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('service')} disabled={backupBusy}>Serwis</AppButton>
+            <AppButton variant="secondary" size="sm" onClick={() => exportBackupCsv('organizer')} disabled={backupBusy}>Zadania</AppButton>
+          </div>
+        </section>
       </div></SystemSettingsPanel>}
 
       {activeSection === 'dictionaries' && activeSubsInSection === 'rentals' && <DictionariesSettingsPanel><div className="settings-pane-grid settings-pane-grid-wide compact-settings-grid">
@@ -2468,50 +2410,32 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         {renderOrganizerCategoryDictionaryEditor()}
         {renderReadonlyDictionaryEditor('Statusy zadań i projektów', 'Wspólne statusy systemowe w module Zadania i projekty.', WORK_STATUSES, { supportsColor: true })}
         {renderWorkPriorityDictionaryEditor()}
-        <div className="settings-card compact-admin-card">
-          <h3>Numeracja projektów</h3>
-          <p className="muted">Numerację projektów można skonfigurować w sekcji <strong>Dokumenty → Numeracja</strong>.</p>
-        </div>
       </div></DictionariesSettingsPanel>}
 
       {activeSection === 'styleguide' && <StyleGuidePanel />}
 
-      {activeSection === 'integrations' && <IntegrationsSettingsPanel><div className="documents-settings-pane documents-workspace documents-v2-workspace settings-subsystem-workspace integration-subsystem-workspace">
-        <aside className="documents-nav-panel documents-v2-nav settings-subsystem-nav">
-          {[
-            ['calendar', 'Kalendarz', 'Źródła, kolory i widoczność']
-          ].map(([id, label, description]) => <button key={id} type="button" className={`documents-nav-item ${activeIntegrationPanel === id ? 'active' : ''}`} onClick={() => setActiveIntegrationPanel(id)}>
-            <strong>{label}</strong><small>{description}</small>
-          </button>)}
-        </aside>
-        <div className="documents-detail-panel documents-v2-detail settings-subsystem-detail">
-          {activeIntegrationPanel === 'calendar' && <section className="settings-config-card integration-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">Integracje</p><h3>Kalendarz</h3><p className="muted">Domyślna widoczność i kolor każdego źródła kalendarza. Ustawienia są zapisywane dotychczasowym mechanizmem.</p></div>
-              <AppButton variant="secondary" size="sm" onClick={resetCalendarSourceSettings}><RotateCcw size={14} />Domyślne</AppButton>
-            </div>
-            <div className="calendar-source-settings-grid integrations-calendar-grid">
-              {CALENDAR_SOURCES.map((source) => {
-                const settings = calendarSourceSettings[source.id] ?? {};
-                const color = settings.color || DEFAULT_CALENDAR_SOURCE_COLORS[source.id];
-                return <div className="calendar-source-settings-card-item integration-source-card" key={source.id}>
-                  <div className="calendar-source-preview" style={{ borderColor: color }}>
-                    <span style={{ background: color }} />
-                    <strong>{source.label}</strong>
-                  </div>
-                  <label className="settings-check calendar-source-default-toggle">
-                    <input type="checkbox" checked={settings.enabledByDefault !== false} onChange={(event) => updateCalendarSourceSetting(source.id, 'enabledByDefault', event.target.checked)} />
-                    Widoczność
-                  </label>
-                  <label className="calendar-source-color-field">
-                    Kolor źródła
-                    <AppInput className="system-color-input" type="color" value={color} onChange={(event) => updateCalendarSourceSetting(source.id, 'color', event.target.value)} />
-                  </label>
-                </div>;
-              })}
-            </div>
-          </section>}
-        </div>
+      {activeSection === 'integrations' && <IntegrationsSettingsPanel><div className="settings-flat-sections">
+        <section className="settings-flat-section">
+          <h3 className="settings-flat-title">Źródła wydarzeń</h3>
+          <div className="settings-source-list">
+            {CALENDAR_SOURCES.map((source) => {
+              const settings = calendarSourceSettings[source.id] ?? {};
+              const color = settings.color || DEFAULT_CALENDAR_SOURCE_COLORS[source.id];
+              return <div className="settings-source-row" key={source.id}>
+                <span className="settings-source-dot" style={{ background: color }} />
+                <strong>{source.label}</strong>
+                <label className="settings-check compact-check">
+                  <input type="checkbox" checked={settings.enabledByDefault !== false} onChange={(event) => updateCalendarSourceSetting(source.id, 'enabledByDefault', event.target.checked)} />
+                  Pokazuj od razu
+                </label>
+                <label className="settings-source-color" title={`Kolor: ${source.label}`}>
+                  <span>Kolor</span>
+                  <input type="color" value={color} onChange={(event) => updateCalendarSourceSetting(source.id, 'color', event.target.value)} aria-label={`Kolor: ${source.label}`} />
+                </label>
+              </div>;
+            })}
+          </div>
+        </section>
       </div></IntegrationsSettingsPanel>}
 
       {restoreCandidate && <ModalFrame

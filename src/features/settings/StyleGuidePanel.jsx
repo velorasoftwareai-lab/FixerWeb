@@ -49,10 +49,6 @@ function GuideSection({ title, hint, children }) {
 export function StyleGuidePanel() {
   const [text, setText] = useState('');
   return <div className="style-guide">
-    <AppNotice variant="info">
-      To jest wzornik: wszystkie elementy, z których zbudowany jest program. Każdy moduł używa tylko tych rozmiarów, czcionek i kolorów.
-    </AppNotice>
-
     <GuideSection title="Czcionka i rozmiary tekstu" hint="Jedna czcionka (Inter) i 6 rozmiarów w całym programie.">
       <div className="style-guide-type-list">
         {TEXT_SIZES.map((size) => <div key={size.token} className="style-guide-type-row">
