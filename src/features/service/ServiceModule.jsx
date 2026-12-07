@@ -21,7 +21,7 @@ import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
 
-export const SERVICE_TABLE_KEY = 'service-orders-table-v2';
+export const SERVICE_TABLE_KEY = 'service-orders-table-v3';
 
 const CLOSED_SERVICE_STATUSES = ['Wydane', 'Anulowane'];
 const isClosedServiceOrder = (order) => CLOSED_SERVICE_STATUSES.includes(order?.status);
@@ -128,7 +128,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
       planned_date_display: formatDashboardDate(order.planned_date),
       completed_date_display: formatDashboardDate(order.completed_date),
       total_cost_display: formatServiceMoney(order.total_cost),
-      device_summary: brandModel,
+      device_summary: [brandModel, order.customer_device_category || equipment?.category].filter(Boolean).join(' · '),
       _overdueDays: isClosedServiceOrder(order) || order.status === 'Gotowe do odbioru' ? 0 : daysOverdue(order.planned_date, todayIso)
     };
   }), [rows, clients, equipmentRows, todayIso]);
@@ -325,15 +325,14 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   };
 
   const serviceColumns = [
-    { key: 'service_number', label: 'Numer', width: 150 },
+    { key: 'service_number', label: 'Numer', width: 140 },
     { key: 'client_name', label: 'Klient' },
     { key: 'equipment_name', label: 'Urządzenie', renderCell: (row) => <span className="service-device-cell"><strong>{row.equipment_name}</strong>{row.device_summary && <small>{row.device_summary}</small>}</span> },
-    { key: 'category_display', label: 'Kategoria', width: 120 },
-    { key: 'status', label: 'Status', width: 180, renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
-    { key: 'priority', label: 'Priorytet', width: 100, renderCell: (row) => <StatusPill value={row.priority} /> },
-    { key: 'accepted_date_display', label: 'Przyjęcie', width: 104 },
-    { key: 'planned_date_display', label: 'Termin', width: 130, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
-    { key: 'total_cost_display', label: 'Suma', width: 110, align: 'right' }
+    { key: 'status', label: 'Status', width: 165, renderCell: (row) => <ServiceStatusCell value={row.status} statuses={serviceStatuses} onStatusChange={(newStatus) => setServiceOrderStatus(row, newStatus)} /> },
+    { key: 'priority', label: 'Priorytet', width: 96, renderCell: (row) => <StatusPill value={row.priority} /> },
+    { key: 'accepted_date_display', label: 'Przyjęcie', width: 100 },
+    { key: 'planned_date_display', label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.planned_date_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : (row.status === 'Wydane' ? row.completed_date_display : row.planned_date_display) },
+    { key: 'total_cost_display', label: 'Suma', width: 104, align: 'right' }
   ];
 
   return <div className="module-page service-module-page">
