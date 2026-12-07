@@ -158,10 +158,10 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
     </div>;
 
     if (id === 'activeServices') return <div className="dashboard-table-scroll">{activeServices.length ? <table className="dashboard-mini-table dashboard-mini-table--services">
-      <thead><tr><th>Numer</th><th>Sprzęt</th><th>Status</th><th>Termin</th></tr></thead>
+      <thead><tr><th>Sprzęt</th><th>Status</th><th>Termin</th></tr></thead>
       <tbody>
         {activeServices.slice(0, 10).map((order) => <tr key={order.id ?? order.service_number} onClick={() => onNavigate('service', { type: 'service', serviceOrderId: order.id })}>
-          <td>{order.service_number ?? '—'}</td><td>{order.customer_device_name || '—'}</td>
+          <td><span className="service-device-cell"><strong>{order.customer_device_name || '—'}</strong><small>{order.service_number ?? ''}</small></span></td>
           <td><StatusPill value={order.status} /></td>
           <td className={getServiceOverdueDays(order, today) > 0 ? 'dashboard-overdue-date' : ''}>{formatDashboardDate(order.planned_date)}</td>
         </tr>)}
@@ -169,12 +169,12 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
     </table> : renderDashboardEmpty('Brak aktywnych serwisów.')}</div>;
 
     if (id === 'activeRentalsPanel') return <div className="dashboard-table-scroll">{activeRentals.length ? <table className="dashboard-mini-table dashboard-mini-table--rentals">
-      <thead><tr><th>Numer</th><th>Klient</th><th>Termin zwrotu</th><th>Status</th></tr></thead>
+      <thead><tr><th>Klient</th><th>Termin zwrotu</th><th>Status</th></tr></thead>
       <tbody>
         {activeRentals.slice(0, 10).map((rental) => {
           const tone = getUpcomingReturnTone(rental);
           return <tr key={rental.id ?? rental.rental_number} className={`return-${tone}`} onClick={() => onNavigate('rentals', { type: 'rentals', filter: 'open', rentalId: rental.id })}>
-            <td>{rental.rental_number}</td><td>{rental.clients?.name ?? '—'}</td>
+            <td><span className="service-device-cell"><strong>{rental.clients?.name ?? '—'}</strong><small>{rental.rental_number}</small></span></td>
             <td>{formatDashboardDate(rental.planned_return_date)}</td>
             <td><StatusPill value={getRentalOverdueDays(rental) ? 'Po terminie' : formatRentalStatus(rental.status)} /></td>
           </tr>;

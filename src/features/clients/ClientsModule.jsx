@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FilterToggle } from '../../shared/FilterToggle.jsx';
 import { Download, FileText, Plus } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppSearchInput } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppSearchInput, AppTabs } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord, deleteClientRecord, fetchClients, updateClientRecord } from '../../services/clientsService';
 import { ClientEditor } from './ClientEditor.jsx';
@@ -54,7 +54,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
   }, [rows, filters]);
 
   const clearClientFilters = () => {
-    setFilters({ search: '', type: 'all', kind: 'all' });
+    setFilters((current) => ({ search: '', type: current.type ?? 'all', kind: 'all' }));
   };
 
   const loadClients = async () => {
@@ -173,18 +173,17 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
         {notice && <div className="notice">{notice}</div>}
       </section>
       <section className="panel clients-list-panel">
+        <AppTabs className="record-tabs rentals-view-tabs" aria-label="Widok klientów">
+          {[['all', 'Wszyscy'], ['Firma', 'Firmy'], ['Osoba prywatna', 'Osoby prywatne']].map(([key, label]) => {
+            const count = key === 'all' ? rows.length : rows.filter((client) => client.type === key).length;
+            const active = (filters.type ?? 'all') === key;
+            return <button key={key} type="button" aria-selected={active} className={active ? 'active' : ''} onClick={() => setFilters((current) => ({ ...current, type: key }))}>{label}<span className="tab-count">{count}</span></button>;
+          })}
+        </AppTabs>
         <div className="client-filter-bar"><FilterToggle />
           <label>
             Szukaj
             <AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, miasto, telefon, email, NIP" />
-          </label>
-          <label>
-            Typ
-            <AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}>
-              <option value="all">Wszyscy</option>
-              <option value="Firma">Tylko firmy</option>
-              <option value="Osoba prywatna">Tylko osoby prywatne</option>
-            </AppSelect>
           </label>
           <label>
             Rodzaj klienta

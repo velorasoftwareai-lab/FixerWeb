@@ -17,3 +17,19 @@
   border-color: transparent;
   background: var(--fw-color-hover);
 }
+
+/* Pulpit: etykiety liczników w jednej linii (równa wysokość kafelków) */
+.app-shell .dashboard-metric-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Wyloguj: ten sam wygląd w każdym motywie — spokojny, czerwony dopiero po najechaniu */
+.app-shell .sidebar-footer .ghost-button.danger{color:var(--fw-color-text-muted)}
+.app-shell .sidebar-footer .ghost-button.danger:hover{color:var(--fw-color-danger);background:var(--fw-color-danger-bg)}
+
+/* Pulpit: małe tabele mieszczą się w panelu (nazwa skraca się, data i status w jednej linii) */
+.app-shell .dashboard-mini-table{width:100%;table-layout:auto}
+.app-shell .dashboard-mini-table td:first-child{max-width:0;width:100%}
+.app-shell .dashboard-mini-table td:first-child .service-device-cell{display:flex;max-width:100%}
+.app-shell .dashboard-mini-table td:first-child .service-device-cell strong,
+.app-shell .dashboard-mini-table td:first-child .service-device-cell small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .dashboard-mini-table td:not(:first-child),
+.app-shell .dashboard-mini-table th{white-space:nowrap}
