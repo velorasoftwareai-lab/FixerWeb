@@ -14,6 +14,10 @@ current order unless a cascade change is intentional and visually verified.
 
 ## Rules for new styles
 
+Read `docs/STANDARD_WYGLADU.md` first. `npm run verify:design` enforces font sizes,
+radii and fonts from `src/design-system/tokens.css` and blocks new hard-coded colors.
+
+
 1. Put reusable controls in `src/design-system/components.css`.
 2. Put module-only rules in the matching file under `modules/`.
 3. Prefer design tokens over hard-coded colors and dimensions.

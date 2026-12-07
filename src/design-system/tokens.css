@@ -1,92 +1,136 @@
+/*
+ * FIXER — STANDARD WYGLĄDU (design tokens)
+ * Jedyne źródło rozmiarów, czcionek, odstępów, zaokrągleń i kolorów.
+ * Zasady stosowania: docs/STANDARD_WYGLADU.md. Sprawdzane przez
+ * `npm run verify:design` (font-size i border-radius tylko z tej listy).
+ */
 :root {
-  --fw-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* --- Czcionka: jedna dla całego programu --- */
+  --fw-font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
-  --fw-color-app-bg: #10141c;
-  --fw-color-surface: #171c26;
-  --fw-color-surface-strong: #1b2130;
-  --fw-color-section: rgba(255, 255, 255, .035);
-  --fw-color-section-soft: rgba(255, 255, 255, .055);
-  --fw-color-border: rgba(226, 232, 240, .10);
-  --fw-color-border-strong: rgba(226, 232, 240, .14);
-  --fw-color-border-hover: rgba(129, 140, 248, .34);
-  --fw-color-text: #e7edf6;
-  --fw-color-text-strong: #f8fafc;
-  --fw-color-text-muted: #9aa6b8;
-  --fw-color-text-soft: #c7d0df;
-  --fw-color-table-bg: transparent;
+  /* --- Skala tekstu: 6 rozmiarów + liczby na kafelkach --- */
+  --fw-text-xs: 12px;      /* etykiety, podpisy, znaczniki statusu */
+  --fw-text-sm: 13px;      /* tabele, pola formularzy, przyciski małe */
+  --fw-text-base: 14px;    /* zwykły tekst, przyciski, menu */
+  --fw-text-md: 16px;      /* tytuły sekcji i paneli */
+  --fw-text-lg: 20px;      /* tytuły okien (kartotek) */
+  --fw-text-xl: 24px;      /* tytuł ekranu modułu */
+  --fw-text-display: 28px; /* duże liczby na kafelkach pulpitu */
 
-  --fw-color-primary: #4f46e5;
-  --fw-color-primary-2: #4338ca;
-  --fw-color-button-primary: #4f46e5;
-  --fw-color-menu-active: #c7d2fe;
-  --fw-color-primary-soft: rgba(129, 140, 248, .14);
-  --fw-color-primary-border: rgba(129, 140, 248, .38);
-  --fw-color-selection: rgba(129, 140, 248, .16);
-  --fw-color-selection-bar: rgba(129, 140, 248, .70);
-  --fw-color-hover: rgba(148, 163, 184, .08);
+  /* --- Wysokości kontrolek: 3 rozmiary (przyciski, pola, listy) --- */
+  --fw-control-sm: 30px;   /* w tabelach i paskach narzędzi */
+  --fw-control-md: 36px;   /* standard: formularze, akcje modułu */
+  --fw-control-lg: 44px;   /* duże akcje, ekrany dotykowe */
 
-  --fw-color-success: #22c55e;
-  --fw-color-success-bg: rgba(34, 197, 94, .16);
-  --fw-color-success-text: #bbf7d0;
-  --fw-color-warning: #f59e0b;
-  --fw-color-warning-bg: rgba(245, 158, 11, .16);
-  --fw-color-warning-text: #fde68a;
-  --fw-color-danger-bg: rgba(239, 68, 68, .16);
-  --fw-color-danger-text: #fecaca;
-  --fw-color-danger: #fb7185;
+  /* --- Odstępy: 4 · 8 · 12 · 16 · 24 · 32 --- */
+  --fw-gap-1: 4px;
+  --fw-gap-2: 8px;
+  --fw-gap-3: 12px;
+  --fw-gap-4: 16px;
+  --fw-gap-5: 24px;
+  --fw-gap-6: 32px;
 
-  --fw-space-1: 4px;
+  /* --- Zaokrąglenia --- */
+  --fw-round-xs: 4px;      /* drobne znaczniki */
+  --fw-round-sm: 6px;      /* przyciski małe, pola w tabelach */
+  --fw-round-md: 8px;      /* przyciski, pola formularzy */
+  --fw-round-lg: 12px;     /* karty, panele, kafelki */
+  --fw-round-xl: 16px;     /* okna (kartoteki) */
+  --fw-round-pill: 999px;  /* znaczniki statusu, avatary */
+
+  /* --- Kolory (styl A: jasny, akcent morski) --- */
+  --fw-color-app-bg: #f6f7f9;
+  --fw-color-surface: #ffffff;
+  --fw-color-surface-strong: #ffffff;
+  --fw-color-section: #f8fafc;
+  --fw-color-section-soft: #f1f3f5;
+  --fw-color-border: #e4e7eb;
+  --fw-color-border-strong: #d5dae1;
+  --fw-color-border-hover: rgba(15, 118, 110, .35);
+  --fw-color-text: #1f2937;
+  --fw-color-text-strong: #111827;
+  --fw-color-text-muted: #5b6270;
+  --fw-color-text-soft: #374151;
+  --fw-color-table-bg: #ffffff;
+
+  --fw-color-primary: #0f766e;
+  --fw-color-primary-2: #115e59;
+  --fw-color-on-primary: #ffffff;
+  --fw-color-button-primary: #0f766e;
+  --fw-color-menu-active: #0f766e;
+  --fw-color-primary-soft: rgba(15, 118, 110, .08);
+  --fw-color-primary-border: rgba(15, 118, 110, .30);
+  --fw-color-selection: rgba(15, 118, 110, .08);
+  --fw-color-selection-bar: rgba(15, 118, 110, .55);
+  --fw-color-hover: rgba(17, 24, 39, .04);
+
+  --fw-color-success: #15803d;
+  --fw-color-success-bg: #dcfce7;
+  --fw-color-success-text: #166534;
+  --fw-color-warning: #b45309;
+  --fw-color-warning-bg: #fef3c7;
+  --fw-color-warning-text: #854d0e;
+  --fw-color-danger: #b42318;
+  --fw-color-danger-bg: #fee4e2;
+  --fw-color-danger-text: #9f1d14;
+  --fw-color-info: #1d4ed8;
+  --fw-color-info-bg: #dbeafe;
+  --fw-color-info-text: #1e3a8a;
+
+  /* --- Dawne nazwy: wskazują na skalę powyżej (nie dodawać nowych) --- */
+  --fw-space-1: var(--fw-gap-1);
   --fw-space-2: 6px;
-  --fw-space-3: 8px;
+  --fw-space-3: var(--fw-gap-2);
   --fw-space-4: 10px;
-  --fw-space-5: 12px;
+  --fw-space-5: var(--fw-gap-3);
   --fw-space-6: 14px;
-  --fw-space-7: 16px;
+  --fw-space-7: var(--fw-gap-4);
   --fw-space-8: 18px;
   --fw-space-9: 20px;
-  --fw-space-10: 24px;
-  --fw-space-11: 32px;
+  --fw-space-10: var(--fw-gap-5);
+  --fw-space-11: var(--fw-gap-6);
 
-  --fw-radius-xs: 5px;
-  --fw-radius-sm: 6px;
-  --fw-radius-md: 8px;
-  --fw-radius-lg: 10px;
-  --fw-radius-xl: 12px;
-  --fw-radius-panel: 12px;
-  --fw-radius-modal: 14px;
+  --fw-radius-xs: var(--fw-round-xs);
+  --fw-radius-sm: var(--fw-round-sm);
+  --fw-radius-md: var(--fw-round-md);
+  --fw-radius-lg: var(--fw-round-lg);
+  --fw-radius-xl: var(--fw-round-lg);
+  --fw-radius-panel: var(--fw-round-lg);
+  --fw-radius-modal: var(--fw-round-xl);
 
-  --fw-shadow-panel: 0 8px 24px rgba(0, 0, 0, .18);
-  --fw-shadow-modal: 0 18px 54px rgba(0, 0, 0, .38);
-  --fw-shadow-menu: 0 14px 34px rgba(0, 0, 0, .30);
+  --fw-shadow-panel: 0 1px 2px rgba(17, 24, 39, .04);
+  --fw-shadow-modal: 0 18px 48px rgba(17, 24, 39, .16);
+  --fw-shadow-menu: 0 12px 32px rgba(17, 24, 39, .14);
 
-  --fw-font-size-eyebrow: 11px;
-  --fw-font-size-section: 10px;
-  --fw-font-size-xs: 11px;
-  --fw-font-size-sm: 12px;
-  --fw-font-size-base: 13px;
-  --fw-font-size-md: 14px;
-  --fw-font-size-lg: 16px;
-  --fw-font-size-label: 12px;
-  --fw-font-size-control: 13px;
-  --fw-font-size-table: 13px;
-  --fw-font-size-table-head: 12px;
-  --fw-font-size-panel-title: 17px;
-  --fw-font-size-modal-title: 20px;
-  --fw-font-size-module-title: 23px;
-  --fw-font-size-topbar-title: 24px;
+  --fw-font-size-eyebrow: var(--fw-text-xs);
+  --fw-font-size-section: var(--fw-text-xs);
+  --fw-font-size-xs: var(--fw-text-xs);
+  --fw-font-size-sm: var(--fw-text-sm);
+  --fw-font-size-base: var(--fw-text-base);
+  --fw-font-size-md: var(--fw-text-base);
+  --fw-font-size-lg: var(--fw-text-md);
+  --fw-font-size-label: var(--fw-text-xs);
+  --fw-font-size-control: var(--fw-text-base);
+  --fw-font-size-table: var(--fw-text-sm);
+  --fw-font-size-table-head: var(--fw-text-xs);
+  --fw-font-size-panel-title: var(--fw-text-md);
+  --fw-font-size-modal-title: var(--fw-text-lg);
+  --fw-font-size-module-title: var(--fw-text-xl);
+  --fw-font-size-topbar-title: var(--fw-text-xl);
 
-  --fw-control-height-sm: 28px;
-  --fw-control-height-md: 34px;
-  --fw-control-height-lg: 36px;
-  --fw-icon-button-size: 34px;
-  --fw-control-padding-x: 12px;
-  --fw-page-padding-x: 24px;
-  --fw-page-padding-top: 14px;
-  --fw-page-padding-bottom: 28px;
-  --fw-module-gap: 10px;
-  --fw-panel-padding: 10px;
-  --fw-toolbar-gap: 8px;
+  --fw-control-height-sm: var(--fw-control-sm);
+  --fw-control-height-md: var(--fw-control-md);
+  --fw-control-height-lg: var(--fw-control-md);
+  --fw-icon-button-size: var(--fw-control-md);
+  --fw-control-padding-x: 14px;
+  --fw-page-padding-x: var(--fw-gap-5);
+  --fw-page-padding-top: var(--fw-gap-4);
+  --fw-page-padding-bottom: var(--fw-gap-6);
+  --fw-module-gap: var(--fw-gap-3);
+  --fw-panel-padding: var(--fw-gap-3);
+  --fw-toolbar-gap: var(--fw-gap-2);
   --fw-scrollbar-size: 10px;
+
 
   /* Typographic weight scale */
   --fw-weight-body:        400; /* body text, helper descriptions, inputs */
@@ -132,32 +176,48 @@
 }
 
 .app-shell.theme-light {
-  --fw-color-app-bg: #f6f7f9;
-  --fw-color-surface: #ffffff;
-  --fw-color-surface-strong: #ffffff;
-  --fw-color-section: #f8fafc;
-  --fw-color-section-soft: #f1f5f9;
-  --fw-color-border: #e2e5ea;
-  --fw-color-border-strong: #d8dde5;
-  --fw-color-border-hover: rgba(37, 99, 235, .20);
-  --fw-color-text: #1f2937;
-  --fw-color-text-strong: #0f172a;
-  --fw-color-text-muted: #667085;
-  --fw-color-text-soft: #334155;
-  --fw-color-table-bg: #ffffff;
-  --fw-color-button-primary: #2563eb;
-  --fw-color-menu-active: #1d4ed8;
-  --fw-color-primary-soft: rgba(37, 99, 235, .065);
-  --fw-color-primary-border: rgba(37, 99, 235, .20);
-  --fw-color-selection: rgba(37, 99, 235, .075);
-  --fw-color-selection-bar: rgba(37, 99, 235, .40);
-  --fw-color-hover: rgba(15, 23, 42, .038);
-  --fw-color-success: #16a34a;
-  --fw-color-warning: #d97706;
-  --fw-color-danger: #dc2626;
-  --fw-shadow-panel: 0 8px 24px rgba(15, 23, 42, .06);
-  --fw-shadow-modal: 0 18px 48px rgba(15, 23, 42, .16);
-  --fw-shadow-menu: 0 14px 34px rgba(15, 23, 42, .14);
+  color-scheme: light;
+}
+
+.app-shell.theme-dark {
+  color-scheme: dark;
+  --fw-color-app-bg: #10141c;
+  --fw-color-surface: #171c26;
+  --fw-color-surface-strong: #1b2130;
+  --fw-color-section: rgba(255, 255, 255, .035);
+  --fw-color-section-soft: rgba(255, 255, 255, .055);
+  --fw-color-border: rgba(226, 232, 240, .10);
+  --fw-color-border-strong: rgba(226, 232, 240, .14);
+  --fw-color-border-hover: rgba(45, 212, 191, .34);
+  --fw-color-text: #e7edf6;
+  --fw-color-text-strong: #f8fafc;
+  --fw-color-text-muted: #9aa6b8;
+  --fw-color-text-soft: #c7d0df;
+  --fw-color-table-bg: transparent;
+  --fw-color-primary: #14b8a6;
+  --fw-color-primary-2: #0d9488;
+  --fw-color-button-primary: #0f766e;
+  --fw-color-menu-active: #5eead4;
+  --fw-color-primary-soft: rgba(45, 212, 191, .14);
+  --fw-color-primary-border: rgba(45, 212, 191, .38);
+  --fw-color-selection: rgba(45, 212, 191, .16);
+  --fw-color-selection-bar: rgba(45, 212, 191, .70);
+  --fw-color-hover: rgba(148, 163, 184, .08);
+  --fw-color-success: #22c55e;
+  --fw-color-success-bg: rgba(34, 197, 94, .16);
+  --fw-color-success-text: #bbf7d0;
+  --fw-color-warning: #f59e0b;
+  --fw-color-warning-bg: rgba(245, 158, 11, .16);
+  --fw-color-warning-text: #fde68a;
+  --fw-color-danger: #fb7185;
+  --fw-color-danger-bg: rgba(239, 68, 68, .16);
+  --fw-color-danger-text: #fecaca;
+  --fw-color-info: #60a5fa;
+  --fw-color-info-bg: rgba(59, 130, 246, .16);
+  --fw-color-info-text: #bfdbfe;
+  --fw-shadow-panel: 0 8px 24px rgba(0, 0, 0, .18);
+  --fw-shadow-modal: 0 18px 54px rgba(0, 0, 0, .38);
+  --fw-shadow-menu: 0 14px 34px rgba(0, 0, 0, .30);
 }
 
 .app-shell.theme-soft-dark {
@@ -169,18 +229,18 @@
   --fw-color-section-soft: rgba(255, 255, 255, .08);
   --fw-color-border: rgba(241, 245, 249, .16);
   --fw-color-border-strong: rgba(241, 245, 249, .22);
-  --fw-color-border-hover: rgba(147, 169, 247, .42);
+  --fw-color-border-hover: rgba(45, 212, 191, .42);
   --fw-color-text: #f3f5f7;
   --fw-color-text-strong: #ffffff;
   --fw-color-text-muted: #b3bcc8;
   --fw-color-text-soft: #d9dfe7;
   --fw-color-table-bg: #3a414d;
-  --fw-color-button-primary: #526ed0;
-  --fw-color-menu-active: #d9e2ff;
-  --fw-color-primary-soft: rgba(142, 168, 255, .20);
-  --fw-color-primary-border: rgba(147, 169, 247, .42);
-  --fw-color-selection: rgba(142, 168, 255, .22);
-  --fw-color-selection-bar: rgba(166, 185, 250, .72);
+  --fw-color-button-primary: #0f766e;
+  --fw-color-menu-active: #99f6e4;
+  --fw-color-primary-soft: rgba(45, 212, 191, .20);
+  --fw-color-primary-border: rgba(45, 212, 191, .42);
+  --fw-color-selection: rgba(45, 212, 191, .22);
+  --fw-color-selection-bar: rgba(45, 212, 191, .72);
   --fw-color-hover: rgba(255, 255, 255, .09);
   --fw-color-success: #22c55e;
   --fw-color-warning: #fbbf24;

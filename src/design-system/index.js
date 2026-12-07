@@ -23,6 +23,7 @@ export {
   ButtonDanger,
   ButtonGhost,
   IconButton,
+  AppActionTile,
   ModalCloseButton,
   SectionPanel,
   ModalFrame,

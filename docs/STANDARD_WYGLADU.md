@@ -1,0 +1,99 @@
+# Fixer — standard wyglądu
+
+Obowiązuje w **każdym** module i w każdej nowej funkcji. Cel: program wygląda
+i działa tak samo wszędzie, więc kto nauczy się jednego modułu, umie wszystkie.
+
+Styl: **A+C** (wybrany 7.12.2026) — jasny, czytelny, akcent morski, menu z boku,
+duże kafelki szybkich akcji na pulpicie i na ekranach dotykowych.
+
+Podgląd na żywo: **Ustawienia → Wzornik wyglądu** (`src/features/settings/StyleGuidePanel.jsx`).
+Jedyne źródło wartości: `src/design-system/tokens.css`.
+
+## 1. Czcionka i tekst
+
+Jedna czcionka: **Inter** (`var(--fw-font-family)`, wgrywana z `@fontsource-variable/inter`).
+
+| Token | Rozmiar | Do czego |
+|---|---|---|
+| `--fw-text-xl` | 24 px | tytuł ekranu modułu |
+| `--fw-text-lg` | 20 px | tytuł okna (kartoteki) |
+| `--fw-text-md` | 16 px | tytuł sekcji / panelu, duży przycisk |
+| `--fw-text-base` | 14 px | zwykły tekst, przyciski, menu |
+| `--fw-text-sm` | 13 px | tabele, pola formularzy, mały przycisk |
+| `--fw-text-xs` | 12 px | etykiety, podpisy, statusy, nagłówki tabel |
+| `--fw-text-display` | 28 px | tylko duże liczby na kafelkach pulpitu |
+
+Nic mniejszego niż 12 px w interfejsie. Wyjątek: podgląd wydruku dokumentów
+(projektant dokumentów), bo odwzorowuje papier.
+
+Grubość: 400 tekst, 500 etykiety i przyciski, 600 tytuły i przycisk główny, 700 tytuły ekranów i liczby.
+
+## 2. Przyciski
+
+Zawsze komponent `AppButton` (`src/design-system`). Nigdy własna klasa z własnym rozmiarem.
+
+| Rozmiar | Wysokość | Tekst | Gdzie |
+|---|---|---|---|
+| `size="sm"` | 30 px | 13 px | w wierszach tabel, paski narzędzi, filtry |
+| `size="md"` (domyślny) | 36 px | 14 px | akcje modułu, formularze, stopki okien |
+| `size="lg"` | 44 px | 16 px | najważniejsza akcja ekranu, ekrany dotykowe |
+
+Rodzaje (`variant`):
+
+- `primary` — najważniejsza akcja; **jeden na ekran lub okno** (np. „Zapisz”, „Nowe wypożyczenie”).
+- `secondary` — pozostałe akcje („Anuluj”, „CSV”, „PDF”).
+- `ghost` — dyskretne akcje w treści („Więcej”, „Przejdź”).
+- `danger` — usuwanie i nieodwracalne akcje; zawsze z potwierdzeniem.
+
+Przycisk z samą ikoną: `IconButton` z `label` (podpis po najechaniu), kwadrat 30×30
+(w topbarze i zamykanie okna 36×36). Ikony: `lucide-react`, 16 px w przyciskach.
+
+Szybkie akcje na pulpicie i ekranach dotykowych: `AppActionTile` (jeden `tone="primary"`).
+
+## 3. Pola formularza
+
+- `FormField` + `AppInput` / `AppSelect` / `AppTextarea`. Etykieta zawsze nad polem.
+- Wysokość pola 36 px, tekst 13 px, zaokrąglenie `--fw-round-md`.
+- Pole obowiązkowe: `required` (gwiazdka). Błąd: `error="…"` pod polem.
+
+## 4. Statusy i komunikaty
+
+Kolor zawsze znaczy to samo:
+
+| Ton | Kolor | Przykłady |
+|---|---|---|
+| `success` | zielony | dostępny, zwrócone, gotowe, zapisano |
+| `warning` | żółty | zwrot dziś, czeka na części, uwaga |
+| `danger` | czerwony | po terminie, uszkodzony, błąd |
+| `info` | niebieski | wydane, w toku, informacja |
+| `neutral` | szary | archiwum, brak |
+
+- Status w tabeli lub kartotece: `StatusPill` (`tone` albo automatycznie z nazwy).
+- Komunikat: `AppNotice variant="info|success|warning|error"`.
+- Kolor akcentu (morski) **nie** jest kolorem statusu — tylko akcje i zaznaczenie.
+
+## 5. Odstępy, zaokrąglenia, kolory
+
+- Odstępy: `--fw-gap-1…6` = 4, 8, 12, 16, 24, 32 px.
+- Zaokrąglenia: `--fw-round-xs` 4, `sm` 6 (mały przycisk), `md` 8 (przycisk, pole),
+  `lg` 12 (karta, panel, kafelek), `xl` 16 (okno), `pill` (status, avatar).
+- Kolory: tylko `var(--fw-color-…)` z `tokens.css` (tło, panel, tekst, obramowanie,
+  akcent, success/warning/danger/info). Nigdy `#hex` ani `rgba()` wpisane w module.
+
+## 6. Układ ekranu modułu
+
+1. Topbar: tytuł modułu (24 px) + wyszukiwarka globalna.
+2. Pasek akcji modułu: jeden przycisk `primary` (np. „+ Nowe zlecenie”), potem `secondary` (CSV, PDF).
+3. Panel z filtrami (pola 36 px, „Wyczyść” jako `secondary`) i tabelą `DataTable`.
+4. Szczegóły rekordu w oknie (`AppModal` / kartoteka): tytuł 20 px, treść w sekcjach,
+   w stopce po prawej „Anuluj” (`secondary`) i „Zapisz” (`primary`).
+
+## 7. Jak pilnujemy standardu
+
+- `npm run verify:design` (część `npm run check`, uruchamiane też na GitHubie):
+  - `font-size`, `border-radius`, `font-family` w CSS tylko z tokenów — inaczej błąd;
+  - liczba kolorów wpisanych na sztywno w pliku CSS nie może rosnąć
+    (limity w `scripts/design-standard-baseline.json`). Po uporządkowaniu modułu:
+    `npm run verify:design -- --update`, żeby obniżyć limit.
+- Nowy element, którego nie ma we wzorniku: najpierw dodaj go do `src/design-system`
+  i do Wzornika, dopiero potem użyj w module.

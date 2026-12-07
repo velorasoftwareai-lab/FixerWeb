@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Briefcase, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, LayoutDashboard, Package, Wrench, ClipboardList, RotateCcw, Clock } from 'lucide-react';
-import { AppButton } from '../../design-system';
+import { ArrowLeftToLine, ArrowRightFromLine, Bell, Briefcase, ListPlus, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, LayoutDashboard, Package, Wrench, ClipboardList, RotateCcw, Clock } from 'lucide-react';
+import { AppActionTile, AppButton, AppNotice } from '../../design-system';
 import { fetchRentals } from '../../services/rentalsService';
 import { fetchServiceOrders } from '../../services/serviceOrdersService';
 import { fetchOrganizerTasks } from '../../services/organizerService';
@@ -195,7 +195,14 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
   };
 
   return <div className={`dashboard-operational ${editMode ? 'editing' : ''}`}>
-    {notice && <div className="notice dashboard-notice">{notice}</div>}
+    {notice && <AppNotice variant="warning" className="dashboard-notice">{notice}</AppNotice>}
+
+    {!editMode && <section className="dashboard-quick-actions" aria-label="Szybkie akcje">
+      <AppActionTile tone="primary" icon={ArrowRightFromLine} title="Wydaj sprzęt" description="nowe wypożyczenie" onClick={() => onNavigate('rentals', { type: 'rentals', action: 'create' })} />
+      <AppActionTile icon={ArrowLeftToLine} title="Przyjmij zwrot" description={todayReturns.length ? `zwroty dziś: ${todayReturns.length}` : 'aktywne wypożyczenia'} onClick={() => onNavigate('rentals', { type: 'rentals', filter: todayReturns.length ? 'today' : 'all' })} />
+      <AppActionTile icon={Wrench} title="Nowy serwis" description="przyjmij sprzęt do naprawy" onClick={() => onNavigate('service', { type: 'service', action: 'create' })} />
+      <AppActionTile icon={ListPlus} title="Nowe zadanie" description="dodaj zadanie do wykonania" onClick={() => onNavigate('projects', { type: 'projects', action: 'create-task' })} />
+    </section>}
 
     <div className="dashboard-metrics-bar">
       {editMode && <div className="dashboard-metrics-header">

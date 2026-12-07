@@ -11,8 +11,8 @@
   width:100%;
 }
 .global-search.active{
-  border-color:rgba(96,165,250,.52);
-  box-shadow:0 0 0 3px rgba(96,165,250,.12);
+  border-color:rgba(45, 212, 191,.52);
+  box-shadow:0 0 0 3px rgba(45, 212, 191,.12);
 }
 .global-search-dropdown{
   position:absolute;
@@ -24,7 +24,7 @@
   overflow:auto;
   padding:8px;
   border:1px solid rgba(148,163,184,.22);
-  border-radius:16px;
+  border-radius:var(--fw-round-xl);
   background:#0f172a;
   box-shadow:0 24px 80px rgba(0,0,0,.45);
   display:grid;
@@ -45,7 +45,7 @@
 .global-search-group-title{
   padding:6px 8px 3px;
   color:#94a3b8;
-  font-size:11px;
+  font-size:var(--fw-text-xs);
   font-weight:900;
   letter-spacing:.12em;
   text-transform:uppercase;
@@ -53,7 +53,7 @@
 .global-search-result{
   width:100%;
   border:1px solid transparent;
-  border-radius:12px;
+  border-radius:var(--fw-round-lg);
   background:transparent;
   color:#dbe7f8;
   display:grid;
@@ -65,12 +65,12 @@
 }
 .global-search-result:hover,
 .global-search-result.active{
-  background:rgba(96,165,250,.12);
-  border-color:rgba(96,165,250,.28);
+  background:rgba(45, 212, 191,.12);
+  border-color:rgba(45, 212, 191,.28);
 }
 .global-search-type{
-  color:#93c5fd;
-  font-size:11px;
+  color:#5eead4;
+  font-size:var(--fw-text-xs);
   font-weight:900;
   text-transform:uppercase;
   letter-spacing:.08em;
@@ -81,7 +81,7 @@
   text-overflow:ellipsis;
   white-space:nowrap;
   color:#eef4ff;
-  font-size:14px;
+  font-size:var(--fw-text-base);
   font-weight:900;
 }
 .global-search-result .status-pill,
@@ -95,7 +95,7 @@
   text-overflow:ellipsis;
   white-space:nowrap;
   color:#94a3b8;
-  font-size:12px;
+  font-size:var(--fw-text-xs);
   font-weight:700;
 }
 .app-shell.theme-light .global-search-dropdown{
@@ -108,8 +108,8 @@
 }
 .app-shell.theme-light .global-search-result:hover,
 .app-shell.theme-light .global-search-result.active{
-  background:#eff6ff;
-  border-color:#bfdbfe;
+  background:#f0fdfa;
+  border-color:#99f6e4;
 }
 .app-shell.theme-light .global-search-title{
   color:#0f172a;
@@ -120,3 +120,16 @@
   color:#64748b;
 }
 
+.app-shell .global-search input{
+  flex:1;
+  min-width:0;
+  height:auto;
+  min-height:0;
+  align-self:stretch;
+  border:0;
+  outline:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  padding:0;
+}

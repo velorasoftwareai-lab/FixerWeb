@@ -119,17 +119,17 @@
   min-width:62px;
   min-height:22px;
   padding:0 8px;
-  border-radius:999px;
+  border-radius:var(--fw-round-pill);
   border:1px solid rgba(148,163,184,.16);
   background:rgba(148,163,184,.08);
   color:#cbd5e1;
-  font-size:11px;
+  font-size:var(--fw-text-xs);
   font-weight:900;
 }
 .work-type-pill.project{
-  color:#bfdbfe;
-  border-color:rgba(96,165,250,.22);
-  background:rgba(37,99,235,.12);
+  color:#99f6e4;
+  border-color:rgba(45, 212, 191,.22);
+  background:rgba(15, 118, 110,.12);
 }
 .work-type-pill.task{
   color:#bbf7d0;
@@ -142,34 +142,34 @@
   min-height:20px;
   padding:0 7px;
   overflow:visible;
-  font-size:10px;
+  font-size:var(--fw-text-xs);
   line-height:1;
   letter-spacing:.02em;
   text-transform:uppercase;
   white-space:nowrap;
 }
 .table-shell tbody tr.work-row-project td:first-child{
-  box-shadow:inset 4px 0 0 var(--work-row-accent,rgba(96,165,250,.72));
+  box-shadow:inset 4px 0 0 var(--work-row-accent,rgba(45, 212, 191,.72));
 }
 .table-shell tbody tr.work-row-task td:first-child{
   box-shadow:inset 4px 0 0 rgba(34,197,94,.68);
 }
 .projects-list-panel .table-shell tbody tr.active-row{
-  background:rgba(59,130,246,.16);
-  box-shadow:inset 3px 0 0 rgba(96,165,250,.75);
+  background:rgba(20, 184, 166,.16);
+  box-shadow:inset 3px 0 0 rgba(45, 212, 191,.75);
 }
 .projects-list-panel .table-shell tbody tr.active-row td{
   color:#f1f7ff;
 }
 .projects-list-panel .table-shell tbody tr.active-row.work-row-project td:first-child{
-  box-shadow:inset 4px 0 0 var(--work-row-accent,rgba(96,165,250,.95));
+  box-shadow:inset 4px 0 0 var(--work-row-accent,rgba(45, 212, 191,.95));
 }
 .projects-list-panel .table-shell tbody tr.active-row.work-row-task td:first-child{
   box-shadow:inset 4px 0 0 rgba(34,197,94,.88);
 }
 .projects-list-panel .table-shell tbody tr.active-row:hover,
 .projects-list-panel .table-shell tbody tr.active-row:hover td{
-  background:rgba(59,130,246,.16);
+  background:rgba(20, 184, 166,.16);
   color:#f1f7ff;
 }
 .work-title-project{
@@ -201,23 +201,23 @@
   min-height:36px;
   padding:3px;
   border:1px solid rgba(148,163,184,.16);
-  border-radius:12px;
+  border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.07);
   white-space:nowrap;
 }
 .work-type-switch button{
-  min-height:28px;
+  min-height:var(--fw-control-sm);
   border:0;
-  border-radius:9px;
+  border-radius:var(--fw-round-md);
   background:transparent;
   color:#94a3b8;
   padding:0 10px;
-  font-size:12px;
+  font-size:var(--fw-text-xs);
   font-weight:900;
 }
 .work-type-switch button:hover,
 .work-type-switch button.active{
-  background:rgba(96,165,250,.16);
+  background:rgba(45, 212, 191,.16);
   color:#eaf2ff;
 }
 .calendar-source-settings-grid{
@@ -236,7 +236,7 @@
   min-height:122px;
   padding:10px;
   border:1px solid rgba(148,163,184,.12);
-  border-radius:12px;
+  border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.055);
 }
 .integrations-calendar-grid .calendar-source-settings-card-item{
@@ -246,7 +246,7 @@
   align-items:center;
   min-height:0;
   padding:7px 8px;
-  border-radius:10px;
+  border-radius:var(--fw-round-md);
 }
 .integration-source-card{
   min-height:118px;
@@ -261,7 +261,7 @@
   min-height:36px;
   padding:0 10px;
   border-left:4px solid;
-  border-radius:9px;
+  border-radius:var(--fw-round-md);
   background:rgba(8,13,21,.16);
 }
 .integrations-calendar-grid .calendar-source-preview{
@@ -276,7 +276,7 @@
 .calendar-work-filter-preview i{
   width:12px;
   height:12px;
-  border-radius:999px;
+  border-radius:var(--fw-round-pill);
   flex:0 0 auto;
 }
 .integrations-calendar-grid .calendar-source-preview span{
@@ -284,10 +284,10 @@
 }
 .calendar-source-preview strong{
   color:#eaf2ff;
-  font-size:13px;
+  font-size:var(--fw-text-sm);
 }
 .integrations-calendar-grid .calendar-source-preview strong{
-  font-size:12px;
+  font-size:var(--fw-text-xs);
   font-weight:700;
   line-height:1.2;
 }
@@ -311,10 +311,10 @@
   min-height:30px;
   padding:0 9px;
   border:1px solid rgba(148,163,184,.14);
-  border-radius:999px;
+  border-radius:var(--fw-round-pill);
   color:#cbd5e1;
   background:rgba(148,163,184,.07);
-  font-size:12px;
+  font-size:var(--fw-text-xs);
   font-weight:800;
 }
 .calendar-work-filter-preview span.disabled{
@@ -328,7 +328,7 @@
   grid-column:1;
   min-width:0;
   gap:5px;
-  font-size:11px;
+  font-size:var(--fw-text-xs);
   font-weight:700;
   white-space:nowrap;
 }
@@ -343,7 +343,7 @@
   justify-content:flex-end;
   gap:7px;
   color:#94a3b8;
-  font-size:11px;
+  font-size:var(--fw-text-xs);
   font-weight:900;
   text-transform:uppercase;
   letter-spacing:.08em;
@@ -359,16 +359,16 @@
 .calendar-source-color-field input{
   width:38px;
   min-width:38px;
-  height:30px;
+  height:var(--fw-control-sm);
   padding:3px;
-  border-radius:9px;
+  border-radius:var(--fw-round-md);
 }
 .integrations-calendar-grid .calendar-source-color-field input{
   width:26px;
   min-width:26px;
   height:22px;
   padding:1px;
-  border-radius:6px;
+  border-radius:var(--fw-round-sm);
 }
 .project-date-row{
   display:grid;
@@ -383,10 +383,10 @@
   align-items:end;
 }
 .project-client-chip{
-  min-height:38px;
+  min-height:var(--fw-control-md);
   width:100%;
   border:1px solid rgba(148,163,184,.16);
-  border-radius:12px;
+  border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.06);
   color:#dbe7f8;
   display:flex;
@@ -400,7 +400,7 @@
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
-  font-size:14px;
+  font-size:var(--fw-text-base);
 }
 .project-client-actions{
   display:inline-flex;
@@ -410,29 +410,29 @@
 }
 .project-icon-action{
   width:30px;
-  height:30px;
+  height:var(--fw-control-sm);
   min-width:30px;
-  min-height:30px;
+  min-height:var(--fw-control-sm);
   border:1px solid rgba(148,163,184,.16);
-  border-radius:9px;
+  border-radius:var(--fw-round-md);
   background:rgba(148,163,184,.08);
   color:#cbd5e1;
   display:inline-flex;
   align-items:center;
   justify-content:center;
   padding:0;
-  font-size:13px;
+  font-size:var(--fw-text-sm);
   font-weight:900;
 }
 .project-icon-action:hover:not(:disabled){
-  border-color:rgba(96,165,250,.42);
-  background:rgba(96,165,250,.13);
-  color:#eff6ff;
+  border-color:rgba(45, 212, 191,.42);
+  background:rgba(45, 212, 191,.13);
+  color:#f0fdfa;
 }
 .project-icon-action.primary-action{
-  color:#bfdbfe;
-  border-color:rgba(96,165,250,.28);
-  background:rgba(37,99,235,.18);
+  color:#99f6e4;
+  border-color:rgba(45, 212, 191,.28);
+  background:rgba(15, 118, 110,.18);
 }
 .project-icon-action.danger-action{
   color:#fecaca;
@@ -466,18 +466,18 @@
 }
 .project-sections-list{display:flex;flex-direction:column;gap:4px;overflow:auto;flex:1 1 auto;min-height:0}
 .project-sections-list:focus{
-  outline:1px solid rgba(96,165,250,.36);
+  outline:1px solid rgba(45, 212, 191,.36);
   outline-offset:2px;
 }
-.project-section-block{border:1px solid rgba(148,163,184,.1);border-radius:10px;overflow:hidden}
+.project-section-block{border:1px solid rgba(148,163,184,.1);border-radius:var(--fw-round-md);overflow:hidden}
 .project-section-toggle{display:flex;align-items:center;gap:6px;padding:6px 10px;cursor:pointer;user-select:none;background:rgba(148,163,184,.06)}
 .project-section-toggle:hover{background:rgba(148,163,184,.10)}
-.project-section-chevron{font-size:10px;color:#64748b;width:12px;text-align:center}
-.project-section-name{font-weight:800;font-size:13px;flex:1}
-.project-section-count{font-size:12px}
-.project-section-edit-input{height:26px;min-height:26px;font-size:13px;flex:1;padding:0 8px}
+.project-section-chevron{font-size:var(--fw-text-xs);color:#64748b;width:12px;text-align:center}
+.project-section-name{font-weight:800;font-size:var(--fw-text-sm);flex:1}
+.project-section-count{font-size:var(--fw-text-xs)}
+.project-section-edit-input{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm);flex:1;padding:0 8px}
 .column-resizer-hint{border:0;background:0;color:#64748b;cursor:pointer;padding:2px;display:flex;align-items:center}
-.column-resizer-hint:hover{color:#93c5fd}
+.column-resizer-hint:hover{color:#5eead4}
 .project-history-section{margin-top:8px;flex:0 0 auto}
 .history-section{
   margin-top:8px;
@@ -510,7 +510,7 @@
   left:50%;
   width:54px;
   height:2px;
-  border-radius:999px;
+  border-radius:var(--fw-round-pill);
   background:var(--fw-color-border-strong);
   opacity:.5;
   transform:translateX(-50%);
@@ -536,16 +536,16 @@ body.resizing-history-panel *{
 .history-toggle,
 .history-toggle-button{
   width:fit-content;
-  min-height:32px;
+  min-height:var(--fw-control-sm);
   display:inline-flex;
   align-items:center;
   gap:6px;
   border:1px solid var(--fw-color-border);
-  border-radius:10px;
+  border-radius:var(--fw-round-md);
   background:var(--fw-color-section);
   color:var(--fw-color-text-muted);
   padding:0 10px;
-  font-size:13px;
+  font-size:var(--fw-text-sm);
   line-height:1;
   font-weight:500;
   cursor:pointer;
@@ -569,10 +569,10 @@ body.resizing-history-panel *{
 .history-section-toolbar .app-button,
 .history-section-toolbar .ds-button,
 .history-section-toolbar .secondary-button{
-  min-height:32px;
-  border-radius:10px;
+  min-height:var(--fw-control-sm);
+  border-radius:var(--fw-round-md);
   padding:0 10px;
-  font-size:12px;
+  font-size:var(--fw-text-xs);
 }
 .history-section-content{
   min-height:0;
@@ -593,8 +593,8 @@ body.resizing-history-panel *{
 .project-section-block .table-shell{border-radius:0;border:0}
 .app-shell.theme-light .project-client-chip{background:rgba(15,23,42,.04);border-color:rgba(15,23,42,.12);color:#0f172a}
 .app-shell.theme-light .project-icon-action{background:rgba(255,255,255,.82);border-color:rgba(15,23,42,.12);color:#334155}
-.app-shell.theme-light .project-icon-action:hover:not(:disabled){background:rgba(37,99,235,.08);border-color:rgba(37,99,235,.22);color:#1d4ed8}
-.app-shell.theme-light .project-icon-action.primary-action{background:rgba(37,99,235,.10);border-color:rgba(37,99,235,.22);color:#1d4ed8}
+.app-shell.theme-light .project-icon-action:hover:not(:disabled){background:rgba(15, 118, 110,.08);border-color:rgba(15, 118, 110,.22);color:#115e59}
+.app-shell.theme-light .project-icon-action.primary-action{background:rgba(15, 118, 110,.10);border-color:rgba(15, 118, 110,.22);color:#115e59}
 .app-shell.theme-light .project-icon-action.danger-action{color:#be123c;border-color:rgba(225,29,72,.22)}
 .app-shell.theme-light .project-section-toggle{background:rgba(15,23,42,.04)}
 .app-shell.theme-light .project-section-toggle:hover{background:rgba(15,23,42,.07)}

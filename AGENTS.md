@@ -13,3 +13,10 @@
 
 - Opis folderów: `docs/STRUKTURA_KODU.md`. Nowy kod dodawaj do pliku modułu, którego dotyczy (`src/features/<moduł>/`), a nie do `src/main.jsx`.
 - Przed pull requestem: `npm run check` (build + testy). To samo uruchamia się automatycznie na GitHubie.
+
+## Wygląd: jeden standard dla wszystkich modułów
+
+- Zasady: `docs/STANDARD_WYGLADU.md`, podgląd na żywo: Ustawienia → Wzornik wyglądu. Wartości tylko z `src/design-system/tokens.css`.
+- Przyciski tylko `AppButton` (rozmiary sm 30 / md 36 / lg 44 px), pola `FormField` + `AppInput`/`AppSelect`, statusy `StatusPill`, komunikaty `AppNotice`, kafelki `AppActionTile`.
+- Rozmiar tekstu tylko `var(--fw-text-…)` (12, 13, 14, 16, 20, 24 px), zaokrąglenia `var(--fw-round-…)`, kolory `var(--fw-color-…)`. Żadnych własnych px, #hex ani nowych klas przycisków w modułach.
+- `npm run verify:design` (część `npm run check`) zatrzyma zmianę, która łamie te zasady.

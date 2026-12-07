@@ -22,23 +22,23 @@ export const UI_THEME_TOKEN_DEFINITIONS = [
 export const BUILTIN_UI_THEME_PRESETS = [
   {
     id: 'default-light',
-    name: 'Domyślny jasny',
-    description: 'jasny neutralny',
+    name: 'Fixer — standard',
+    description: 'jasny, akcent morski',
     group: 'light',
     builtIn: true,
     tokens: {
       appBg: '#F6F7F9',
-      panelBg: '#ffffff',
-      tableBg: '#ffffff',
-      border: '#E2E5EA',
+      panelBg: '#FFFFFF',
+      tableBg: '#FFFFFF',
+      border: '#E4E7EB',
       textMain: '#1F2937',
-      textMuted: '#667085',
-      accent: '#2563EB',
-      menuActive: '#1D4ED8',
-      primaryButton: '#2563EB',
-      success: '#16a34a',
-      warning: '#d97706',
-      danger: '#dc2626'
+      textMuted: '#5B6270',
+      accent: '#0F766E',
+      menuActive: '#0F766E',
+      primaryButton: '#0F766E',
+      success: '#15803D',
+      warning: '#B45309',
+      danger: '#B42318'
     }
   },
   {
@@ -159,9 +159,9 @@ export const BUILTIN_UI_THEME_PRESETS = [
       border: '#303747',
       textMain: '#E7EDF6',
       textMuted: '#9AA6B8',
-      accent: '#818CF8',
-      menuActive: '#C7D2FE',
-      primaryButton: '#4F46E5',
+      accent: '#14B8A6',
+      menuActive: '#5EEAD4',
+      primaryButton: '#0F766E',
       success: '#22c55e',
       warning: '#f59e0b',
       danger: '#fb7185'
@@ -327,9 +327,9 @@ export const BUILTIN_UI_THEME_PRESETS = [
       border: '#555E6C',
       textMain: '#F3F5F7',
       textMuted: '#B3BCC8',
-      accent: '#8EA8FF',
-      menuActive: '#D9E2FF',
-      primaryButton: '#526ED0',
+      accent: '#2DD4BF',
+      menuActive: '#99F6E4',
+      primaryButton: '#0F766E',
       success: '#22C55E',
       warning: '#FBBF24',
       danger: '#FB7185'
