@@ -130,9 +130,9 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
   return (
     <ResizableModalFrame
       className="client-modal client-card"
-      storageKey="fixer-client-card"
-      defaultSize={{ width: 860, height: 760 }}
-      minSize={{ width: 600, height: 460 }}
+      storageKey="fixer-client-card-v2"
+      defaultSize={{ width: 760, height: 640 }}
+      minSize={{ width: 600, height: 420 }}
       eyebrow={isNew ? 'Klient' : 'Kartoteka klienta'}
       title={isNew ? 'Nowy klient' : (client?.name || 'Klient bez nazwy')}
       onClose={onClose}
@@ -189,7 +189,7 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
           <section className="client-card-section">
             <h3 className="client-card-section-title">Notatki</h3>
             <div className="client-card-grid">
-              <FormField className="cc-span-4" label="Informacje wewnętrzne o kliencie"><AppTextarea resizeKey="fixer:ui-resize:client-editor:notes" value={form.notes} onChange={(event) => update('notes', event.target.value)} /></FormField>
+              <div className="app-form-field cc-span-4"><AppTextarea aria-label="Notatki wewnętrzne o kliencie" placeholder="Informacje wewnętrzne, widoczne tylko w programie" resizeKey="fixer:ui-resize:client-editor:notes" value={form.notes} onChange={(event) => update('notes', event.target.value)} /></div>
             </div>
           </section>
         </div>}
