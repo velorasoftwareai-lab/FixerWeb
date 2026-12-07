@@ -9,6 +9,7 @@ export {
   AppModal,
   AppButton,
   AppInput,
+  AppSearchInput,
   AppSelect,
   AppTextarea,
   AppTabs,

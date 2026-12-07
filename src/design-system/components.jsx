@@ -14,6 +14,13 @@ export const AppInput = React.forwardRef(function AppInput({ className = '', ...
   return <input ref={ref} className={joinClassNames('app-input', className)} {...props} />;
 });
 
+/**
+ * AppSearchInput — pole wyszukiwania. Przeglądarka nie podpowiada w nim zapisanych loginów ani e-maili.
+ */
+export const AppSearchInput = React.forwardRef(function AppSearchInput({ className = '', ...props }, ref) {
+  return <input ref={ref} type="search" name="fixer-search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-form-type="other" className={joinClassNames('app-input app-search-input', className)} {...props} />;
+});
+
 export function AppSelect({ className = '', children, ...props }) {
   return <select className={joinClassNames('app-input app-select', className)} {...props}>{children}</select>;
 }

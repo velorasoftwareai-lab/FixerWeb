@@ -149,3 +149,9 @@
 .app-shell.theme-light .client-choice-card strong{color:var(--fw-color-text-strong)}
 .project-client-open{border:0;background:none;padding:0;cursor:pointer;color:inherit;text-align:left}
 .project-client-open:hover strong{color:var(--fw-color-primary);text-decoration:underline}
+
+/* Okno „Wybierz klienta”: nazwa z typem i miastem pod spodem, obecny klient wyróżniony. */
+.client-picker-modal .client-picker-name strong{display:flex;align-items:center;gap:var(--fw-gap-2);min-width:0}
+.client-picker-current{flex:0 0 auto;padding:1px 7px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);font-size:var(--fw-text-xs);font-weight:600}
+.client-picker-modal tr.client-picker-current-row td{background:var(--fw-color-primary-soft)}
+.client-picker-modal tbody tr{cursor:pointer}

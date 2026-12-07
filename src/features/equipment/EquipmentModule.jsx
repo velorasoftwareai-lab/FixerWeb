@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Package, Download, FileText, Plus } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createEquipmentRecord, deleteEquipmentRecord, fetchEquipment, updateEquipmentRecord } from '../../services/equipmentService';
 import { fetchEquipmentDictionary, getLocalEquipmentDictionaryNames } from '../../services/equipmentDictionariesService';
@@ -393,7 +393,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
           {EQUIPMENT_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={view === key ? 'active' : ''} onClick={() => { setView(key); setDashboardStatusFilter('all'); }}>{label}<span className="tab-count">{viewCounts[key] ?? 0}</span></button>)}
         </AppTabs>
         <div className="client-filter-bar equipment-filter-bar">
-          <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, nr seryjny, kod" /></label>
+          <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, marka, model, nr seryjny, kod" /></label>
           <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.categories.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Lokalizacja<AppSelect value={filters.location ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}><option value="all">Wszystkie</option>{equipmentFilterOptions.locations.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <label>Producent<AppSelect value={filters.brand ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))}><option value="all">Wszyscy</option>{equipmentFilterOptions.brands.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>

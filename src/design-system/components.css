@@ -746,3 +746,13 @@
 .app-action-tile-primary svg,
 .app-action-tile-primary .app-action-tile-description { color: inherit; opacity: .92; }
 .app-action-tile-primary:hover { background: var(--fw-color-primary-2); border-color: transparent; }
+
+/* Pole wyszukiwania (AppSearchInput): wygląd jak zwykłe pole, bez systemowego stylu "search". */
+.app-search-input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.app-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}

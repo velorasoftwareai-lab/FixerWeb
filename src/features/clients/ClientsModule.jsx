@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, FileText, Plus } from 'lucide-react';
-import { AppButton, AppInput, AppSelect } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord, deleteClientRecord, fetchClients, updateClientRecord } from '../../services/clientsService';
 import { ClientEditor } from './ClientEditor.jsx';
@@ -175,7 +175,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
         <div className="client-filter-bar">
           <label>
             Szukaj
-            <AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, miasto, telefon, email, NIP" />
+            <AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Nazwa, miasto, telefon, email, NIP" />
           </label>
           <label>
             Typ

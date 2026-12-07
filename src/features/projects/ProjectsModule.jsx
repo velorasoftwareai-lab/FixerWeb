@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Plus, RotateCcw } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { fetchClients } from '../../services/clientsService';
 import { DEFAULT_ORGANIZER_CATEGORIES, deleteOrganizerTask, fetchOrganizerCategories, fetchOrganizerTasks, createOrganizerTask, reorderOrganizerTasks, updateOrganizerTask } from '../../services/organizerService';
@@ -1350,7 +1350,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
             <button type="button" className="project-icon-action projects-left-collapse-button" onClick={() => setLeftCollapsed(true)} aria-label="Zwiń listę" title="Zwiń listę"><ChevronLeft size={15} /></button>
           </AppTabs>
           <div className="client-filter-bar project-filter-bar projects-filter-bar">
-            <label>Szukaj<AppInput placeholder="Nazwa, klient, opis" value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} /></label>
+            <label>Szukaj<AppSearchInput placeholder="Nazwa, klient, opis" value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} /></label>
             <label>Status<AppSelect value={filters.status ?? ''} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
               <option value="">Wszystkie</option>
               {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTabs } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
 import { createServiceOrderRecord, deleteServiceOrderRecord, fetchServiceOrders, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderRecord } from '../../services/serviceOrdersService';
@@ -348,7 +348,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
         {SERVICE_VIEWS.map(([key, label]) => <button key={key} type="button" aria-selected={view === key} className={`${view === key ? 'active' : ''}${key === 'overdue' && viewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => setView(key)}>{label}<span className="tab-count">{viewCounts[key]}</span></button>)}
       </AppTabs>
       <div className="client-filter-bar service-filter-bar">
-        <label>Szukaj<AppInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, urządzenie, nr seryjny, opis" /></label>
+        <label>Szukaj<AppSearchInput value={filters.search ?? ''} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} placeholder="Numer, klient, urządzenie, nr seryjny, opis" /></label>
         <label>Status<AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></label>
         <label>Priorytet<AppSelect value={filters.priority ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, priority: event.target.value }))}><option value="all">Wszystkie</option>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></label>
         <label>Kategoria<AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{serviceCategoryOptions.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></label>

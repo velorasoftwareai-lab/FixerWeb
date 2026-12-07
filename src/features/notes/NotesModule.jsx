@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pin, Plus, Trash2, List, Columns3 } from 'lucide-react';
-import { AppButton, AppInput, SaveStatusIndicator, ButtonSecondary, FormField, EmptyState } from '../../design-system';
+import { AppButton, AppInput, SaveStatusIndicator, ButtonSecondary, FormField, EmptyState, AppSearchInput } from '../../design-system';
 import { createNote, deleteNote, fetchNotes, NOTE_COLORS, NOTE_STATUSES, reorderNotes, updateNote } from '../../services/notesService';
 import NoteRichTextEditor from '../../components/NoteRichTextEditor.jsx';
 import { noteContentPreviewText, noteMatchesSearch } from '../../utils/noteContent.js';
@@ -478,7 +478,7 @@ export function NotatkiModule({ isActive = false }) {
 
         <section className="panel service-list-panel rentals-records-section projects-list-panel notes-list-panel">
           <div className="module-filters project-filter-bar">
-            <AppInput ref={searchInputRef} placeholder="Szukaj..." value={filters.search ?? ''} onChange={(e) => setFilters((current) => ({ ...current, search: e.target.value }))} />
+            <AppSearchInput ref={searchInputRef} placeholder="Szukaj..." value={filters.search ?? ''} onChange={(e) => setFilters((current) => ({ ...current, search: e.target.value }))} />
           </div>
           {(filters.view ?? 'list') === 'board'
             ? <NotesBoardView notes={sortedRows} selectedNoteId={selectedNoteId} onSelectNote={selectNote} />
