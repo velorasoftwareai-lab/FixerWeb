@@ -6,6 +6,7 @@ import { createClientRecord } from '../../services/clientsService';
 import { createProjectTask, deleteProjectTask, createProjectSection, updateProjectSection, deleteProjectSection, fetchProjectSections, fetchProjectAllComments, fetchProjectTasks, WORK_STATUSES, WORK_DONE_STATUS, getDefaultWorkPriority, isCompletedStatus, normalizeWorkPriority, normalizeWorkStatus, normalizeAccentColor, updateProjectTask } from '../../services/projectsService';
 import { DEFAULT_WORK_PRIORITIES } from '../../services/workDictionariesService';
 import { ClientEditor } from '../clients/ClientEditor.jsx';
+import { saveClientRecord } from '../clients/clientSave.js';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { ProjectTaskEditor, generateNextProjectNumber } from './ProjectTaskEditor.jsx';
 import { ProjectColorPicker, ProjectSectionContextMenu, ProjectSectionRenameModal, getDefaultProjectSectionAccentColor, resolveProjectAccentColor } from './projectUi.jsx';
@@ -52,6 +53,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
   const [notice, setNotice] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [clientPickerOpen, setClientPickerOpen] = useState(false);
+  const [clientCardOpen, setClientCardOpen] = useState(false);
   const [clientEditorOpen, setClientEditorOpen] = useState(false);
   const [historyTasksCollapsed, setHistoryTasksCollapsed] = useState(true);
   const [localClients, setLocalClients] = useState(() => Array.isArray(clients) ? clients : []);
@@ -65,23 +67,23 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
 
   const openNewClientEditor = () => { setClientPickerOpen(false); setClientEditorOpen(true); };
 
+  const applySavedClient = (saved) => {
+    setLocalClients((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
+    set('client_id', saved.id);
+  };
   const saveNewClientFromProject = async (clientForm) => {
-    const payload = {
-      name: clientForm.name, type: clientForm.type, client_kind: clientForm.client_kind,
-      phone: clientForm.phone, email: clientForm.email, street: clientForm.street,
-      building_number: clientForm.building_number, apartment_number: clientForm.apartment_number,
-      postal_code: clientForm.postal_code, city: clientForm.city, country: clientForm.country,
-      nip: clientForm.type === 'Firma' ? clientForm.nip : '',
-      regon: clientForm.type === 'Firma' ? clientForm.regon : '',
-      notes: clientForm.notes
-    };
-    if (!clientForm.name?.trim()) { alert('Nazwa klienta jest wymagana.'); return; }
-    if (!isSupabaseConfigured) { alert('Brak konfiguracji bazy danych Supabase. Dane klientów nie mogą zostać zapisane.'); return; }
-    const result = await createClientRecord(payload);
-    if (result.error) { alert(humanizeError(result.error, 'client')); return; }
+    const result = await saveClientRecord(clientForm);
+    if (result.error) return { error: result.error };
     setClientEditorOpen(false);
-    setLocalClients((current) => [result.data, ...current.filter((c) => c.id !== result.data.id)]);
-    set('client_id', result.data.id);
+    applySavedClient(result.data);
+    return { error: null };
+  };
+  const saveClientFromCard = async (clientForm) => {
+    const result = await saveClientRecord(clientForm);
+    if (result.error) return { error: result.error };
+    setClientCardOpen(false);
+    applySavedClient(result.data);
+    return { error: null };
   };
 
   const [sections, setSections] = useState([]);
@@ -389,7 +391,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
             <FormField className="sc-span-2" label="Klient">
               <div className="client-choice-row">
                 {selectedClient
-                  ? <span className="project-client-chip"><strong>{selectedClient.name}</strong><span className="project-client-actions"><button type="button" className="project-icon-action" onClick={() => setClientPickerOpen(true)} aria-label="Zmień klienta" title="Zmień klienta"><Search size={14} /></button><button type="button" className="project-icon-action danger-action" onClick={() => set('client_id', '')} aria-label="Usuń powiązanie klienta" title="Usuń powiązanie klienta"><X size={14} /></button></span></span>
+                  ? <span className="project-client-chip"><button type="button" className="project-client-open" onClick={() => setClientCardOpen(true)} title="Otwórz kartotekę klienta"><strong>{selectedClient.name}</strong></button><span className="project-client-actions"><button type="button" className="project-icon-action" onClick={() => setClientPickerOpen(true)} aria-label="Zmień klienta" title="Zmień klienta">Zmień</button><button type="button" className="project-icon-action danger-action" onClick={() => set('client_id', '')} aria-label="Usuń powiązanie klienta" title="Usuń powiązanie klienta"><X size={14} /></button></span></span>
                   : canSaveProject && <ButtonSecondary size="sm" onClick={() => setClientPickerOpen(true)}>Wybierz klienta</ButtonSecondary>}
               </div>
             </FormField>
@@ -498,6 +500,8 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
     </ResizableModalFrame>
 
     {clientPickerOpen && <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={(client) => { set('client_id', client.id ?? client.localId); setClientPickerOpen(false); }} onCreateClient={openNewClientEditor} />}
+
+    {clientCardOpen && selectedClient && <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />}
 
     {clientEditorOpen && <ClientEditor client={null} initialTab="data" onClose={() => { setClientEditorOpen(false); setClientPickerOpen(true); }} onSave={saveNewClientFromProject} />}
 
