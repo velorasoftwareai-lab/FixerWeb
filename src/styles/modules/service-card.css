@@ -126,3 +126,7 @@
 .projects-view-tabs .projects-left-collapse-button{margin-left:auto}
 .projects-filter-bar.projects-filter-bar{display:grid;grid-template-columns:minmax(200px,1fr) minmax(130px,180px) minmax(130px,180px);gap:var(--fw-gap-2) var(--fw-gap-3);align-items:end}
 .work-type-pill.work-type-pill-compact{min-width:0;width:auto;padding:0 8px}
+.modal-card.service-card .app-form-field small.ds-error-message{color:var(--fw-color-danger-text);font-size:var(--fw-text-sm);font-weight:500}
+.modal-card.service-card .app-form-field.has-error input{border-color:var(--fw-color-danger)!important;box-shadow:0 0 0 1px var(--fw-color-danger)}
+.work-list-item-title .service-device-cell{flex:1 1 auto}
+.work-list-item-title .service-device-cell > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}

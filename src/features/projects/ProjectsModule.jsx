@@ -637,29 +637,27 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   };
 
   const activeColumns = [
-    { key: 'type_label', label: 'Typ', width: 92, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
+    { key: 'type_label', label: 'Typ', width: 84, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
       renderCell: (row) => row._workType === 'project'
         ? <div className="work-list-item-title">
           {canEditProjects && <TaskDoneToggle done={isCompletedStatus(row._source?.status)} onToggle={() => setProjectStatus(row._source, WORK_DONE_STATUS)} />}
-          <ProjectTableTitle project={row._source} title={row.displayTitle} titleClassName="work-title-project" />
+          <span className="service-device-cell"><ProjectTableTitle project={row._source} title={row.displayTitle} titleClassName="work-title-project" />{row.client_name && <small>{row.client_name}</small>}</span>
         </div>
         : <div className="work-list-item-title">
           {canEditProjects && <TaskDoneToggle done={isCompletedStatus(row._source?.status)} onToggle={() => setSimpleTaskStatus(row._source, isCompletedStatus(row._source?.status) ? WORK_STATUSES[0] : WORK_DONE_STATUS)} />}
-          <span className={row._source?.archived || isCompletedStatus(row._source?.status) ? 'work-title-done' : ''}>{row.displayTitle}</span>
+          <span className="service-device-cell"><span className={row._source?.archived || isCompletedStatus(row._source?.status) ? 'work-title-done' : ''}>{row.displayTitle}</span>{row.client_name && <small>{row.client_name}</small>}</span>
         </div>
     },
-    { key: 'client_name', label: 'Klient / powiązanie', width: 200 },
-    { key: 'status', label: 'Status', width: 150, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
-    { key: 'priority', label: 'Priorytet', width: 120, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.priority} statuses={workPriorityNames} onStatusChange={(priority) => row._workType === 'project' ? setProjectPriority(row._source, priority) : setSimpleTaskPriority(row._source, priority)} /> : <StatusPill value={row.priority} /> },
-    { key: 'due_display', label: 'Termin', width: 124, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.due_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : row.due_display },
-    { key: 'created_display', label: 'Utworzono', width: 104 }
+    { key: 'status', label: 'Status', width: 136, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
+    { key: 'priority', label: 'Priorytet', width: 108, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.priority} statuses={workPriorityNames} onStatusChange={(priority) => row._workType === 'project' ? setProjectPriority(row._source, priority) : setSimpleTaskPriority(row._source, priority)} /> : <StatusPill value={row.priority} /> },
+    { key: 'due_display', label: 'Termin', width: 116, renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.due_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : row.due_display },
   ];
 
   const historyColumns = [
-    { key: 'type_label', label: 'Typ', width: 92, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
+    { key: 'type_label', label: 'Typ', width: 84, renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
@@ -673,9 +671,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           <ProjectTableTitle project={row._project ?? row} title={row.displayTitle} titleClassName={isCompletedStatus(row.status) ? 'work-title-project work-title-done' : 'work-title-project'} />
         </div>
     },
-    { key: 'client_name', label: 'Klient / powiązanie', width: 200 },
-    { key: 'status', label: 'Status', width: 150, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'task' ? setSimpleTaskStatus(row._source ?? row, status) : setProjectStatus(row._project ?? row, status)} /> : <StatusPill value={row.status} /> },
-    { key: 'priority', label: 'Priorytet', width: 110, renderCell: (row) => <StatusPill value={row.priority} /> },
+    { key: 'status', label: 'Status', width: 136, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'task' ? setSimpleTaskStatus(row._source ?? row, status) : setProjectStatus(row._project ?? row, status)} /> : <StatusPill value={row.status} /> },
     { key: 'due_display', label: 'Termin', width: 104 },
     { key: 'completed_display', label: 'Zakończono', width: 104 }
   ];
