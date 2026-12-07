@@ -56,6 +56,7 @@
   --fw-color-primary: #0f766e;
   --fw-color-primary-2: #115e59;
   --fw-color-on-primary: #ffffff;
+  --fw-color-overlay: rgba(17, 24, 39, .4);
   --fw-color-button-primary: #0f766e;
   --fw-color-menu-active: #0f766e;
   --fw-color-primary-soft: rgba(15, 118, 110, .08);

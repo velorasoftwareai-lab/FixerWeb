@@ -1,0 +1,202 @@
+/*
+ * Wersja na tablet i telefon (styl A+C).
+ * ≤ 1024 px: menu boczne chowa się pod przyciskiem „Menu” w topbarze.
+ * ≤ 640 px: okna na cały ekran, filtry jeden pod drugim, tabele przewijane w poziomie.
+ * Kontrolki na ekranach dotykowych mają min. 44 px (--fw-control-lg).
+ */
+.app-shell .topbar .mobile-nav-toggle,
+.mobile-nav-backdrop{
+  display:none;
+}
+.topbar-title{
+  display:flex;
+  align-items:center;
+  gap:var(--fw-gap-2);
+  min-width:0;
+}
+
+@media (max-width: 1024px){
+  .app-shell,
+  .app-shell.sidebar-collapsed{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .app-shell .sidebar{
+    position:fixed;
+    inset:0 auto 0 0;
+    z-index:120;
+    width:min(280px,86vw);
+    transform:translateX(-102%);
+    transition:transform .2s ease;
+    box-shadow:var(--fw-shadow-modal);
+  }
+  .app-shell.mobile-nav-open .sidebar{
+    transform:none;
+  }
+  .app-shell.sidebar-collapsed .sidebar .nav-item span,
+  .app-shell.sidebar-collapsed .sidebar-header div{
+    display:initial;
+  }
+  .mobile-nav-backdrop{
+    display:block;
+    position:fixed;
+    inset:0;
+    z-index:110;
+    border:0;
+    padding:0;
+    background:var(--fw-color-overlay);
+  }
+  .app-shell .topbar .mobile-nav-toggle{
+    display:inline-flex;
+  }
+  .app-shell .sidebar{
+    height:100%;
+    border-bottom:0;
+  }
+  .app-shell .nav-list{
+    grid-auto-flow:row;
+    grid-auto-columns:auto;
+    overflow-x:visible;
+    overflow-y:auto;
+  }
+  .app-shell .sidebar-footer{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  .app-shell .sidebar{
+    overflow:hidden auto;
+  }
+  .app-shell .sidebar-footer > .ghost-button:not(.danger){
+    display:none; /* „Zwiń panel” nie ma sensu na telefonie */
+  }
+  .app-shell .main-area{
+    min-width:0;
+    height:auto;
+    min-height:100vh;
+    overflow:visible;
+  }
+  .app-shell .page-content,
+  .app-shell.compact .page-content{
+    height:auto;
+    overflow:visible;
+  }
+  .app-shell .module-page{
+    display:flex;
+    flex-direction:column;
+    height:auto;
+    min-height:0;
+  }
+  .app-shell .module-page > .panel{
+    flex:0 0 auto;
+    min-height:0;
+  }
+  .app-shell .module-page > .panel:has(.table-scroll){
+    min-height:60vh;
+    display:flex;
+    flex-direction:column;
+  }
+  .app-shell .topbar{
+    height:auto;
+    flex-wrap:wrap;
+    gap:var(--fw-gap-2);
+    padding:var(--fw-gap-3) var(--fw-gap-4);
+  }
+  .app-shell .topbar-actions{
+    flex:1 1 100%;
+    min-width:0;
+  }
+  .app-shell .global-search-wrapper{
+    min-width:0;
+  }
+  .app-shell .page-content{
+    padding:var(--fw-gap-3);
+  }
+  .app-shell .dashboard-panels-grid{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:none;
+    height:auto;
+  }
+  .app-shell .table-scroll{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  .app-shell .table-scroll > table{
+    min-width:880px;
+  }
+}
+
+@media (max-width: 640px){
+  .app-shell .topbar h1{
+    font-size:var(--fw-text-lg);
+  }
+  .app-shell .dashboard-quick-actions{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .app-shell .app-action-tile{
+    min-height:96px;
+    padding:var(--fw-gap-3);
+  }
+  .app-shell .dashboard-metrics-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .app-section-header,
+  .app-section-actions,
+  .app-shell .module-actions,
+  .app-shell .module-toolbar,
+  .app-shell .filters,
+  .app-shell .filter-bar,
+  .app-shell .client-filter-bar{
+    flex-wrap:wrap;
+  }
+  .app-shell .filters > *,
+  .app-shell .filter-bar > *,
+  .app-shell .client-filter-bar > *{
+    flex:1 1 100%;
+    min-width:0;
+  }
+  .app-shell .app-button,
+  .app-shell .app-input,
+  .app-shell .app-select{
+    min-height:var(--fw-control-lg);
+  }
+  .app-shell .app-input,
+  .app-shell .app-select,
+  .app-shell input,
+  .app-shell select,
+  .app-shell textarea{
+    font-size:var(--fw-text-md); /* 16 px: telefon nie powiększa ekranu przy wpisywaniu */
+  }
+  .app-shell .client-filter-bar{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .app-section-header{
+    flex-wrap:wrap;
+    gap:var(--fw-gap-2);
+  }
+  .app-section-actions{
+    flex-wrap:wrap;
+  }
+  .modal-backdrop .app-section-header .app-section-title{
+    flex:1 1 100%;
+  }
+  .modal-backdrop{
+    padding:0;
+    align-items:stretch;
+  }
+  .modal-backdrop > .modal-card,
+  .modal-backdrop > .ds-modal,
+  .modal-backdrop > .app-modal,
+  .modal-backdrop > [role="dialog"]{
+    position:fixed !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    max-width:none !important;
+    max-height:none !important;
+    border-radius:0;
+    transform:none !important;
+  }
+  .modal-resize-handle{
+    display:none;
+  }
+}

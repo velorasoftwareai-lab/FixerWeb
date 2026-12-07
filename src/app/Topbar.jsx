@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Search, Settings, Sun, Moon, SunMoon } from 'lucide-react';
+import { Menu, Search, Settings, Sun, Moon, SunMoon } from 'lucide-react';
 import { NotificationsBell } from './AppChrome.jsx';
 import { searchGlobalRecords } from '../services/globalSearchService';
 import { StatusPill } from '../shared/statusColors.jsx';
@@ -36,7 +36,7 @@ export function getColorThemeIcon(mode) {
   return Moon;
 }
 
-export function Topbar({ module, globalSearch, setGlobalSearch, onOpenGlobalResult, dashboardEditMode = false, onToggleDashboardEdit, colorTheme, onChangeColorTheme, onNavigate, allowedModuleIds = null }) {
+export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch, onOpenGlobalResult, dashboardEditMode = false, onToggleDashboardEdit, colorTheme, onChangeColorTheme, onNavigate, allowedModuleIds = null }) {
   const [searchGroups, setSearchGroups] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -127,7 +127,10 @@ export function Topbar({ module, globalSearch, setGlobalSearch, onOpenGlobalResu
 
   return (
     <header className="topbar">
-      <div><h1>{module.label}</h1></div>
+      <div className="topbar-title">
+        <button type="button" className="icon-button mobile-nav-toggle" onClick={onOpenMobileNav} aria-label="Otwórz menu" title="Menu"><Menu size={18} /></button>
+        <h1>{module.label}</h1>
+      </div>
       <div className="topbar-actions">
         <div className="global-search-wrapper" ref={searchRef}>
           <div className={`global-search ${searchOpen && trimmedSearch.length >= 2 ? 'active' : ''}`}>
