@@ -10,11 +10,13 @@
     "verify:settings": "node scripts/verify-app-settings-priority.mjs",
     "verify:migrations": "node scripts/verify-migration-order.mjs",
     "audit:prod": "npm audit --omit=dev",
-    "check": "npm run build && npm run test && npm run verify:settings && npm run verify:migrations",
+    "check": "npm run build && npm run test && npm run verify:settings && npm run verify:migrations && npm run verify:design",
     "check:full": "npm run check && npm run audit:prod",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:design": "node scripts/verify-design-standard.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
     "@supabase/supabase-js": "^2.45.4",
     "@tiptap/extension-link": "^3.31.3",
     "@tiptap/extension-placeholder": "^3.31.3",

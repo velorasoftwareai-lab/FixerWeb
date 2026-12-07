@@ -10,7 +10,7 @@ Teraz `main.jsx` tylko uruchamia aplikację, a kod jest podzielony na foldery:
 | `src/documents/` | Dokumenty do druku: szablony (`documentTemplates.js`), projektant układu (`designerLayout.js`), składanie HTML do druku (`documentRender.js`), ustawienia i numeracja |
 | `src/shared/` | Elementy wspólne dla wielu modułów: `DataTable.jsx`, okna (`dialogs.jsx`, `floatingModal.jsx`), eksport CSV/PDF, walidacja, kolory statusów |
 | `src/services/` | Odczyt i zapis w bazie Supabase (bez zmian) |
-| `src/design-system/` | Przyciski, pola, okna, kolory (bez zmian) |
+| `src/design-system/` | Standard wyglądu: tokeny (tokens.css), przyciski, pola, okna, kafelki — zasady w `docs/STANDARD_WYGLADU.md` |
 | `tests/` | Automatyczne testy (`npm test`) |
 
 ## Testy

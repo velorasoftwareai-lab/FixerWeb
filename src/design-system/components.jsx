@@ -211,6 +211,20 @@ export function IconButton({ className = '', type = 'button', label, children, .
   return <button type={type} className={joinClassNames('ds-icon-button', className)} aria-label={label} title={label} {...props}>{children}</button>;
 }
 
+/**
+ * AppActionTile — duży kafelek szybkiej akcji (pulpit, ekrany dotykowe).
+ * tone="primary" tylko dla jednej, najważniejszej akcji na ekranie.
+ */
+export function AppActionTile({ className = '', type = 'button', tone = 'default', icon: Icon, title, description, ...props }) {
+  return <button type={type} className={joinClassNames('app-action-tile', tone === 'primary' ? 'app-action-tile-primary' : '', className)} {...props}>
+    {Icon && <Icon size={24} aria-hidden="true" />}
+    <span className="app-action-tile-text">
+      <span className="app-action-tile-title">{title}</span>
+      {description && <span className="app-action-tile-description">{description}</span>}
+    </span>
+  </button>;
+}
+
 export function ModalCloseButton({ className = '', type = 'button', label = 'Zamknij', onClick }) {
   return <button type={type} className={joinClassNames('ds-modal-close-button', className)} onClick={onClick} aria-label={label} title={label}>
     <X size={16} aria-hidden="true" />

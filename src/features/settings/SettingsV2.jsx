@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List } from 'lucide-react';
+import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { addClientTypeRecord, deleteClientTypeRecord, fetchClientTypes, resetClientTypesRecords, updateClientTypeRecord } from '../../services/clientTypesService';
@@ -28,6 +28,7 @@ import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { getRentalBaseItems } from '../rentals/rentalMoney.js';
 import { DictionaryEditor } from './DictionaryEditor.jsx';
 import { DocumentDesignerPanel } from './DocumentDesignerPanel.jsx';
+import { StyleGuidePanel } from './StyleGuidePanel.jsx';
 import { DEFAULT_COMPANY_PROFILE, getCompanyProfile, isEmptyCompanyProfile, persistCompanyProfile, saveCompanyProfile } from './companyProfile.js';
 import { CompanySettingsPanel, DictionariesSettingsPanel, DocumentsSettingsPanel, IntegrationsSettingsPanel, InterfaceSettingsPanel, SettingsNavigation, SettingsSearch, SettingsSectionShell, SystemSettingsPanel } from './settingsLayout.jsx';
 import { formatCompanyAddress, formatCompanyContact, formatCompanyTaxData } from '../../shared/companyFormatting.js';
@@ -74,6 +75,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'documents', label: 'Dokumenty i szablony', icon: FileText, description: 'Szablony, numeracja, profil firmy i projektant.' },
       { id: 'integrations', label: 'Integracje', icon: CalendarDays, description: 'Kalendarz, powiadomienia, import, eksport i przyszłe połączenia.' },
       { id: 'system', label: 'System', icon: Settings, description: 'Backup, restore, diagnostyka, migracje i przyszła administracja.' },
+      { id: 'styleguide', label: 'Wzornik wyglądu', icon: Palette, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
       ...(isAdmin ? [{ id: 'users', label: 'Użytkownicy i uprawnienia', icon: ShieldCheck, description: 'Konta, role, statusy i przyszłe permissions.' }] : [])
     ];
   const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'interface');
@@ -2466,6 +2468,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
           <p className="muted">Numerację projektów można skonfigurować w sekcji <strong>Dokumenty → Numeracja</strong>.</p>
         </div>
       </div></DictionariesSettingsPanel>}
+
+      {activeSection === 'styleguide' && <StyleGuidePanel />}
 
       {activeSection === 'integrations' && <IntegrationsSettingsPanel><div className="documents-settings-pane documents-workspace documents-v2-workspace settings-subsystem-workspace integration-subsystem-workspace">
         <aside className="documents-nav-panel documents-v2-nav settings-subsystem-nav">

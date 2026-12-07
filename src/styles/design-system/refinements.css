@@ -76,9 +76,9 @@
 .secondary-button { font-weight: 500; }
 .file-button { font-weight: 500; }
 /* Hardcoded 40 px heights → align with --fixer-button-height (36 px) */
-.module-actions .module-action-button { min-height: 36px; }
-.theme-choice-button { min-height: 36px; }
-.compact-settings-form .primary-button { min-height: 36px; }
+.module-actions .module-action-button { min-height: var(--fw-control-md); }
+.theme-choice-button { min-height: var(--fw-control-md); }
+.compact-settings-form .primary-button { min-height: var(--fw-control-md); }
 
 /* ── Status pills (keep slightly heavier for legibility at 12 px) ── */
 .status-pill { font-weight: 700; }
@@ -276,13 +276,13 @@
 
 /* Row context menu buttons (record actions) */
 .row-context-menu button {
-  font-size: 13px;
+  font-size: var(--fw-text-sm);
   font-weight: 500;
 }
 
 /* Column chooser menu labels */
 .column-context-menu label {
-  font-size: 13px;
+  font-size: var(--fw-text-sm);
 }
 
 /* Destructive action colour — danger token, visible on dark background */

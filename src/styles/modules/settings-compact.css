@@ -33,27 +33,27 @@
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header .eyebrow {
   margin-bottom: 1px;
-  font-size: 9px;
+  font-size: var(--fw-text-xs);
   letter-spacing: .12em;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fw-text-md);
   line-height: 1.15;
   font-weight: var(--fw-weight-semibold);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header .muted {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fw-text-xs);
   line-height: 1.3;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-search-field .app-input {
-  height: 32px;
-  min-height: 32px;
-  font-size: 12px;
+  height: var(--fw-control-sm);
+  min-height: var(--fw-control-sm);
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-search-wrap .settings-search-results {
@@ -88,7 +88,7 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--fw-radius-md);
-  font-size: 12.5px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-sidebar-item.active {
@@ -108,9 +108,9 @@
 }
 
 .settings-module-page:not(.documents-module-page) .settings-sub-tab {
-  min-height: 30px;
+  min-height: var(--fw-control-sm);
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-screen,
@@ -135,19 +135,19 @@
 .settings-module-page:not(.documents-module-page) .settings-section-title h4,
 .settings-module-page:not(.documents-module-page) .settings-card h3 {
   margin-bottom: 2px;
-  font-size: 13.5px;
+  font-size: var(--fw-text-sm);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-card-header .eyebrow {
   margin-bottom: 2px;
-  font-size: 9px;
+  font-size: var(--fw-text-xs);
   letter-spacing: .1em;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-card-header .muted,
 .settings-module-page:not(.documents-module-page) .settings-section-title .muted,
 .settings-module-page:not(.documents-module-page) .settings-card > .muted {
-  font-size: 11px;
+  font-size: var(--fw-text-xs);
   line-height: 1.3;
 }
 
@@ -166,9 +166,9 @@
 }
 
 .settings-module-page:not(.documents-module-page) .theme-choice-button {
-  min-height: 32px;
+  min-height: var(--fw-control-sm);
   padding-inline: 11px;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-toggle-grid {
@@ -182,11 +182,11 @@
 }
 
 .settings-module-page:not(.documents-module-page) .settings-option-row strong {
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-option-row small {
-  font-size: 10.5px;
+  font-size: var(--fw-text-xs);
   line-height: 1.25;
 }
 
@@ -203,7 +203,7 @@
   gap: 8px;
   color: var(--fw-color-text-soft);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
   font-weight: var(--fw-weight-semibold);
   list-style: none;
 }
@@ -221,7 +221,7 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--fw-color-primary) 10%, transparent);
   color: var(--fw-color-menu-active);
-  font-size: 16px;
+  font-size: var(--fw-text-md);
   line-height: 1;
   transition: transform .14s ease;
 }
@@ -232,7 +232,7 @@
 
 .settings-advanced-disclosure > summary small {
   color: var(--fw-color-text-muted);
-  font-size: 10.5px;
+  font-size: var(--fw-text-xs);
   font-weight: var(--fw-weight-body);
 }
 

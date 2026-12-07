@@ -1,3 +1,4 @@
+import '@fontsource-variable/inter';
 import './design-system/tokens.css';
 import './design-system/components.css';
 import './styles.css';

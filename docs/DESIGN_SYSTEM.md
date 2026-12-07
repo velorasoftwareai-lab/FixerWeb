@@ -1,3 +1,5 @@
+> **Aktualny standard: `docs/STANDARD_WYGLADU.md`** (styl A+C, grudzień 2026). Ten plik opisuje historię warstw V1/V2.
+
 # FIXER WEB DESIGN SYSTEM v2
 
 ## Status
