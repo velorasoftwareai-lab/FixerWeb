@@ -38,7 +38,7 @@
   --fw-round-xl: 16px;     /* okna (kartoteki) */
   --fw-round-pill: 999px;  /* znaczniki statusu, avatary */
 
-  /* --- Kolory (styl A: jasny, akcent morski) --- */
+  /* --- Kolory (styl A: jasny, akcent granatowy) --- */
   --fw-color-app-bg: #f6f7f9;
   --fw-color-surface: #ffffff;
   --fw-color-surface-strong: #ffffff;
@@ -46,23 +46,23 @@
   --fw-color-section-soft: #f1f3f5;
   --fw-color-border: #e4e7eb;
   --fw-color-border-strong: #d5dae1;
-  --fw-color-border-hover: rgba(15, 118, 110, .35);
+  --fw-color-border-hover: rgba(30, 58, 138, .35);
   --fw-color-text: #1f2937;
   --fw-color-text-strong: #111827;
   --fw-color-text-muted: #5b6270;
   --fw-color-text-soft: #374151;
   --fw-color-table-bg: #ffffff;
 
-  --fw-color-primary: #0f766e;
-  --fw-color-primary-2: #115e59;
+  --fw-color-primary: #1e3a8a;
+  --fw-color-primary-2: #172e6e;
   --fw-color-on-primary: #ffffff;
   --fw-color-overlay: rgba(17, 24, 39, .4);
-  --fw-color-button-primary: #0f766e;
-  --fw-color-menu-active: #0f766e;
-  --fw-color-primary-soft: rgba(15, 118, 110, .08);
-  --fw-color-primary-border: rgba(15, 118, 110, .30);
-  --fw-color-selection: rgba(15, 118, 110, .08);
-  --fw-color-selection-bar: rgba(15, 118, 110, .55);
+  --fw-color-button-primary: #1e3a8a;
+  --fw-color-menu-active: #1e3a8a;
+  --fw-color-primary-soft: rgba(30, 58, 138, .08);
+  --fw-color-primary-border: rgba(30, 58, 138, .30);
+  --fw-color-selection: rgba(30, 58, 138, .08);
+  --fw-color-selection-bar: rgba(30, 58, 138, .55);
   --fw-color-hover: rgba(17, 24, 39, .04);
 
   --fw-color-success: #15803d;
@@ -74,9 +74,9 @@
   --fw-color-danger: #b42318;
   --fw-color-danger-bg: #fee4e2;
   --fw-color-danger-text: #9f1d14;
-  --fw-color-info: #1d4ed8;
-  --fw-color-info-bg: #dbeafe;
-  --fw-color-info-text: #1e3a8a;
+  --fw-color-info: #6d28d9;
+  --fw-color-info-bg: #ede9fe;
+  --fw-color-info-text: #5b21b6;
 
   /* --- Dawne nazwy: wskazują na skalę powyżej (nie dodawać nowych) --- */
   --fw-space-1: var(--fw-gap-1);
@@ -189,20 +189,20 @@
   --fw-color-section-soft: rgba(255, 255, 255, .055);
   --fw-color-border: rgba(226, 232, 240, .10);
   --fw-color-border-strong: rgba(226, 232, 240, .14);
-  --fw-color-border-hover: rgba(45, 212, 191, .34);
+  --fw-color-border-hover: rgba(107, 134, 217, .34);
   --fw-color-text: #e7edf6;
   --fw-color-text-strong: #f8fafc;
   --fw-color-text-muted: #9aa6b8;
   --fw-color-text-soft: #c7d0df;
   --fw-color-table-bg: transparent;
-  --fw-color-primary: #14b8a6;
-  --fw-color-primary-2: #0d9488;
-  --fw-color-button-primary: #0f766e;
-  --fw-color-menu-active: #5eead4;
-  --fw-color-primary-soft: rgba(45, 212, 191, .14);
-  --fw-color-primary-border: rgba(45, 212, 191, .38);
-  --fw-color-selection: rgba(45, 212, 191, .16);
-  --fw-color-selection-bar: rgba(45, 212, 191, .70);
+  --fw-color-primary: #4a67c7;
+  --fw-color-primary-2: #2f4ea8;
+  --fw-color-button-primary: #1e3a8a;
+  --fw-color-menu-active: #93a9ea;
+  --fw-color-primary-soft: rgba(107, 134, 217, .14);
+  --fw-color-primary-border: rgba(107, 134, 217, .38);
+  --fw-color-selection: rgba(107, 134, 217, .16);
+  --fw-color-selection-bar: rgba(107, 134, 217, .70);
   --fw-color-hover: rgba(148, 163, 184, .08);
   --fw-color-success: #22c55e;
   --fw-color-success-bg: rgba(34, 197, 94, .16);
@@ -213,9 +213,9 @@
   --fw-color-danger: #fb7185;
   --fw-color-danger-bg: rgba(239, 68, 68, .16);
   --fw-color-danger-text: #fecaca;
-  --fw-color-info: #60a5fa;
-  --fw-color-info-bg: rgba(59, 130, 246, .16);
-  --fw-color-info-text: #bfdbfe;
+  --fw-color-info: #a78bfa;
+  --fw-color-info-bg: rgba(139, 92, 246, .18);
+  --fw-color-info-text: #ddd6fe;
   --fw-shadow-panel: 0 8px 24px rgba(0, 0, 0, .18);
   --fw-shadow-modal: 0 18px 54px rgba(0, 0, 0, .38);
   --fw-shadow-menu: 0 14px 34px rgba(0, 0, 0, .30);
@@ -230,18 +230,18 @@
   --fw-color-section-soft: rgba(255, 255, 255, .08);
   --fw-color-border: rgba(241, 245, 249, .16);
   --fw-color-border-strong: rgba(241, 245, 249, .22);
-  --fw-color-border-hover: rgba(45, 212, 191, .42);
+  --fw-color-border-hover: rgba(107, 134, 217, .42);
   --fw-color-text: #f3f5f7;
   --fw-color-text-strong: #ffffff;
   --fw-color-text-muted: #b3bcc8;
   --fw-color-text-soft: #d9dfe7;
   --fw-color-table-bg: #3a414d;
-  --fw-color-button-primary: #0f766e;
-  --fw-color-menu-active: #99f6e4;
-  --fw-color-primary-soft: rgba(45, 212, 191, .20);
-  --fw-color-primary-border: rgba(45, 212, 191, .42);
-  --fw-color-selection: rgba(45, 212, 191, .22);
-  --fw-color-selection-bar: rgba(45, 212, 191, .72);
+  --fw-color-button-primary: #1e3a8a;
+  --fw-color-menu-active: #bccbf5;
+  --fw-color-primary-soft: rgba(107, 134, 217, .20);
+  --fw-color-primary-border: rgba(107, 134, 217, .42);
+  --fw-color-selection: rgba(107, 134, 217, .22);
+  --fw-color-selection-bar: rgba(107, 134, 217, .72);
   --fw-color-hover: rgba(255, 255, 255, .09);
   --fw-color-success: #22c55e;
   --fw-color-warning: #fbbf24;

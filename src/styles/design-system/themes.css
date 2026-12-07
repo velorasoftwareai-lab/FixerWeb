@@ -247,14 +247,14 @@ textarea:focus-visible,
 }
 
 .avatar {
-  background: var(--user-avatar-color, #0f766e);
+  background: var(--user-avatar-color, #1e3a8a);
   color: var(--user-avatar-text-color, #fff);
 }
 
 .app-shell.theme-light .user-card .avatar,
 .app-shell.theme-soft-dark .user-card .avatar,
 .app-shell.theme-dark .user-card .avatar {
-  background: var(--user-avatar-color, #0f766e);
+  background: var(--user-avatar-color, #1e3a8a);
   color: var(--user-avatar-text-color, #fff);
 }
 
@@ -1641,15 +1641,15 @@ td.selection-cell {
   --fw-color-section-soft: #f1f5f9;
   --fw-color-border: #e2e5ea;
   --fw-color-border-strong: #d8dde5;
-  --fw-color-border-hover: rgba(15, 118, 110, .20);
-  --fw-color-primary: #0f766e;
-  --fw-color-primary-2: #115e59;
-  --fw-color-button-primary: #0f766e;
-  --fw-color-menu-active: #115e59;
-  --fw-color-primary-soft: rgba(15, 118, 110, .065);
-  --fw-color-primary-border: rgba(15, 118, 110, .20);
-  --fw-color-selection: rgba(15, 118, 110, .075);
-  --fw-color-selection-bar: rgba(15, 118, 110, .40);
+  --fw-color-border-hover: rgba(30, 58, 138, .20);
+  --fw-color-primary: #1e3a8a;
+  --fw-color-primary-2: #172e6e;
+  --fw-color-button-primary: #1e3a8a;
+  --fw-color-menu-active: #172e6e;
+  --fw-color-primary-soft: rgba(30, 58, 138, .065);
+  --fw-color-primary-border: rgba(30, 58, 138, .20);
+  --fw-color-selection: rgba(30, 58, 138, .075);
+  --fw-color-selection-bar: rgba(30, 58, 138, .40);
   --fw-color-hover: rgba(15, 23, 42, .038);
   background: var(--fw-color-app-bg);
 }

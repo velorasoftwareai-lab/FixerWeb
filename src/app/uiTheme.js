@@ -23,7 +23,7 @@ export const BUILTIN_UI_THEME_PRESETS = [
   {
     id: 'default-light',
     name: 'Fixer — standard',
-    description: 'jasny, akcent morski',
+    description: 'jasny, akcent granatowy',
     group: 'light',
     builtIn: true,
     tokens: {
@@ -33,9 +33,9 @@ export const BUILTIN_UI_THEME_PRESETS = [
       border: '#E4E7EB',
       textMain: '#1F2937',
       textMuted: '#5B6270',
-      accent: '#0F766E',
-      menuActive: '#0F766E',
-      primaryButton: '#0F766E',
+      accent: '#1E3A8A',
+      menuActive: '#1E3A8A',
+      primaryButton: '#1E3A8A',
       success: '#15803D',
       warning: '#B45309',
       danger: '#B42318'
@@ -159,9 +159,9 @@ export const BUILTIN_UI_THEME_PRESETS = [
       border: '#303747',
       textMain: '#E7EDF6',
       textMuted: '#9AA6B8',
-      accent: '#14B8A6',
-      menuActive: '#5EEAD4',
-      primaryButton: '#0F766E',
+      accent: '#6B86D9',
+      menuActive: '#BCCBF5',
+      primaryButton: '#2F4EA8',
       success: '#22c55e',
       warning: '#f59e0b',
       danger: '#fb7185'
@@ -327,9 +327,9 @@ export const BUILTIN_UI_THEME_PRESETS = [
       border: '#555E6C',
       textMain: '#F3F5F7',
       textMuted: '#B3BCC8',
-      accent: '#2DD4BF',
-      menuActive: '#99F6E4',
-      primaryButton: '#0F766E',
+      accent: '#93A9EA',
+      menuActive: '#DBE4FF',
+      primaryButton: '#2F4EA8',
       success: '#22C55E',
       warning: '#FBBF24',
       danger: '#FB7185'

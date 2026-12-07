@@ -111,7 +111,7 @@
   border:1px solid var(--fw-color-border-strong);
   border-radius:var(--fw-round-md);
   background:rgba(8,13,21,.54);
-  color:#ccfbf1;
+  color:#dbe4ff;
   display:flex;
   align-items:center;
   justify-content:flex-start;
@@ -121,8 +121,8 @@
   cursor:pointer;
 }
 .rental-choice-button:hover{
-  border-color:rgba(45, 212, 191,.42);
-  background:rgba(45, 212, 191,.10);
+  border-color:rgba(107, 134, 217,.42);
+  background:rgba(107, 134, 217,.10);
 }
 .rental-choice-button strong{
   font-size:var(--fw-text-sm);
@@ -141,8 +141,8 @@
   max-width:100%;
 }
 .rental-choice-button.selected{
-  border-color:rgba(45, 212, 191,.38);
-  background:rgba(45, 212, 191,.12);
+  border-color:rgba(107, 134, 217,.38);
+  background:rgba(107, 134, 217,.12);
 }
 .rental-items-section{
   flex:1 1 auto;
@@ -151,8 +151,8 @@
   flex-direction:column;
   padding:8px 9px;
   border-radius:var(--fw-round-lg);
-  border-color:rgba(45, 212, 191,.24);
-  background:linear-gradient(180deg,rgba(45, 212, 191,.08),rgba(8,13,21,.22));
+  border-color:rgba(107, 134, 217,.24);
+  background:linear-gradient(180deg,rgba(107, 134, 217,.08),rgba(8,13,21,.22));
 }
 .rental-items-section .ds-section-header{
   flex:0 0 auto;
@@ -223,9 +223,9 @@
 .rental-items-table .ds-status-pill{
   padding:4px 8px;
   font-size:var(--fw-text-xs);
-  color:#ccfbf1;
-  background:rgba(15, 118, 110,.28);
-  border:1px solid rgba(45, 212, 191,.25);
+  color:#dbe4ff;
+  background:rgba(30, 58, 138,.28);
+  border:1px solid rgba(107, 134, 217,.25);
 }
 .rental-items-table .ds-status-pill.tone-success{
   color:#dcfce7;
@@ -243,7 +243,7 @@
   border-color:rgba(248,113,113,.34);
 }
 .rental-items-table tr.selected-row td{
-  background:rgba(20, 184, 166,.16);
+  background:rgba(74, 103, 199,.16);
   color:#f1f7ff;
 }
 .rental-items-table-shell .ds-empty-state{
@@ -336,14 +336,14 @@
   outline:none;
 }
 .shared-picker-table-shell:focus{
-  border-color:rgba(45, 212, 191,.45);
-  box-shadow:0 0 0 2px rgba(45, 212, 191,.12);
+  border-color:rgba(107, 134, 217,.45);
+  box-shadow:0 0 0 2px rgba(107, 134, 217,.12);
 }
 .shared-picker-table-shell .empty-set-box{
   margin:12px;
 }
 .shared-picker-table-shell .set-picker-table tr.selected-row td{
-  background:rgba(45, 212, 191,.13);
+  background:rgba(107, 134, 217,.13);
 }
 .shared-picker-modal .modal-actions{
   flex:0 0 auto;
@@ -373,8 +373,8 @@
 }
 .app-shell.theme-light .rental-choice-button:hover,
 .app-shell.theme-light .rental-choice-button.selected{
-  background:rgba(204, 251, 241,.72);
-  border-color:rgba(20, 184, 166,.28);
+  background:rgba(219, 228, 255,.72);
+  border-color:rgba(74, 103, 199,.28);
 }
 .app-shell.theme-light .rental-choice-button small{
   color:var(--fw-color-text-muted);
@@ -385,12 +385,12 @@
   border-color:var(--fw-color-border);
 }
 .app-shell.theme-light .rental-items-section{
-  background:linear-gradient(180deg,rgba(204, 251, 241,.62),rgba(248,250,252,.82));
-  border-color:rgba(20, 184, 166,.22);
+  background:linear-gradient(180deg,rgba(219, 228, 255,.62),rgba(248,250,252,.82));
+  border-color:rgba(74, 103, 199,.22);
 }
 .app-shell.theme-light .rental-items-table .ds-status-pill{
-  color:#134e4a;
-  background:rgba(15, 118, 110,.14);
+  color:#13265a;
+  background:rgba(30, 58, 138,.14);
   border-color:var(--fw-color-primary-border);
 }
 @media(max-width:980px){
@@ -588,9 +588,9 @@
 .rental-status-field .ds-status-pill{
   min-height:var(--fw-control-sm);
   justify-content:center;
-  border:1px solid rgba(45, 212, 191,.22);
-  background:rgba(15, 118, 110,.24);
-  color:#ccfbf1;
+  border:1px solid rgba(107, 134, 217,.22);
+  background:rgba(30, 58, 138,.24);
+  color:#dbe4ff;
   border-radius:var(--fw-round-md);
 }
 .rental-client-field{
@@ -610,7 +610,7 @@
 }
 .rental-choice-button.ds-button{
   font-weight:800;
-  color:#ccfbf1;
+  color:#dbe4ff;
 }
 .rental-choice-button strong{
   font-size:var(--fw-text-sm);
@@ -636,8 +636,8 @@
   flex-direction:column;
   border-radius:var(--fw-round-lg);
   padding:7px 9px;
-  background:linear-gradient(180deg,rgba(45, 212, 191,.07),rgba(8,13,21,.24));
-  border-color:rgba(45, 212, 191,.24);
+  background:linear-gradient(180deg,rgba(107, 134, 217,.07),rgba(8,13,21,.24));
+  border-color:rgba(107, 134, 217,.24);
 }
 .rental-items-section .ds-section-header{
   flex:0 0 auto;
@@ -667,15 +667,15 @@
   gap:8px;
   align-items:center;
   padding:5px 7px;
-  border:1px solid rgba(45, 212, 191,.20);
+  border:1px solid rgba(107, 134, 217,.20);
   border-radius:var(--fw-round-md);
-  background:rgba(20, 184, 166,.08);
+  background:rgba(74, 103, 199,.08);
   color:#cfe0ff;
   font-size:var(--fw-text-xs);
   font-weight:900;
 }
 .rental-scanner-field svg{
-  color:#5eead4;
+  color:#93a9ea;
 }
 .rental-scanner-field span{
   overflow:hidden;
@@ -696,9 +696,9 @@
   justify-content:flex-start;
   border-radius:var(--fw-round-md);
   padding:5px 9px;
-  border:1px solid rgba(45, 212, 191,.18);
-  background:rgba(45, 212, 191,.10);
-  color:#99f6e4;
+  border:1px solid rgba(107, 134, 217,.18);
+  background:rgba(107, 134, 217,.10);
+  color:#bccbf5;
   font-size:var(--fw-text-xs);
   font-weight:900;
 }
@@ -761,7 +761,7 @@
   cursor:pointer;
 }
 .rental-items-table tr.selected-row td{
-  background:#ccfbf1;
+  background:#dbe4ff;
   color:var(--fw-color-text-strong);
   border-bottom-color:var(--fw-color-primary-border);
 }
@@ -771,14 +771,14 @@
 .rental-items-table .ds-status-pill{
   padding:4px 8px;
   font-size:var(--fw-text-xs);
-  color:#ccfbf1;
-  background:rgba(15, 118, 110,.28);
-  border:1px solid rgba(45, 212, 191,.25);
+  color:#dbe4ff;
+  background:rgba(30, 58, 138,.28);
+  border:1px solid rgba(107, 134, 217,.25);
 }
 .rental-items-table tr.selected-row .ds-status-pill{
   color:var(--fw-color-text-strong);
-  background:rgba(15, 118, 110,.16);
-  border-color:rgba(15, 118, 110,.32);
+  background:rgba(30, 58, 138,.16);
+  border-color:rgba(30, 58, 138,.32);
 }
 .rental-items-table .ds-status-pill.tone-success{
   color:#dcfce7;
@@ -818,18 +818,18 @@
 }
 .app-shell.theme-light .rental-status-field .ds-status-pill,
 .app-shell.theme-light .rental-items-table .ds-status-pill{
-  color:#134e4a;
-  background:rgba(15, 118, 110,.14);
+  color:#13265a;
+  background:rgba(30, 58, 138,.14);
   border-color:var(--fw-color-primary-border);
 }
 .app-shell.theme-light .rental-items-section{
-  background:linear-gradient(180deg,rgba(204, 251, 241,.62),rgba(248,250,252,.82));
+  background:linear-gradient(180deg,rgba(219, 228, 255,.62),rgba(248,250,252,.82));
 }
 .app-shell.theme-light .rental-items-table-shell{
   background:rgba(255,255,255,.82);
 }
 .app-shell.theme-light .rental-items-table tr.selected-row td{
-  background:#ccfbf1;
+  background:#dbe4ff;
   color:var(--fw-color-text-strong);
 }
 .rental-record-modal.resizable-equipment-modal{
@@ -864,7 +864,7 @@
   background:rgba(8,13,21,.12);
 }
 .rental-items-table tbody tr:hover td{
-  background:rgba(45, 212, 191,.08);
+  background:rgba(107, 134, 217,.08);
   color:#f8fbff;
 }
 .rental-item-name-cell{
@@ -894,15 +894,15 @@
 }
 .rental-items-table tr.selected-row td,
 .rental-items-table tr.selected-row:hover td{
-  background:rgba(15, 118, 110,.24);
+  background:rgba(30, 58, 138,.24);
   color:#f8fbff;
-  border-bottom-color:rgba(45, 212, 191,.26);
+  border-bottom-color:rgba(107, 134, 217,.26);
 }
 .rental-items-table tr.selected-row td strong{
   color:#fff;
 }
 .rental-items-table tr.selected-row .rental-item-name-cell small{
-  color:#99f6e4;
+  color:#bccbf5;
 }
 .rental-item-context-menu{
   min-width:230px;
@@ -959,7 +959,7 @@
   border-bottom-color:rgba(15,23,42,.09);
 }
 .app-shell.theme-light .rental-items-table tbody tr:hover td{
-  background:rgba(15, 118, 110,.06);
+  background:rgba(30, 58, 138,.06);
   color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .rental-item-name-cell strong{
@@ -973,7 +973,7 @@
 }
 .app-shell.theme-light .rental-items-table tr.selected-row td,
 .app-shell.theme-light .rental-items-table tr.selected-row:hover td{
-  background:#ccfbf1;
+  background:#dbe4ff;
   color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .rental-items-table tr.selected-row .rental-item-name-cell small{
@@ -1189,7 +1189,7 @@
   font-weight:800;
 }
 .rental-return-summary em{
-  color:#99f6e4;
+  color:#bccbf5;
   font-style:normal;
   font-weight:900;
 }
@@ -1216,8 +1216,8 @@
   cursor:pointer;
 }
 .rental-return-row:hover{
-  background:rgba(45, 212, 191,.10);
-  border-color:rgba(45, 212, 191,.28);
+  background:rgba(107, 134, 217,.10);
+  border-color:rgba(107, 134, 217,.28);
 }
 .rental-return-name{
   min-width:0;
@@ -1312,24 +1312,24 @@
   border-color:rgba(251,191,36,.34);
 }
 .rental-return-row.scan-highlight{
-  outline:2px solid rgba(45, 212, 191,.72);
+  outline:2px solid rgba(107, 134, 217,.72);
   outline-offset:-2px;
 }
 .rental-return-row.locked{
   cursor:default;
 }
 .app-shell.theme-light .rental-scanner-field{
-  background:rgba(15, 118, 110,.07);
-  border-color:rgba(15, 118, 110,.18);
-  color:#134e4a;
+  background:rgba(30, 58, 138,.07);
+  border-color:rgba(30, 58, 138,.18);
+  color:#13265a;
 }
 .app-shell.theme-light .rental-scanner-field svg{
   color:var(--fw-color-primary);
 }
 .app-shell.theme-light .rental-scanner-notice{
   background:#eef4ff;
-  border-color:rgba(15, 118, 110,.18);
-  color:#134e4a;
+  border-color:rgba(30, 58, 138,.18);
+  color:#13265a;
 }
 .app-shell.theme-light .rental-scanner-notice.success{
   background:rgba(34,197,94,.12);
@@ -1365,8 +1365,8 @@
   color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .rental-return-row:hover{
-  background:rgba(15, 118, 110,.07);
-  border-color:rgba(15, 118, 110,.18);
+  background:rgba(30, 58, 138,.07);
+  border-color:rgba(30, 58, 138,.18);
 }
 .app-shell.theme-light .rental-return-name strong{
   color:var(--fw-color-text-strong);
