@@ -96,6 +96,15 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
   const [itemPrices, setItemPrices] = useState(() => buildInitialRentalItemPrices(rental));
   const [localClients, setLocalClients] = useState(clients);
   const [selectedClient, setSelectedClient] = useState(initialClient);
+  useEffect(() => {
+    if (!clients?.length) return;
+    setLocalClients((current) => {
+      const known = new Set(current.map((client) => client.id));
+      const missing = clients.filter((client) => !known.has(client.id));
+      return missing.length ? [...current, ...missing] : current;
+    });
+    setSelectedClient((current) => current ?? clients.find((client) => client.id === form.client_id) ?? null);
+  }, [clients, form.client_id]);
   const [clientPickerOpen, setClientPickerOpen] = useState(false);
   const [clientEditorOpen, setClientEditorOpen] = useState(false);
   const [equipmentPickerOpen, setEquipmentPickerOpen] = useState(false);

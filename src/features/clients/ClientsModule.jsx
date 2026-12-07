@@ -14,12 +14,12 @@ import { humanizeError } from '../../shared/validation.js';
 export const CLIENTS_TABLE_KEY = 'clients-table';
 export const CLIENTS_TABLE_COLUMNS = [
   { key: 'name', label: 'Nazwa', align: 'left' },
-  { key: 'type', label: 'Typ', align: 'left', width: 120 },
-  { key: 'client_kind', label: 'Rodzaj klienta', align: 'left', width: 130 },
-  { key: 'phone', label: 'Telefon', align: 'left', width: 140 },
+  { key: 'type', label: 'Typ', align: 'left', width: 130 },
+  { key: 'client_kind', label: 'Rodzaj klienta', align: 'left', width: 150 },
+  { key: 'phone', label: 'Telefon', align: 'left', width: 135 },
   { key: 'email', label: 'Email', align: 'left' },
   { key: 'city', label: 'Miasto', align: 'left', width: 120 },
-  { key: 'nip', label: 'NIP', align: 'left', width: 120 }
+  { key: 'nip', label: 'NIP', align: 'left', width: 110 }
 ];
 
 export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
