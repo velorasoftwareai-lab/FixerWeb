@@ -227,15 +227,18 @@
   opacity: .75;
 }
 
+/* „Usuń” pojawia się obok dymka po najechaniu, nie zajmuje miejsca w dymku */
 .chat-module .chat-delete-button {
-  position: static;
-  display: inline-block;
-  margin-top: var(--fw-gap-1);
+  position: absolute;
+  left: calc(100% + var(--fw-gap-2));
+  right: auto;
+  bottom: 4px;
+  white-space: nowrap;
 }
 
 .chat-module .chat-message.is-own .chat-delete-button {
-  color: var(--fw-color-on-primary);
-  text-decoration: underline;
+  left: auto;
+  right: calc(100% + var(--fw-gap-2));
 }
 
 .chat-module .chat-composer {
