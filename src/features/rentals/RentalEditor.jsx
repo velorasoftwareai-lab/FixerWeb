@@ -467,9 +467,9 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       defaultSize={{ width: 1160, height: 760 }}
       minSize={{ width: 960, height: 640 }}
       eyebrow="Wypożyczenia"
-      title={rental ? 'Kartoteka wypożyczenia' : 'Nowe wypożyczenie'}
+      title={rental?.id ? 'Kartoteka wypożyczenia' : 'Nowe wypożyczenie'}
       onClose={onClose}
-      footer={<>{rental && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}<ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={17} />Zapisz dokument</ButtonPrimary></>}
+      footer={<>{rental?.id && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}<ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={17} />Zapisz dokument</ButtonPrimary></>}
     >
       {editorError && <AppNotice variant="error" className="service-form-notice">{editorError}</AppNotice>}
       <div ref={rentalRecordLayoutRef} className="rental-record-layout">

@@ -87,7 +87,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   useEffect(() => {
     if (dashboardIntent?.type !== 'service') return;
     if (dashboardIntent.serviceOrderId) setPendingOpenServiceId(dashboardIntent.serviceOrderId);
-    if (dashboardIntent.action === 'create') createNewOrder();
+    if (dashboardIntent.action === 'create') createNewOrder(dashboardIntent.clientId);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
@@ -143,8 +143,9 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     setEditorOpen(true);
   };
 
-  const createNewOrder = () => {
+  const createNewOrder = (clientId = '') => {
     openServiceEditor({
+      ...(clientId ? { client_id: clientId } : {}),
       service_number: generateServiceNumber(rows),
       claim_type: 'Pogwarancyjna',
       status: serviceStatuses[0] ?? 'Przyjęte',
@@ -317,7 +318,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   return <div className={`module-page service-module-page ${serviceHistoryCollapsed ? 'service-history-collapsed' : 'service-history-expanded'}`}>
     <section className="panel hero-panel service-hero-panel">
       <div className="module-actions">
-        <AppButton variant="primary" className="module-action-button" onClick={createNewOrder}><Plus size={18} />Nowe zlecenie</AppButton>
+        <AppButton variant="primary" className="module-action-button" onClick={() => createNewOrder()}><Plus size={18} />Nowe zlecenie</AppButton>
         <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
         <AppButton variant="secondary" className="module-action-button" onClick={() => exportTableToPdf('Aktywne zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
       </div>
