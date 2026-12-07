@@ -31,7 +31,8 @@ export const DEFAULT_STATUS_COLORS = {
   'anulowane': '#ef4444',
   'niski': '#22c55e', 'normalny': '#94a3b8', 'wysoki': '#f97316', 'pilny': '#ef4444', 'pilne': '#ef4444',
   'stały': '#22c55e', 'nowy': '#3b82f6', 'vip': '#eab308', 'problematyczny': '#ef4444', 'pracownik': '#6366f1',
-  'planowany': '#3b82f6', 'wstrzymany': '#f97316', 'zakończony': '#22c55e'
+  'planowany': '#3b82f6', 'wstrzymany': '#f97316', 'zakończony': '#22c55e',
+  'nie zwrócono': '#64748b', 'zwrócono': '#22c55e', 'zwrócono · uwaga': '#f97316', 'przeterminowane': '#ef4444'
 };
 
 export function formatSystemStatusLabel(value) {
