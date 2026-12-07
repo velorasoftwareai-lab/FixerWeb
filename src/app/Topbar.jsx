@@ -136,6 +136,16 @@ export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch,
           <div className={`global-search ${searchOpen && trimmedSearch.length >= 2 ? 'active' : ''}`}>
             <Search size={18} />
             <input
+              type="search"
+              name="fixer-global-search"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-1p-ignore="true"
+              data-lpignore="true"
+              data-form-type="other"
+              className="app-search-input"
               value={globalSearch}
               onChange={(event) => { setGlobalSearch(event.target.value); setSearchOpen(true); }}
               onFocus={() => setSearchOpen(true)}

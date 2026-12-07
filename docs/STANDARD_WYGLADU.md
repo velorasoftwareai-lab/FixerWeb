@@ -56,6 +56,9 @@ Szybkie akcje na pulpicie i ekranach dotykowych: `AppActionTile` (jeden `tone="p
 - Wysokość pola 36 px, tekst 13 px, zaokrąglenie `--fw-round-md`.
 - Pole obowiązkowe: `required` (gwiazdka). Błąd: `error="…"` pod polem.
 
+Pole wyszukiwania zawsze jako `AppSearchInput` (z design-system), nigdy zwykły `<input>`.
+Dzięki temu przeglądarka nie podpowiada w nim zapisanych loginów, haseł ani e-maili.
+
 ## 4. Statusy i komunikaty
 
 Kolor zawsze znaczy to samo:

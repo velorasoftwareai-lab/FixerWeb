@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeftToLine, ArrowRightFromLine, Pencil, Plus, Search, Trash2, Wrench } from 'lucide-react';
-import { AppActionTile, AppButton, AppInput, AppNotice, AppSelect, AppTextarea, FormField, IconButton, StatusPill } from '../../design-system';
+import { AppActionTile, AppButton, AppInput, AppNotice, AppSelect, AppTextarea, FormField, IconButton, StatusPill, AppSearchInput } from '../../design-system';
 
 // Wzornik wyglądu: żywy podgląd standardu z docs/STANDARD_WYGLADU.md.
 // Wszystko, co tu widać, pochodzi z tokens.css i komponentów design-system,
@@ -106,7 +106,7 @@ export function StyleGuidePanel() {
       <div className="style-guide-form">
         <FormField label="Klient" required><AppInput value={text} onChange={(event) => setText(event.target.value)} placeholder="Nazwa firmy lub nazwisko" /></FormField>
         <FormField label="Status"><AppSelect defaultValue="issued"><option value="issued">Wydane</option><option value="returned">Zwrócone</option></AppSelect></FormField>
-        <FormField label="Wyszukaj"><div className="style-guide-search"><Search size={16} /><AppInput placeholder="Sprzęt, numer…" /></div></FormField>
+        <FormField label="Wyszukaj"><div className="style-guide-search"><Search size={16} /><AppSearchInput placeholder="Sprzęt, numer…" /></div></FormField>
         <FormField label="Uwagi" className="style-guide-form-wide"><AppTextarea rows={3} placeholder="Opis usterki, uwagi do wydania…" /></FormField>
       </div>
     </GuideSection>

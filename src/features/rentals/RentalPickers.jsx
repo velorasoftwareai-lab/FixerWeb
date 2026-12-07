@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTable, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState, AppNotice } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTable, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState, AppNotice, AppSearchInput } from '../../design-system';
 import { getEquipmentKey, isEquipmentSet, renderEquipmentNameWithBadge } from '../equipment/equipmentHelpers.jsx';
 import { normalizeRentalItemPriceDraft } from './rentalMoney.js';
 import { DataTable } from '../../shared/DataTable.jsx';
@@ -104,19 +104,15 @@ export function ClientPickerModal({ clients, selectedClientId, onClose, onConfir
       .filter((client) => {
         const searchable = [client.name, client.type, client.client_kind, client.phone, client.email, client.city, client.nip].filter(Boolean).join(' ').toLocaleLowerCase('pl');
         return !text || searchable.includes(text);
-      })
-      .map((client) => ({ ...client, picker_selected: client.id === selectedClientId ? 'Tak' : '' }));
-  }, [clients, filters, selectedClientId]);
+      });
+  }, [clients, filters]);
 
   const clientPickerColumns = [
-    { key: 'picker_selected', label: 'Wybrany' },
-    { key: 'name', label: 'Nazwa' },
-    { key: 'type', label: 'Typ' },
-    { key: 'client_kind', label: 'Rodzaj' },
-    { key: 'phone', label: 'Telefon' },
-    { key: 'email', label: 'Email' },
-    { key: 'city', label: 'Miasto' },
-    { key: 'nip', label: 'NIP' }
+    { key: 'name', label: 'Nazwa', align: 'left', renderCell: (client) => <div className="service-device-cell client-picker-name"><strong>{client.name}{client.id === selectedClientId && <span className="client-picker-current">obecny</span>}</strong><small>{[client.type, client.city].filter(Boolean).join(' · ') || '—'}</small></div> },
+    { key: 'client_kind', label: 'Rodzaj', align: 'left', width: 130 },
+    { key: 'phone', label: 'Telefon', align: 'left', width: 140 },
+    { key: 'email', label: 'E-mail', align: 'left' },
+    { key: 'nip', label: 'NIP', align: 'left', width: 116 }
   ];
 
   useEffect(() => {
@@ -129,11 +125,11 @@ export function ClientPickerModal({ clients, selectedClientId, onClose, onConfir
 
   return <ResizableModalFrame className="shared-picker-modal client-picker-modal" storageKey="fixer-client-picker-modal" defaultSize={{ width: 980, height: 640 }} minSize={{ width: 720, height: 480 }} eyebrow="Klienci" title="Wybierz klienta" onClose={onClose} footer={<ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>}>
       <div className="shared-picker-toolbar">
-        <FormField label="Szukaj"><input value={filters.query ?? ''} onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))} placeholder="Nazwa, telefon, email, miasto, NIP" autoFocus /></FormField>
+        <FormField label="Szukaj"><AppSearchInput value={filters.query ?? ''} onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))} placeholder="Nazwa, telefon, miasto, NIP…" autoFocus /></FormField>
         {onCreateClient && <AppButton variant="primary" size="sm" className="compact-button picker-create-button" onClick={onCreateClient}><Plus size={15} />Nowy klient</AppButton>}
       </div>
       <div className="shared-picker-table-shell">
-        {filteredClients.length ? <DataTable storageKey="client-picker-table" columns={clientPickerColumns} rows={filteredClients} onOpen={onConfirm} openLabel="Wybierz klienta" enableSelectionActions={false} /> : <EmptyState title="Brak klientów spełniających kryteria wyszukiwania." />}
+        {filteredClients.length ? <DataTable storageKey="client-picker-table-v2" columns={clientPickerColumns} rows={filteredClients} onOpen={onConfirm} onRowClick={(client) => onConfirm(client)} openLabel="Wybierz klienta" enableSelectionActions={false} getRowClassName={(client) => client.id === selectedClientId ? 'client-picker-current-row' : ''} /> : <EmptyState title="Brak klientów spełniających kryteria wyszukiwania." />}
       </div>
     </ResizableModalFrame>;
 }
@@ -278,7 +274,7 @@ export function EquipmentPickerModal({ title = 'Wybierz sprzęt', availableItems
 
   return <ResizableModalFrame className="shared-picker-modal equipment-picker-modal" storageKey="fixer-equipment-picker-modal" defaultSize={{ width: 1080, height: 720 }} minSize={{ width: 760, height: 520 }} eyebrow="Sprzęt" title={title} onClose={onClose} footer={<><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={() => onConfirm(selectedItems)} disabled={!selectedItems.length}><Plus size={16} />Dodaj wybrane</ButtonPrimary></>}>
       <div className="equipment-picker-toolbar">
-        <FormField label="Szukaj"><AppInput value={filters.query ?? ''} onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))} placeholder="Nazwa, marka, model, SN, kod" autoFocus /></FormField>
+        <FormField label="Szukaj"><AppSearchInput value={filters.query ?? ''} onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))} placeholder="Nazwa, marka, model, SN, kod" autoFocus /></FormField>
         <FormField label="Kategoria"><AppSelect value={filters.category ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}><option value="all">Wszystkie</option>{categories.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></FormField>
         <FormField label="Status"><AppSelect value={filters.status ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value }))}><option value="all">Wszystkie</option>{statuses.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></FormField>
         <FormField label="Lokalizacja"><AppSelect value={filters.location ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, location: event.target.value }))}><option value="all">Wszystkie</option>{locations.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></FormField>

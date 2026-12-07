@@ -1,12 +1,12 @@
 import React from 'react';
 import { Search } from 'lucide-react';
-import { AppInput, AppTabs } from '../../design-system';
+import { AppInput, AppTabs, AppSearchInput } from '../../design-system';
 
 export function SettingsSearch({ value, onChange, results = [], onOpenResult }) {
   return <div className="settings-v2-search-wrap">
     <label className="settings-search-field">
       <Search size={14} />
-      <AppInput value={value} onChange={(event) => onChange(event.target.value)} placeholder="Szukaj ustawień: status, logo, backup..." />
+      <AppSearchInput value={value} onChange={(event) => onChange(event.target.value)} placeholder="Szukaj ustawień: status, logo, backup..." />
     </label>
     {results.length > 0 && <div className="settings-search-results">
       {results.map((target) => <button key={`${target.section}-${target.label}`} type="button" onClick={() => onOpenResult(target)}>{target.label}</button>)}
