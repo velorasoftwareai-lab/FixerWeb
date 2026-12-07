@@ -387,3 +387,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Pola wyboru (checkbox/radio) nie dziedziczą wysokości zwykłych pól tekstowych */
+.app-shell input[type="checkbox"],
+.app-shell input[type="radio"] {
+  min-height: 0;
+  height: 16px;
+}
