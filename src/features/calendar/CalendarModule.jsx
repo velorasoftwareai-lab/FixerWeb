@@ -253,7 +253,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
       const outsideMonth = view === 'month' && day.getMonth() !== anchorMonth;
       const gridPosition = usesRangeBars ? { gridColumn: (dayIndex % 7) + 1, gridRow: Math.floor(dayIndex / 7) + 1 } : undefined;
       return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))}>
-        {view === 'month' ? renderMonthDayHead(day) : <div className="calendar-day-head"><strong>{day.toLocaleDateString('pl-PL', { weekday: 'long' })}</strong><span>{day.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' })}</span></div>}
+        {view === 'month' ? renderMonthDayHead(day) : <div className="calendar-day-head calendar-week-day-head"><span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { weekday: view === 'day' ? 'long' : 'short' })}</span><span className={`calendar-day-number ${isSameCalendarDay(day, new Date()) ? 'is-today' : ''}`.trim()}>{day.getDate()}</span>{view === 'day' && <span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</span>}</div>}
         <div className="calendar-day-events">{visibleDayEvents.map(renderEvent)}{hiddenDayEvents > 0 && <button type="button" className="calendar-more-events" onClick={() => openDay(day)}>+{hiddenDayEvents} więcej</button>}{!dayEvents.length && <span className="calendar-empty-slot">+ Dodaj</span>}</div>
       </div>;
     })}

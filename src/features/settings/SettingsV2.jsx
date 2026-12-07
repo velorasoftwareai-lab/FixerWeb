@@ -1,6 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
-import { AppButton, AppInput, AppSelect, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
+import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
+
+const DOCUMENT_PANELS = [
+  ['templates', 'Szablony dokumentów', 'Umowy, protokoły, raporty i dokumenty wewnętrzne'],
+  ['numbering', 'Numeracja dokumentów', 'Formaty numerów dla każdego typu dokumentu'],
+  ['company', 'Logo i dane firmy', 'Jedno źródło danych dla wszystkich dokumentów'],
+  ['designer', 'Projektant dokumentów', 'Edytor pełnoekranowy A4: układ i elementy']
+];
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { addClientTypeRecord, deleteClientTypeRecord, fetchClientTypes, resetClientTypesRecords, updateClientTypeRecord } from '../../services/clientTypesService';
 import { addEquipmentDictionaryRecord, deleteEquipmentDictionaryRecord, fetchEquipmentDictionary, resetEquipmentDictionaryRecords, updateEquipmentDictionaryRecord } from '../../services/equipmentDictionariesService';
@@ -2013,16 +2020,13 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       {activeSection === 'users' && isAdmin && <UsersPermissionsPanel isActive={isActive} currentUser={currentUser} />}
 
       {activeSection === 'documents' && <DocumentsSettingsPanel><div className="documents-settings-pane documents-workspace documents-v2-workspace">
-        <aside className="documents-nav-panel documents-v2-nav">
-          {[
-            ['templates', 'Szablony dokumentów', 'Umowy, protokoły, raporty i dokumenty wewnętrzne'],
-            ['numbering', 'Numeracja dokumentów', 'Formaty numerów dla każdego typu dokumentu'],
-            ['company', 'Logo i dane firmy', 'Jedno źródło danych dla wszystkich dokumentów'],
-            ['designer', 'Projektant dokumentów', 'Edytor pełnoekranowy A4: układ i elementy']
-          ].map(([id, label, description]) => <button key={id} type="button" className={`documents-nav-item ${(isDocumentsMode ? documentsMainSection : activeDocumentPanel) === id ? 'active' : ''}`} onClick={() => openDocumentPanel(id)}>
+        {isDocumentsMode ? <aside className="documents-nav-panel documents-v2-nav">
+          {DOCUMENT_PANELS.map(([id, label, description]) => <button key={id} type="button" className={`documents-nav-item ${documentsMainSection === id ? 'active' : ''}`} onClick={() => openDocumentPanel(id)}>
             <strong>{label}</strong><small>{description}</small>
           </button>)}
-        </aside>
+        </aside> : <AppTabs className="settings-sub-tabs-bar documents-sub-tabs" aria-label="Dokumenty">
+          {DOCUMENT_PANELS.map(([id, label]) => <button key={id} type="button" aria-selected={activeDocumentPanel === id} className={`settings-sub-tab ${activeDocumentPanel === id ? 'active' : ''}`} onClick={() => openDocumentPanel(id)}>{label}</button>)}
+        </AppTabs>}
         <div className="documents-detail-panel documents-v2-detail">
           {documentSettingsNotice && <div className="notice firm-save-notice settings-inline-notice">{documentSettingsNotice}</div>}
 
@@ -2128,14 +2132,13 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
                     <col className="documents-template-col-modified" />
                     <col className="documents-template-col-actions" />
                   </colgroup>
-                  <thead><tr><th>LP</th><th>Nazwa</th><th>Typ</th><th>Ostatnia modyfikacja</th><th>Akcje</th></tr></thead>
+                  <thead><tr><th>LP</th><th>Nazwa</th><th>Zmiany</th><th>Akcje</th></tr></thead>
                   <tbody>
                     {DOCUMENT_TEMPLATE_TYPES.map((type, index) => {
                       const isDirty = templateDirtyByType[type.id];
                       return <tr key={type.id}>
                         <td className="documents-template-cell-lp">{index + 1}</td>
                         <td>{type.label}</td>
-                        <td className="documents-template-cell-type">{type.id}</td>
                         <td>{isDirty ? 'Niezapisane zmiany' : '—'}</td>
                         <td className="documents-template-row-actions">
                           <DocumentTemplateRowActions

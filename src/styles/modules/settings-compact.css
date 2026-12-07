@@ -394,3 +394,8 @@
   min-height: 0;
   height: 16px;
 }
+
+/* Dokumenty w Ustawieniach: podsekcje jako zakładki (jak w Słownikach i Systemie), bez drugiego menu z boku */
+.settings-module-page:not(.documents-module-page) .documents-v2-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}

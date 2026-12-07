@@ -285,3 +285,124 @@
 .app-shell .calendar-surface-panel .calendar-grid-month .calendar-day-cell.today {
   box-shadow: none;
 }
+
+/* ===== Wspólny wygląd wszystkich widoków kalendarza (Dzień, Tydzień, Miesiąc, Agenda) =====
+   Te same kolory co Miesiąc i reszta programu: tło kart = surface, linie = border,
+   wydarzenia = jasny odcień koloru źródła + kolorowa kreska z lewej. Działa w każdym motywie. */
+
+.calendar-surface-panel .calendar-grid,
+.calendar-surface-panel .calendar-agenda {
+  gap: 1px;
+  background: var(--fw-color-border);
+}
+
+.app-shell .calendar-surface-panel .calendar-day-cell,
+.app-shell .calendar-surface-panel .calendar-day-cell:hover,
+.app-shell .calendar-surface-panel .calendar-agenda-day {
+  background: var(--fw-color-surface);
+}
+
+.app-shell .calendar-surface-panel .calendar-day-cell.today {
+  box-shadow: none;
+}
+
+.app-shell .calendar-surface-panel .calendar-day-head.calendar-week-day-head {
+  justify-content: flex-start;
+  gap: var(--fw-gap-2);
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.calendar-weekday {
+  color: var(--fw-color-text-muted);
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.calendar-week-day-head .calendar-day-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+}
+
+/* Wydarzenia — ten sam styl w każdym widoku */
+.app-shell .calendar-surface-panel .calendar-event {
+  border: 0;
+  border-left: 3px solid var(--event-color);
+  border-radius: var(--fw-round-sm);
+  background: color-mix(in srgb, var(--event-color) 18%, var(--fw-color-surface));
+  color: var(--fw-color-text-strong);
+}
+
+.app-shell .calendar-surface-panel .calendar-event:hover {
+  background: color-mix(in srgb, var(--event-color) 30%, var(--fw-color-surface));
+}
+
+.app-shell .calendar-surface-panel .calendar-event span {
+  color: var(--fw-color-text-strong);
+  font-weight: 600;
+}
+
+.app-shell .calendar-surface-panel .calendar-event small {
+  color: var(--fw-color-text-muted);
+  font-weight: 500;
+}
+
+/* Tydzień: paski jak w miesiącu */
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-day-cell {
+  padding: 4px 6px;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-event-span {
+  height: 20px;
+  min-height: 20px;
+  margin-top: calc(var(--cal-head) + var(--calendar-event-lane, 0) * var(--cal-lane));
+  margin-left: 4px;
+  margin-right: 4px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-event-span span {
+  font-size: var(--fw-text-xs);
+  line-height: 20px;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-event-span.continues-before {
+  border-left-width: 0;
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-event-span.continues-after {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-more-events {
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-primary);
+  font-weight: 600;
+}
+
+/* Agenda */
+.app-shell .calendar-surface-panel .calendar-agenda-date strong {
+  color: var(--fw-color-text-strong);
+}
+
+.app-shell .calendar-surface-panel .calendar-agenda-date span {
+  color: var(--fw-color-text-muted);
+}
+
+.app-shell .calendar-surface-panel .calendar-empty-slot {
+  color: var(--fw-color-primary);
+}
