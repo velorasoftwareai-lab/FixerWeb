@@ -2,7 +2,9 @@
    Listy jako karty (DataTable → .data-cards), filtry schowane pod „Filtry”,
    eksport CSV/PDF ukryty, zakładki przewijane w poziomie. Tylko tokeny. */
 
-.filter-bar-toggle{display:none}
+.filter-bar-toggle,
+.app-shell .client-filter-bar > .filter-bar-toggle,
+.app-shell .client-filter-bar > label.filter-bar-toggle{display:none}
 
 /* Karty listy */
 .data-cards{display:flex;flex-direction:column;gap:var(--fw-gap-2)}
