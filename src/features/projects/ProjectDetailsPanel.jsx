@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, Columns3 } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, Columns3, Rows3, KanbanSquare } from 'lucide-react';
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { UserAvatar, findMember, useTeam } from '../../shared/team.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
@@ -13,9 +13,19 @@ import { AppRowContextMenu, ProjectColorPicker, ProjectSectionContextMenu, Proje
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { removeRecordById, upsertRecordById } from '../../shared/records.js';
 import { humanizeError } from '../../shared/validation.js';
+import { useIsPhone } from '../../shared/useMediaQuery.js';
 
 export function ProjectDetailsPanel({ project, collapsed = false, width = null, onResizeStart = null, onToggleCollapse = null, onRefreshProject, onEditProject = null, onProjectColorChange = null, workPriorities = DEFAULT_WORK_PRIORITIES, colorTheme = 'dark', embedded = false, selectedTaskKey = null, latestTask = null, taskInspectorOpen = false, onSelectTask = null, onOpenTask = null, onTaskChanged = null, onTaskDeleted = null, refreshKey = 0, style = null, ensureExpandedSectionId = null, permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
   const team = useTeam();
+  const [boardMode, setBoardModeState] = useState(() => {
+    try { return localStorage.getItem('fixer-project-board-mode') === 'status' ? 'status' : 'sections'; } catch { return 'sections'; }
+  });
+  const setBoardMode = (mode) => {
+    setBoardModeState(mode);
+    try { localStorage.setItem('fixer-project-board-mode', mode); } catch { /* brak dostępu do pamięci przeglądarki */ }
+  };
+  const [statusDrag, setStatusDrag] = useState(null);
+  const isPhoneBoard = useIsPhone();
   const projectId = project?.id ?? project?.localId;
   const projectTitle = String(project?.name ?? '').trim() || 'Projekt bez nazwy';
   const projectAccentColor = resolveProjectAccentColor(project);
@@ -711,6 +721,77 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     </div>;
   };
 
+  const moveTaskToStatus = async (taskKey, status) => {
+    const task = tasks.find((item) => getTaskKey(item) === taskKey);
+    if (!task || task.status === status) return;
+    if (!canEditProjectItems) { setNotice('Brak uprawnienia projects.edit.'); return; }
+    const done = isCompletedStatus(status);
+    const nextTask = { ...task, status, archived: false, completed_at: done ? task.completed_at || new Date().toISOString() : null };
+    const previousTasks = tasks;
+    setTasks((current) => current.map((item) => getTaskKey(item) === taskKey ? nextTask : item));
+    const result = await updateProjectTask(task.id ?? task.localId, nextTask);
+    if (result.error) {
+      setTasks(previousTasks);
+      setNotice(humanizeError(result.error, 'Nie udało się zmienić statusu zadania'));
+      return;
+    }
+    onTaskChanged?.(result.data ?? nextTask);
+    onRefreshProject?.();
+  };
+
+  const renderStatusBoard = () => {
+    const sectionNames = new Map(sections.map((section) => [String(section.id ?? section.localId), section.name]));
+    const columns = WORK_STATUSES.filter((status) => status !== 'Anulowane' || displayTasks.some((task) => task.status === status));
+    const knownStatuses = new Set(columns);
+    return <div className="project-status-board">
+      {columns.map((status) => {
+        const columnTasks = displayTasks
+          .filter((task) => (knownStatuses.has(task.status) ? task.status : WORK_STATUSES[0]) === status)
+          .sort(comparePanelTasks);
+        const isTarget = statusDrag?.over === status;
+        return <section
+          key={status}
+          className={`project-status-column ${isTarget ? 'is-drag-target' : ''}`}
+          onDragOver={(event) => { if (!statusDrag) return; event.preventDefault(); if (statusDrag.over !== status) setStatusDrag({ ...statusDrag, over: status }); }}
+          onDrop={(event) => { event.preventDefault(); const key = statusDrag?.taskKey; setStatusDrag(null); if (key) moveTaskToStatus(key, status); }}
+        >
+          <header className="project-status-column-head">
+            <StatusPill value={status} />
+            <em>{columnTasks.length}</em>
+            {canCreateProjectItems && status === WORK_STATUSES[0] && <button type="button" className="project-detail-section-action" onClick={() => openNewTask(null)} aria-label="Dodaj zadanie" title="Dodaj zadanie"><Plus size={13} /></button>}
+          </header>
+          <div className="project-status-column-list">
+            {columnTasks.map((task) => {
+              const taskKey = getTaskKey(task);
+              const comments = commentCounts[taskKey] ?? 0;
+              const sectionName = task.section_id ? sectionNames.get(String(task.section_id)) : '';
+              const member = team.supported ? findMember(team.members, task.assignee_id) : null;
+              return <div
+                key={taskKey}
+                className={`project-status-card ${isCompletedStatus(task.status) ? 'is-done' : ''} ${String(selectedTaskKey ?? '') === taskKey ? 'is-selected' : ''} ${statusDrag?.taskKey === taskKey ? 'is-dragging' : ''}`}
+                draggable={canEditProjectItems}
+                onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', taskKey); setStatusDrag({ taskKey, over: null }); }}
+                onDragEnd={() => setStatusDrag(null)}
+                onContextMenu={(event) => openTaskContextMenu(event, task)}
+              >
+                <button type="button" className="project-status-card-main" onClick={() => handleSectionItemMainClick(task)} onDoubleClick={(event) => handleSectionItemMainDoubleClick(event, task)}>
+                  <strong>{task.title}</strong>
+                  {sectionName && <span className="project-status-card-section">{sectionName}</span>}
+                </button>
+                <div className="project-status-card-foot">
+                  <span>{task.due_date ? formatDashboardDate(task.due_date) : ''}</span>
+                  {comments > 0 && <button type="button" className="project-detail-task-comments has-comments" onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label={`Komentarze: ${comments}`} title="Otwórz komentarze"><MessageSquare size={14} />{comments}</button>}
+                  {member && <UserAvatar member={member} />}
+                </div>
+              </div>;
+            })}
+            {!columnTasks.length && <div className="project-detail-empty">{statusDrag ? 'Upuść tutaj' : 'Brak zadań.'}</div>}
+          </div>
+        </section>;
+      })}
+    </div>;
+  };
+
   const renderTaskList = (sectionTasks, sectionId) => {
     const sectionKey = getSectionKey(sectionId);
     const activeDropSectionKey = taskDragState?.targetSectionKey ?? taskDragState?.sectionKey;
@@ -762,12 +843,17 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     {project && <div className="project-details-body">
       <div className="project-details-toolbar project-board-actions">
         {canCreateProjectItems && <AppButton variant="primary" className="module-action-button project-board-action-button" onClick={() => openNewTask(null)}><Plus size={15} />Dodaj zadanie</AppButton>}
-        {canCreateProjectItems && <AppButton variant="secondary" className="module-action-button project-board-action-button" onClick={() => { setNewSectionName(''); setSectionNameError(''); setSectionModalOpen(true); }}><Columns3 size={15} />Dodaj sekcję</AppButton>}
+        {canCreateProjectItems && boardMode === 'sections' && <AppButton variant="secondary" className="module-action-button project-board-action-button" onClick={() => { setNewSectionName(''); setSectionNameError(''); setSectionModalOpen(true); }}><Columns3 size={15} />Dodaj sekcję</AppButton>}
+        <div className="work-type-switch project-board-mode-switch phone-hide" role="group" aria-label="Układ tablicy">
+          <button type="button" className={boardMode === 'sections' ? 'active' : ''} aria-pressed={boardMode === 'sections'} onClick={() => setBoardMode('sections')}><Rows3 size={15} />Sekcje</button>
+          <button type="button" className={boardMode === 'status' ? 'active' : ''} aria-pressed={boardMode === 'status'} onClick={() => setBoardMode('status')}><KanbanSquare size={15} />Statusy</button>
+        </div>
       </div>
       <div className="project-details-body-scroll">
         {notice && <div className="notice">{notice}</div>}
         {loading && <div className="loading-line">Ładowanie szczegółów projektu...</div>}
-        {!loading && <div className="project-detail-sections">
+        {!loading && boardMode === 'status' && !isPhoneBoard && renderStatusBoard()}
+        {!loading && (boardMode !== 'status' || isPhoneBoard) && <div className="project-detail-sections">
         {sections.map((section) => {
           const sid = String(section.id ?? section.localId);
           const sectionTasks = tasksBySection(sid);
