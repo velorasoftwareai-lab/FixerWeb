@@ -55,23 +55,6 @@
   .app-shell .client-filter-bar:has(.filter-bar-toggle input:checked) > *:not(.filter-bar-toggle):not(:nth-child(2)){display:flex !important;grid-column:1 / -1;flex-direction:column;gap:2px;font-size:var(--fw-text-xs);min-width:0;max-width:none;width:auto}
   .app-shell .client-filter-bar:has(.filter-bar-toggle input:checked) .app-select{width:100%;max-width:none}
 
-  /* Pulpit: liczniki z zerem nie zajmują miejsca */
-  .app-shell .dashboard-metrics-grid .dashboard-metric-card.card-zero{display:none}
-
-  /* Pulpit: małe tabele pokazują tylko to, co najważniejsze */
-  .app-shell .dashboard-mini-table--services th:nth-child(3), .app-shell .dashboard-mini-table--services td:nth-child(3),
-  .app-shell .dashboard-mini-table--rentals th:nth-child(3), .app-shell .dashboard-mini-table--rentals td:nth-child(3),
-  .app-shell .dashboard-mini-table--tasks th:nth-child(2), .app-shell .dashboard-mini-table--tasks td:nth-child(2){display:none}
-  .app-shell .dashboard-mini-table{width:100%;min-width:0;table-layout:auto}
-  .app-shell .dashboard-mini-table td{white-space:normal}
-
-  /* Pulpit: „Najważniejsze dziś” w dwóch liniach */
-  .app-shell .dashboard-attention-item{display:grid !important;grid-template-columns:minmax(0,1fr) auto;gap:2px var(--fw-gap-2);align-items:center}
-  .app-shell .dashboard-attention-item > .dashboard-attention-source{grid-column:1;grid-row:1}
-  .app-shell .dashboard-attention-item > .dashboard-attention-item-date{grid-column:2;grid-row:1;text-align:right}
-  .app-shell .dashboard-attention-item > .dashboard-attention-item-text{grid-column:1 / -1;grid-row:2;white-space:normal;overflow:visible}
-  .app-shell .dashboard-attention-item > .dashboard-attention-item-sub{grid-column:1 / -1;grid-row:3}
-
   /* Panele bez zbędnych ramek i odstępów */
   .app-shell .module-page > .panel{padding:var(--fw-gap-3)}
 }
