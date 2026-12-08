@@ -25,7 +25,7 @@ export function SettingsNavigation({ sections, activeSection, onSelect, search =
         lastGroup = section.group;
         return <React.Fragment key={section.id}>
           {showGroup && <li className="settings-nav-group-label" aria-hidden="true">{section.group}</li>}
-          <li>
+          <li className={section.phoneHide ? 'phone-hide' : undefined}>
             <button type="button" className={`settings-sidebar-item ${activeSection === section.id ? 'active' : ''}`} onClick={() => onSelect(section.id)}>
               <Icon size={16} />
               <span className="settings-sidebar-item-text"><span>{section.label}</span>{section.description && <small className="phone-only">{section.description}</small>}</span>

@@ -305,16 +305,17 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
     ...(isNewRecord ? [] : [{ id: 'overview', label: 'Przegląd' }]),
     { id: 'basic', label: isNewRecord ? 'Dane' : <>Dane<span className="phone-hide"> i edycja</span></> },
     ...(isNewRecord ? [] : [{ id: 'history', label: 'Historia', count: rentalHistoryRows.length }]),
-    { id: 'service', label: <>Serwis<span className="phone-hide"> i uwagi</span></> },
-    { id: 'files', label: <>Zdjęcia<span className="phone-hide"> i pliki</span></>, count: form.gallery.length + form.attachments.length }
+    // Telefon: tylko podstawowe zakładki (Przegląd, Dane, Historia).
+    { id: 'service', label: 'Serwis i uwagi', phoneHide: true },
+    { id: 'files', label: 'Zdjęcia i pliki', phoneHide: true, count: form.gallery.length + form.attachments.length }
   ];
   const isEditTab = activeTab !== 'overview' && activeTab !== 'history';
   const cardFooter = (saveLabel) => isEditTab
     ? <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />{saveLabel}</AppButton></>
     : <AppButton variant="secondary" className="phone-hide" onClick={onClose}>Zamknij</AppButton>;
   const subtitle = [form.brand, form.model, form.serial ? `SN ${form.serial}` : ''].filter(Boolean).join(' · ');
-  const tabButtons = (items, label) => items.length > 1 && <AppTabs className="record-tabs rentals-view-tabs equipment-card-tabs" aria-label={label}>
-    {items.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}</button>)}
+  const tabButtons = (items, label) => items.filter((tab) => !(isPhone && tab.phoneHide)).length > 1 && <AppTabs className="record-tabs rentals-view-tabs equipment-card-tabs" aria-label={label}>
+    {items.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={`${activeTab === tab.id ? 'active' : ''}${tab.phoneHide ? ' phone-hide' : ''}`.trim()} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}</button>)}
   </AppTabs>;
 
   if (isSetCard) {

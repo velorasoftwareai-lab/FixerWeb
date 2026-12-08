@@ -110,7 +110,7 @@ export function DocumentTemplatesPanel({ onDirtyChange, onOpenCompany }) {
     <div className="doc-tpl-layout">
       <nav className="doc-tpl-nav" aria-label="Dokumenty">
         <button type="button" className={`doc-tpl-nav-item ${activeId === 'look' ? 'active' : ''}`} onClick={() => selectItem('look')}>
-          <Palette size={15} /><span><strong>Wygląd</strong><small>Kolor, stopka, numery stron</small></span>
+          <Palette size={15} /><span><strong>Wygląd</strong><small>Kolor, stopka, logo</small></span>
         </button>
         {groups.map((group) => <div key={group} className="doc-tpl-nav-group">
           <p className="doc-tpl-nav-label">{group}</p>

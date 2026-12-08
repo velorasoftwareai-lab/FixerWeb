@@ -1,4 +1,5 @@
 import React, { Fragment, useEffect, useRef, useState } from 'react';
+import { ContextMenu } from '../../shared/ContextMenu.jsx';
 import { createPortal } from 'react-dom';
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AppInput, ButtonPrimary, ButtonSecondary, ModalFrame, FormField } from '../../design-system';
@@ -120,51 +121,9 @@ export function clampProjectSectionMenuPosition(x, y, menuWidth = 232, menuHeigh
   };
 }
 
-export function AppRowContextMenu({ x, y, title, items = [], onClose, colorTheme = 'dark' }) {
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    const handlePointerDown = (event) => {
-      if (menuRef.current?.contains(event.target)) return;
-      onClose?.();
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
-
-  const visibleItems = items.filter((item) => item.visible !== false);
-  if (!visibleItems.length) return null;
-  const position = clampProjectSectionMenuPosition(x, y, 220, Math.max(72, 16 + visibleItems.length * 36));
-
-  return createPortal(
-    <div
-      ref={menuRef}
-      className={`row-context-menu${colorTheme === 'light' ? ' theme-light' : ''}`}
-      style={{ left: `${position.left}px`, top: `${position.top}px` }}
-      onClick={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.preventDefault()}
-      role="menu"
-      aria-label={title || 'Menu kontekstowe'}
-    >
-      {title && <div className="context-menu-title">{title}</div>}
-      {visibleItems.map((item) => (
-        <Fragment key={item.key}>
-          {item.separator && <div className="context-menu-separator" />}
-          <button type="button" className={item.className ?? ''} onClick={() => { onClose?.(); item.onClick?.(); }}>
-            {item.icon}{item.label}
-          </button>
-        </Fragment>
-      ))}
-    </div>,
-    document.body
-  );
+// Menu kontekstowe projektów = wspólne menu programu (src/shared/ContextMenu.jsx).
+export function AppRowContextMenu({ x, y, title, items = [], onClose }) {
+  return <ContextMenu x={x} y={y} title={title} onClose={onClose} items={items} />;
 }
 
 export function ProjectSectionRenameModal({ section, onClose, onSave }) {
@@ -266,7 +225,7 @@ export function ProjectSectionContextMenu({
   return createPortal(
     <div
       ref={menuRef}
-      className={`project-section-context-menu row-context-menu${colorTheme === 'light' ? ' theme-light' : ''}`}
+      className="project-section-context-menu row-context-menu app-context-menu"
       style={{ left: `${position.left}px`, top: `${position.top}px` }}
       onClick={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
@@ -320,6 +279,6 @@ export function ProjectSectionContextMenu({
       {onAddTask && <button type="button" onClick={() => runAction(onAddTask)}><Plus size={14} />Dodaj zadanie do sekcji</button>}
       {onDelete && <button type="button" className="danger-action" onClick={() => runAction(onDelete)}><Trash2 size={14} />Usuń sekcję</button>}
     </div>,
-    document.body
+    document.querySelector(".app-shell") ?? document.body
   );
 }

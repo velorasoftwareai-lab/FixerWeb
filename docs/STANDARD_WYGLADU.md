@@ -198,6 +198,7 @@ Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa w
 | Akcje w oknie (usuń, oznacz jako zakończone) | Przycisk z ikoną **i napisem** (`AppButton` secondary, usuń z klasą `danger-action`), nie same ikonki. | `AppButton` |
 | Zakładki w oknie | `AppTabs` z klasą `record-tabs` (jak Serwis, Magazyn, Klienci, Projekt). | `AppTabs` |
 | Zakładki widoku listy | `module-view-tabs`; na telefonie zamieniane na „Widok” w panelu Filtry. | `PhoneViewSelect`, `FilterToggle` |
+| Menu prawego kliku (tabele, czat, projekty) | Jedno wspólne menu: mały tytuł, pozycje z ikoną, linia przed „Usuń” (czerwone). Zamyka się klikiem obok, Esc, przewinięciem. | `ContextMenu` (`src/shared/ContextMenu.jsx`) |
 | Eksport | Jeden przycisk „Eksport ▾” (CSV, PDF), ukryty na telefonie. | `ExportMenu` |
 | Dokumenty do druku | Jeden przycisk „Dokumenty ▾” w stopce okna rekordu, podgląd z „Drukuj / zapisz PDF”; wygląd tylko ze wspólnego wzoru (6i). | `DocumentsMenu`, `PrintDocumentModal`, `buildPrintDocumentHtml` |
 | Osoby | Kółko z inicjałami w kolorze użytkownika; wybór z listy zespołu. | `UserAvatar`, `AssigneeSelect` |
@@ -205,6 +206,6 @@ Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa w
 | Daty na ekranie | Zawsze dd.mm.rrrr (nie 2026-12-10). | `formatDashboardDate`, `formatServiceDateTime` |
 | Telefon (≤ 640 px) | Okna pełnoekranowe i nieruchome, bez Anuluj/Zamknij, tylko podstawowe pola. | `phone-hide`, `phone-only`, `useIsPhone` |
 
-Automatyczne sprawdzenie (`npm run verify:design`, część `npm run check`) blokuje: własne okna z klasą `modal-backdrop`/`modal-card` poza wspólnymi komponentami, `alert()`/`confirm()` przeglądarki, własne przyciski „Zmień” poza `ClientChoiceCard` i własne wydruki HTML poza `printDocument.js`/`exportTable.js`.
+Automatyczne sprawdzenie (`npm run verify:design`, część `npm run check`) blokuje: własne okna z klasą `modal-backdrop`/`modal-card` poza wspólnymi komponentami, `alert()`/`confirm()` przeglądarki, własne przyciski „Zmień” poza `ClientChoiceCard`, własne menu kontekstowe poza `ContextMenu` i własne wydruki HTML poza `printDocument.js`/`exportTable.js`.
 
 Przed oddaniem zmiany: zrzuty **każdego** zmienionego okna na komputerze i telefonie, w jasnym i ciemnym motywie; błędy poprawić przed zgłoszeniem „gotowe”.

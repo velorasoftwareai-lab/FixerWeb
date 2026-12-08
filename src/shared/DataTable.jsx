@@ -7,6 +7,7 @@ import { getSafeMenuPosition } from './floatingModal.jsx';
 import { StatusPill } from './statusColors.jsx';
 import { useIsPhone } from './useMediaQuery.js';
 import { showMessage } from './dialogs.jsx';
+import { ContextMenu } from './ContextMenu.jsx';
 
 export const TABLE_COLUMN_MIN_WIDTH = 72;
 export const TABLE_COLUMN_MAX_WIDTH = 720;
@@ -640,21 +641,16 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       </div>
       {!nested && !loading && sortedRows.length > 0 && <div className="data-table-count">{formatRowCount(sortedRows.length)}</div>}
 
-      {rowContextMenu && <div className="row-context-menu" style={{ left: rowContextMenu.x, top: rowContextMenu.y }} onClick={(event) => event.stopPropagation()}>
-        <div className="context-menu-title">Operacje</div>
-        {(onOpen || onEdit) && <button type="button" onClick={() => runRowAction('open')}><FolderOpen size={14} />{openLabel}</button>}
-        {onEdit && <button type="button" onClick={() => runRowAction('edit')}><Save size={14} />{editLabel}</button>}
-        {onDuplicate && <button type="button" onClick={() => runRowAction('duplicate')}><FilePlus2 size={14} />Duplikuj</button>}
-        {onHistory && <button type="button" onClick={() => runRowAction('history')}><History size={14} />Historia</button>}
-        {customRowActions.filter((action) => !action.visible || action.visible(rowContextMenu.row)).map((action) => {
-          const Icon = action.icon ?? Package;
-          return <button key={action.key} type="button" className={action.className ?? ''} onClick={() => runRowAction(`custom:${action.key}`)}><Icon size={14} />{action.label}</button>;
-        })}
-        {(getRowCopyName(rowContextMenu.row) || getRowCopyNumber(rowContextMenu.row)) && <div className="context-menu-separator" />}
-        {getRowCopyName(rowContextMenu.row) && <button type="button" onClick={() => runRowAction('copyName')}><Copy size={14} />Kopiuj nazwę</button>}
-        {getRowCopyNumber(rowContextMenu.row) && <button type="button" onClick={() => runRowAction('copyNumber')}><Copy size={14} />Kopiuj numer</button>}
-        {onDelete && canDelete(rowContextMenu.row) && <><div className="context-menu-separator" /><button type="button" className="danger-action" onClick={() => runRowAction('delete')}><Trash2 size={14} />{deleteLabel}</button></>}
-      </div>}
+      {rowContextMenu && <ContextMenu x={rowContextMenu.x} y={rowContextMenu.y} title="Operacje" onClose={() => setRowContextMenu(null)} items={[
+        { key: 'open', label: openLabel, icon: FolderOpen, visible: Boolean(onOpen || onEdit), onClick: () => runRowAction('open') },
+        { key: 'edit', label: editLabel, icon: Save, visible: Boolean(onEdit), onClick: () => runRowAction('edit') },
+        { key: 'duplicate', label: 'Duplikuj', icon: FilePlus2, visible: Boolean(onDuplicate), onClick: () => runRowAction('duplicate') },
+        { key: 'history', label: 'Historia', icon: History, visible: Boolean(onHistory), onClick: () => runRowAction('history') },
+        ...customRowActions.filter((action) => !action.visible || action.visible(rowContextMenu.row)).map((action) => ({ key: `custom:${action.key}`, label: action.label, icon: action.icon ?? Package, className: action.className, danger: /danger/.test(action.className ?? ''), onClick: () => runRowAction(`custom:${action.key}`) })),
+        { key: 'copyName', label: 'Kopiuj nazwę', icon: Copy, separator: true, visible: Boolean(getRowCopyName(rowContextMenu.row)), onClick: () => runRowAction('copyName') },
+        { key: 'copyNumber', label: 'Kopiuj numer', icon: Copy, separator: !getRowCopyName(rowContextMenu.row), visible: Boolean(getRowCopyNumber(rowContextMenu.row)), onClick: () => runRowAction('copyNumber') },
+        { key: 'delete', label: deleteLabel, icon: Trash2, danger: true, separator: true, visible: Boolean(onDelete && canDelete(rowContextMenu.row)), onClick: () => runRowAction('delete') }
+      ]} />}
       {contextMenu && <div className="column-context-menu column-menu-desktop" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={(event) => event.stopPropagation()} onMouseEnter={clearColumnSubmenuClose} onMouseLeave={scheduleColumnSubmenuClose}>
         <div className={`column-menu-submenu-row ${contextMenu.submenu === 'alignment' ? `is-open submenu-bridge-${contextMenu.submenuSide ?? 'right'}` : ''}`.trim()} onMouseEnter={(event) => openColumnSubmenu('alignment', event)} onMouseLeave={scheduleColumnSubmenuClose}>
           <button type="button" className={contextMenu.submenu === 'alignment' ? 'active' : ''} onClick={(event) => openColumnSubmenu(contextMenu.submenu === 'alignment' ? null : 'alignment', event)}><AlignLeft size={14} /><span>Wyrównanie</span><ChevronRight size={14} /></button>

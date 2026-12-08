@@ -138,3 +138,23 @@
   .app-shell .settings-sidebar-item-chevron{color:var(--fw-color-text-muted)}
   .app-shell .window-back-button.settings-phone-back{display:inline-flex;align-self:flex-start}
 }
+
+/* Wspólne menu kontekstowe (src/shared/ContextMenu.jsx) — ten sam wygląd wszędzie, oba motywy */
+.app-shell .app-context-menu{
+  position:fixed;z-index:1100;display:flex;flex-direction:column;gap:1px;min-width:200px;max-width:300px;
+  max-height:calc(100vh - 24px);overflow:auto;padding:var(--fw-gap-1);
+  background:var(--fw-color-surface);border:1px solid var(--fw-color-border-strong);border-radius:var(--fw-round-lg);
+  box-shadow:var(--fw-shadow-menu);color:var(--fw-color-text);
+}
+.app-shell .app-context-menu .context-menu-title{padding:6px var(--fw-gap-2) 4px;font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
+.app-shell .app-context-menu > button{
+  display:flex;align-items:center;gap:var(--fw-gap-2);width:100%;min-height:32px;padding:0 var(--fw-gap-2);
+  border:0;border-radius:var(--fw-round-md);background:transparent;color:var(--fw-color-text);
+  font-size:var(--fw-text-sm);text-align:left;cursor:pointer;
+}
+.app-shell .app-context-menu > button svg{flex:0 0 auto;color:var(--fw-color-text-muted)}
+.app-shell .app-context-menu > button:hover{background:var(--fw-color-hover)}
+.app-shell .app-context-menu > button:disabled{opacity:.5;cursor:default}
+.app-shell .app-context-menu > button.danger-action,.app-shell .app-context-menu > button.danger-action svg{color:var(--fw-color-danger-text)}
+.app-shell .app-context-menu > button.danger-action:hover{background:var(--fw-color-danger-bg)}
+.app-shell .app-context-menu .context-menu-separator{height:1px;margin:4px 2px;background:var(--fw-color-border)}

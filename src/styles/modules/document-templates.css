@@ -44,3 +44,8 @@
   .doc-tpl-checks,.doc-tpl-form .settings-grid4{grid-template-columns:minmax(0,1fr)}
   .doc-tpl-form .sg-span-2{grid-column:auto}
 }
+@media (max-width:640px){
+  .doc-tpl-nav{flex-wrap:wrap;overflow:visible}
+  .doc-tpl-nav-group{display:contents}
+  .doc-tpl-nav-item{border-color:var(--fw-color-border)}
+}
