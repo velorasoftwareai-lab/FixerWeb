@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
 import { AppInput, AppSelect, AppTextarea, SaveStatusIndicator, FormField, EmptyState } from '../../design-system';
 import { DEFAULT_ORGANIZER_CATEGORIES } from '../../services/organizerService';
@@ -13,6 +14,7 @@ import { formatServiceDateTime } from '../service/ServiceOrderEditor.jsx';
 import { humanizeError } from '../../shared/validation.js';
 
 export function ProjectInspectorPanel({ project, collapsed, width, onResizeStart, onToggleCollapse, onClose, onAutoSaveProject, autosaveRef = null, allProjects = [], documentSettings, workPriorities = DEFAULT_WORK_PRIORITIES, colorTheme = 'dark', permissions = { edit: true } }) {
+  const team = useTeam();
   const projectId = project?.id ?? project?.localId;
   const [form, setForm] = useState(() => ({}));
   const [notice, setNotice] = useState('');
@@ -37,6 +39,7 @@ export function ProjectInspectorPanel({ project, collapsed, width, onResizeStart
       accent_color: resolveProjectAccentColor(safeProject) ?? '',
       archived: Boolean(safeProject.archived),
       completed_at: safeProject.completed_at ?? null,
+      ...(safeProject.owner_id !== undefined ? { owner_id: safeProject.owner_id ?? null } : {}),
       ...(project ? { id: project.id, localId: project.localId, created_at: project.created_at } : {})
     };
   };
@@ -174,6 +177,7 @@ export function ProjectInspectorPanel({ project, collapsed, width, onResizeStart
               {workPriorities.map((priority) => <option key={priority}>{priority}</option>)}
             </AppSelect>
           </FormField>
+          {team.supported && <FormField label="Opiekun projektu"><AssigneeSelect members={team.members} value={form.owner_id} onChange={(id) => set('owner_id', id, { immediate: true })} disabled={!canEditProjectItems} /></FormField>}
           <FormField label="Start">
             <AppInput type="date" value={form.start_date ?? ''} onChange={(event) => set('start_date', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
           </FormField>
@@ -195,6 +199,7 @@ export function ProjectInspectorPanel({ project, collapsed, width, onResizeStart
 }
 
 export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStart, onToggleCollapse, onClose, onAutoSaveTask, autosaveRef = null, onDeleteTask, onChanged, workPriorities = DEFAULT_WORK_PRIORITIES, colorTheme = 'dark', permissions = { edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false, commentsFocusRequest = null, onCommentsFocusHandled = null }) {
+  const team = useTeam();
   const taskId = task?.id ?? task?.localId;
   const taskProjectId = task?.project_id;
   const [form, setForm] = useState(() => ({}));
@@ -234,6 +239,7 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
       archived: safeTask.archived,
       completed_at: safeTask.completed_at,
       created_at: safeTask.created_at,
+      ...(safeTask.assignee_id !== undefined ? { assignee_id: safeTask.assignee_id ?? null } : {}),
       ...(task ? { id: task.id, localId: task.localId } : {})
     };
   };
@@ -427,16 +433,14 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
                 {WORK_STATUSES.map((status) => <option key={status}>{status}</option>)}
               </AppSelect>
             </FormField>
+            {team.supported && <FormField label="Osoba odpowiedzialna"><AssigneeSelect members={team.members} value={form.assignee_id} onChange={(id) => set('assignee_id', id, { immediate: true })} disabled={!canEditProjectItems} /></FormField>}
+            <FormField label="Termin">
+              <AppInput type="date" value={form.due_date ?? ''} onChange={(event) => set('due_date', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
+            </FormField>
             <FormField label="Priorytet">
               <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(event) => set('priority', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
                 {workPriorities.map((priority) => <option key={priority}>{priority}</option>)}
               </AppSelect>
-            </FormField>
-            <FormField label="Termin">
-              <AppInput type="date" value={form.due_date ?? ''} onChange={(event) => set('due_date', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
-            </FormField>
-            <FormField label="Utworzono">
-              <AppInput value={task.created_at ? formatDashboardDate(task.created_at) : '—'} readOnly />
             </FormField>
             <FormField label="Sekcja">
               <AppSelect value={form.section_id ?? ''} onChange={(event) => set('section_id', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
@@ -460,6 +464,7 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
 }
 
 export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, onToggleCollapse, onClose = null, onAutoSaveTask, autosaveRef = null, onDeleteTask, onChanged, categories = DEFAULT_ORGANIZER_CATEGORIES, workPriorities = DEFAULT_WORK_PRIORITIES, colorTheme = 'dark', permissions = { edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null } }) {
+  const team = useTeam();
   const taskId = task?.id ?? task?.localId;
   const commentsCollapseStorageKey = useMemo(() => getProjectTaskInspectorTaskStorageKey(SIMPLE_TASK_INSPECTOR_COMMENTS_COLLAPSED_KEY, commentAuthor?.user_id, taskId), [commentAuthor?.user_id, taskId]);
   const [form, setForm] = useState(() => ({}));
@@ -493,6 +498,7 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
       linked_label: safeTask.linked_label ?? '',
       archived: Boolean(safeTask.archived),
       completed_date: safeTask.completed_date ?? null,
+      ...(safeTask.assignee_id !== undefined ? { assignee_id: safeTask.assignee_id ?? null } : {}),
       created_at: safeTask.created_at,
       ...(task ? { id: task.id, localId: task.localId } : {})
     };
@@ -668,16 +674,14 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
               {WORK_STATUSES.map((status) => <option key={status}>{status}</option>)}
             </AppSelect>
           </FormField>
+          {team.supported && <FormField label="Osoba odpowiedzialna"><AssigneeSelect members={team.members} value={form.assignee_id} onChange={(id) => set('assignee_id', id, { immediate: true })} disabled={!canEditProjectItems} /></FormField>}
+          <FormField label="Termin">
+            <AppInput type="date" value={form.due_date ?? ''} onChange={(event) => set('due_date', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
+          </FormField>
           <FormField label="Priorytet">
             <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(event) => set('priority', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
               {workPriorities.map((priority) => <option key={priority}>{priority}</option>)}
             </AppSelect>
-          </FormField>
-          <FormField label="Termin">
-            <AppInput type="date" value={form.due_date ?? ''} onChange={(event) => set('due_date', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
-          </FormField>
-          <FormField label="Utworzono">
-            <AppInput value={task.created_at ? formatDashboardDate(task.created_at) : '—'} readOnly />
           </FormField>
           <FormField label="Przypomnienie">
             <AppInput type="datetime-local" value={form.reminder_at ?? ''} onChange={(event) => set('reminder_at', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />

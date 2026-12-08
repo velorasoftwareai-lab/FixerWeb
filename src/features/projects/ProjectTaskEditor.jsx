@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, FormField, EmptyState } from '../../design-system';
 import { createTaskComment, updateTaskComment, deleteTaskComment, fetchTaskComments, PROJECT_TASK_COMMENT_TYPES, WORK_STATUSES, getDefaultWorkPriority, normalizeWorkPriority, normalizeWorkStatus } from '../../services/projectsService';
@@ -16,6 +17,7 @@ import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 ══════════════════════════════════════════════════════════════ */
 
 export function getNextProjectSequence(projectsList, settings) {
+  const team = useTeam();
   const formatParts = (settings.format || DEFAULT_DOCUMENT_NUMBERING.projects.format).split('/');
   const nrIndex = formatParts.indexOf('NR');
   const prefixIndex = formatParts.indexOf('PREFIX');
@@ -43,6 +45,7 @@ export function ProjectTaskEditor({ task, projectId, sections = [], workPrioriti
     due_date: task?.due_date ?? '',
     reminder_at: task?.reminder_at ? String(task.reminder_at).slice(0, 16) : '',
     section_id: task?.section_id ?? '',
+    ...(task?.assignee_id !== undefined ? { assignee_id: task.assignee_id ?? null } : {}),
     ...(task ? { id: task.id, localId: task.localId, project_id: task.project_id, archived: task.archived, completed_at: task.completed_at, created_at: task.created_at } : { project_id: projectId })
   }));
   const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
@@ -181,6 +184,7 @@ export function ProjectTaskEditor({ task, projectId, sections = [], workPrioriti
               {workPriorities.map((p) => <option key={p}>{p}</option>)}
             </AppSelect>
           </FormField>
+          {team.supported && <FormField label="Osoba odpowiedzialna"><AssigneeSelect members={team.members} value={form.assignee_id} onChange={(id) => set('assignee_id', id)} disabled={!canSaveTask} /></FormField>}
           {sections.length > 0 && <FormField label="Sekcja">
             <AppSelect value={form.section_id ?? ''} onChange={(e) => set('section_id', e.target.value)} disabled={!canSaveTask}>
               <option value="">Brak sekcji</option>

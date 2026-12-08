@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, Columns3 } from 'lucide-react';
 import { StatusPill } from '../../shared/statusColors.jsx';
+import { UserAvatar, findMember, useTeam } from '../../shared/team.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { AppButton, AppInput, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -14,6 +15,7 @@ import { removeRecordById, upsertRecordById } from '../../shared/records.js';
 import { humanizeError } from '../../shared/validation.js';
 
 export function ProjectDetailsPanel({ project, collapsed = false, width = null, onResizeStart = null, onToggleCollapse = null, onRefreshProject, onEditProject = null, onProjectColorChange = null, workPriorities = DEFAULT_WORK_PRIORITIES, colorTheme = 'dark', embedded = false, selectedTaskKey = null, latestTask = null, taskInspectorOpen = false, onSelectTask = null, onOpenTask = null, onTaskChanged = null, onTaskDeleted = null, refreshKey = 0, style = null, ensureExpandedSectionId = null, permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
+  const team = useTeam();
   const projectId = project?.id ?? project?.localId;
   const projectTitle = String(project?.name ?? '').trim() || 'Projekt bez nazwy';
   const projectAccentColor = resolveProjectAccentColor(project);
@@ -703,6 +705,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
           <span className="project-detail-task-meta">{task.status || '—'}{task.due_date ? ` · ${formatDashboardDate(task.due_date)}` : ''}</span>
           {latestComment?.body && <span className="project-detail-task-comment-preview">{latestComment.author ? `${latestComment.author}: ` : ''}{latestComment.body}</span>}
         </button>
+        {team.supported && task.assignee_id && <UserAvatar member={findMember(team.members, task.assignee_id)} />}
         {hasComments && <button type="button" className="project-detail-task-comments has-comments" onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label={`Komentarze: ${comments}`} title="Otwórz komentarze"><MessageSquare size={14} />{comments}</button>}
       </div>
     </div>;
