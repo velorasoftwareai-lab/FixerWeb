@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, DatabaseBackup, LayoutDashboard, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
+import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
@@ -26,7 +26,6 @@ import { DEFAULT_DOCUMENT_SETTINGS } from '../../documents/documentTemplates.js'
 import { DEFAULT_CONFIG_DICTIONARIES, DEFAULT_RENTAL_NUMBERING, RENTAL_NUMBER_FORMATS, formatRentalNumber, getConfigDictionaries, getRentalNumberingSettings, normalizeConfigDictionary, persistRentalNumberingSettings, saveConfigDictionaries, saveRentalNumberingSettings } from '../../documents/numbering.js';
 import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_SOURCES, DEFAULT_CALENDAR_SOURCE_COLORS, getCalendarSourceSettings, saveCalendarSourceSettings } from '../calendar/calendarHelpers.js';
 import { DEFAULT_CLIENT_TYPES, getClientTypes, saveClientTypes } from '../clients/clientTypes.js';
-import { DASHBOARD_ITEMS, getDashboardSettings, resetDashboardSettings, saveDashboardSettings } from '../dashboard/dashboardHelpers.js';
 import { formatDocumentAddressLines } from '../rentals/rentalAgreement.js';
 import { DictionaryEditor } from './DictionaryEditor.jsx';
 import { DocumentTemplatesPanel } from './DocumentTemplatesPanel.jsx';
@@ -74,7 +73,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'company', group: 'Firma', label: 'Dane firmy', icon: Building2, description: 'Nazwa, adres, kontakt i logo. Te dane trafiają na wszystkie dokumenty.' },
       { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wygląd i treść umów, protokołów i dokumentów serwisu, numeracja.' },
       { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
-      { id: 'dashboard', group: 'Praca', label: 'Pulpit', icon: LayoutDashboard, description: 'Które kafelki i listy widać na ekranie startowym.' },
       { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
       { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny lub ciemny motyw, kolory programu i wygląd tabel. Zapisywane w tej przeglądarce.' },
       { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
@@ -147,7 +145,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const [backupSnapshots, setBackupSnapshots] = useState([]);
   const isBackupAdmin = !isSupabaseConfigured || currentUser?.profile?.role === 'admin';
   const restoreInputRef = useRef(null);
-  const [dashboardSettings, setDashboardSettings] = useState(getDashboardSettings);
   const [organizerCategoryItems, setOrganizerCategoryItems] = useState([]);
   const [workPriorityItems, setWorkPriorityItems] = useState([]);
   const [calendarSourceSettings, setCalendarSourceSettings] = useState(getCalendarSourceSettings);
@@ -238,30 +235,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       localStorage.setItem('fixer-ui-preferences', JSON.stringify(next));
       onPreferenceChange(key, value, next);
       return next;
-    });
-  };
-
-  const saveDashboardPreferenceState = (next) => {
-    setDashboardSettings(saveDashboardSettings(next));
-  };
-
-  const toggleDashboardItem = (id) => {
-    const currentVisible = dashboardSettings.visible[id] !== false;
-    saveDashboardPreferenceState({ ...dashboardSettings, visible: { ...dashboardSettings.visible, [id]: !currentVisible } });
-  };
-
-
-  const resetDashboardPreferences = () => {
-    setConfirmDialog({
-      title: 'Przywróć układ Dashboardu',
-      message: 'Przywrócić domyślny układ Dashboardu? Zapisane preferencje widoczności zostaną zastąpione ustawieniami domyślnymi.',
-      confirmLabel: 'Przywróć',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        setDashboardSettings(resetDashboardSettings());
-      }
     });
   };
 
@@ -594,7 +567,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       setDocumentSettings(getDocumentSettings());
       setRentalNumbering(getRentalNumberingSettings());
       setConfigDictionaries(getConfigDictionaries());
-      setDashboardSettings(getDashboardSettings());
       if (isSupabaseConfigured && !restoredAppSettings) {
         // Starsze kopie (wersja 1.0.0) trzymały ustawienia firmy tylko w pliku.
         await Promise.all([
@@ -1153,7 +1125,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     { section: 'documents', documentPanel: 'agreement', label: 'Szablony dokumentów', keywords: 'dokumenty szablony umowy protokoly raporty wydruki pdf' },
     { section: 'documents', documentPanel: 'numbering', label: 'Numeracja dokumentów', keywords: 'dokumenty numeracja numery format prefix prefiks wypozyczenia serwis projekty' },
     { section: 'company', label: 'Dane firmy i logo', keywords: 'firma logo dane firmowe nip adres telefon konto stopka naglowek' },
-    { section: 'dashboard', label: 'Pulpit', keywords: 'pulpit dashboard kafelki ekran startowy widocznosc' },
     { section: 'interface', label: 'Motyw i kolory', keywords: 'motyw ciemny jasny kolory wyglad tabele linie' },
     { section: 'integrations', integrationPanel: 'calendar', label: 'Kalendarz', keywords: 'kalendarz zrodla kolory filtr roboczy wydarzenia' },
     { section: 'system', systemPanel: 'backup', label: 'Kopia zapasowa', keywords: 'backup kopie bezpieczenstwa pelna kopia json' },
@@ -1225,7 +1196,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   </>;
   const sectionActions = {
     company: companyActions,
-    dashboard: <AppButton variant="secondary" size="sm" onClick={resetDashboardPreferences}><RotateCcw size={14} />Przywróć domyślne</AppButton>,
     integrations: <AppButton variant="secondary" size="sm" onClick={resetCalendarSourceSettings}><RotateCcw size={14} />Przywróć domyślne</AppButton>
   };
 
@@ -1417,18 +1387,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         </section>
       </div></InterfaceSettingsPanel>}
 
-      {activeSection === 'dashboard' && <div className="settings-flat-sections">
-        <section className="settings-flat-section">
-          <h3 className="settings-flat-title">Widoczne na pulpicie</h3>
-          <div className="settings-check-list">
-            {DASHBOARD_ITEMS.map((item) => <label className="settings-check compact-check" key={item.id}>
-              <input type="checkbox" checked={dashboardSettings.visible[item.id] !== false} onChange={() => toggleDashboardItem(item.id)} />
-              {item.label}
-            </label>)}
-          </div>
-        </section>
-      </div>}
-
       {activeSection === 'dictionaries' && activeSubsInSection === 'clients' && <DictionariesSettingsPanel><div className="settings-pane-grid settings-pane-grid-wide compact-settings-grid">
         {renderClientTypesDictionaryEditor()}
         {renderReadonlyDictionaryEditor('Typy klientów', 'Wartości systemowe używane w kartotece klienta.', ['Firma', 'Osoba prywatna'])}
@@ -1584,7 +1542,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       {activeSection === 'dictionaries' && activeSubsInSection === 'rentals' && <DictionariesSettingsPanel><div className="settings-pane-grid settings-pane-grid-wide compact-settings-grid">
         {renderConfigDictionaryEditor('rentalTypes', 'Typy wypożyczeń', 'Lista typów widoczna w kartotece wypożyczenia.')}
         {renderConfigDictionaryEditor('returnConditions', 'Stany zwrotu', 'Lista stanów widoczna w oknie rejestracji zwrotu.')}
-        {renderReadonlyDictionaryEditor('Statusy wypożyczeń', 'Statusy systemowe widoczne w tabelach i na Dashboardzie.', ['Aktywne', 'Częściowo zwrócone', 'Zwrócone', 'Po terminie'], { supportsColor: true })}
+        {renderReadonlyDictionaryEditor('Statusy wypożyczeń', 'Statusy systemowe widoczne w tabelach i na pulpicie.', ['Aktywne', 'Częściowo zwrócone', 'Zwrócone', 'Po terminie'], { supportsColor: true })}
       </div></DictionariesSettingsPanel>}
 
       {activeSection === 'dictionaries' && activeSubsInSection === 'projects' && <DictionariesSettingsPanel><div className="settings-pane-grid settings-pane-grid-wide compact-settings-grid">
