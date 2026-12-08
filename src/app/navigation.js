@@ -1,4 +1,4 @@
-import { Briefcase, CalendarDays, LayoutDashboard, MessageSquare, Package, Settings, Users, Wrench, ClipboardList, StickyNote } from 'lucide-react';
+import { ArrowLeftToLine, ArrowRightFromLine, Boxes, Briefcase, CalendarDays, LayoutDashboard, ListPlus, MessageSquare, Package, Settings, UserPlus, Users, Wrench, ClipboardList, StickyNote } from 'lucide-react';
 
 // Kolejność i grupy menu. `path` = adres strony (#/wypozyczenia), `short` = podpis w dolnym pasku telefonu.
 export const modules = [
@@ -12,6 +12,16 @@ export const modules = [
   { id: 'notes', label: 'Notatki', short: 'Notatki', path: 'notatki', icon: StickyNote, group: 'Organizacja' },
   { id: 'chat', label: 'Czat', short: 'Czat', path: 'czat', icon: MessageSquare, group: 'Organizacja' },
   { id: 'settings', label: 'Ustawienia', short: 'Ustawienia', path: 'ustawienia', icon: Settings, group: 'System' }
+];
+
+// „+ Nowy” w górnym pasku i szybkie akcje w wyszukiwarce (Ctrl+K). Ta sama lista w obu miejscach.
+export const CREATE_ACTIONS = [
+  { id: 'rental', label: 'Nowe wypożyczenie', hint: 'wydanie sprzętu klientowi', icon: ArrowRightFromLine, moduleId: 'rentals', intent: { type: 'rentals', action: 'create' } },
+  { id: 'return', label: 'Przyjmij zwrot', hint: 'aktywne wypożyczenia', icon: ArrowLeftToLine, moduleId: 'rentals', intent: { type: 'rentals', filter: 'all' } },
+  { id: 'service', label: 'Nowe zlecenie serwisowe', hint: 'przyjęcie sprzętu do naprawy', icon: Wrench, moduleId: 'service', intent: { type: 'service', action: 'create' } },
+  { id: 'client', label: 'Nowy klient', hint: 'firma albo osoba prywatna', icon: UserPlus, moduleId: 'clients', intent: { type: 'clients', action: 'create' } },
+  { id: 'equipment', label: 'Nowy sprzęt', hint: 'pozycja w magazynie', icon: Boxes, moduleId: 'equipment', intent: { type: 'equipment', action: 'create' } },
+  { id: 'task', label: 'Nowe zadanie', hint: 'zadanie do wykonania', icon: ListPlus, moduleId: 'projects', intent: { type: 'projects', action: 'create-task' } }
 ];
 
 export function getModuleByPath(path) {

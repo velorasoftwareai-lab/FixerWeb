@@ -11,6 +11,8 @@ import { LoginScreen } from './LoginScreen.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar, normalizeColorThemeMode } from './Topbar.jsx';
 import { useNavCounts } from './navCounts.js';
+import { SearchPalette } from './SearchPalette.jsx';
+import { PhoneTabBar } from './PhoneTabBar.jsx';
 import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, getModuleByPath, modules, normalizeModuleNavigation } from './navigation.js';
 import { parseRouteHash, pushRoute, replaceRoute } from '../shared/useRecordRoute.js';
 import { createUiThemeCssVariables, getAllUiThemePresets, getInitialUiAppearance, getUiThemePresetColorMode, normalizeUiThemeTokens, saveActiveUiTheme, syncActiveUiThemeToColorTheme } from './uiTheme.js';
@@ -64,7 +66,7 @@ export function App() {
   const [demoAuth, setDemoAuth] = useState(() => localStorage.getItem('fixer-demo-auth') === 'true');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('fixer-sidebar') === 'collapsed');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [globalSearch, setGlobalSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [colorTheme, setColorTheme] = useState(() => getInitialUiAppearance().colorTheme);
   const [tableVerticalLines, setTableVerticalLines] = useState(() => Boolean(readUiPreference('tableVerticalLines', false)));
   const [moduleIntent, setModuleIntent] = useState(() => initialRoute?.intent ?? null);
@@ -693,8 +695,25 @@ export function App() {
   const openGlobalSearchResult = (result) => {
     if (!result?.module) return;
     navigateToModule(result.module, result.intent ?? null);
-    setGlobalSearch('');
   };
+
+  // Ctrl+K / ⌘K albo „/” (poza polem tekstowym) otwiera wyszukiwarkę.
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const typing = event.target instanceof HTMLElement && (event.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName));
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && String(event.key).toLowerCase() === 'k') {
+        event.preventDefault();
+        setSearchOpen(true);
+        return;
+      }
+      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !document.querySelector('[role="dialog"]')) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   if (!isAuthenticated) {
     return <LoginScreen onDemoLogin={() => { localStorage.setItem('fixer-demo-auth', 'true'); setDemoAuth(true); }} />;
@@ -761,9 +780,7 @@ export function App() {
         <Topbar
           onOpenMobileNav={() => setMobileNavOpen(true)}
           module={currentModule}
-          globalSearch={globalSearch}
-          setGlobalSearch={setGlobalSearch}
-          onOpenGlobalResult={openGlobalSearchResult}
+          onOpenSearch={() => setSearchOpen(true)}
           onNavigate={navigateToModule}
           allowedModuleIds={allowedModuleIds}
         />
@@ -857,6 +874,8 @@ export function App() {
           {toast.detail.includes(': ') ? <span><b>{toast.detail.slice(0, toast.detail.indexOf(': ') + 1)}</b> {toast.detail.slice(toast.detail.indexOf(': ') + 2)}</span> : <span>{toast.detail}</span>}
         </button>)}
       </div>}
+      <PhoneTabBar modules={visibleModules} activeModule={activeModule} badges={moduleBadges} moreOpen={mobileNavOpen} onNavigate={(moduleId) => { setMobileNavOpen(false); navigateToModule(moduleId); }} onOpenMore={() => setMobileNavOpen((open) => !open)} />
+      {searchOpen && <SearchPalette onClose={() => setSearchOpen(false)} onOpenResult={openGlobalSearchResult} onNavigate={navigateToModule} modules={visibleModules} allowedModuleIds={allowedModuleIds} />}
       <GlobalDialogHost />
       {logoutConfirmOpen && <ConfirmDialog title="Wylogowanie" message="Czy na pewno chcesz się wylogować?" confirmLabel="Wyloguj" cancelLabel="Anuluj" variant="danger" onConfirm={handleLogout} onCancel={() => setLogoutConfirmOpen(false)} />}
     </div>
