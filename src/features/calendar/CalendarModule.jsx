@@ -15,13 +15,16 @@ import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { getStatusColors } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
+import { useIsPhone } from '../../shared/useMediaQuery.js';
 import { humanizeError } from '../../shared/validation.js';
 
 const MONTH_EVENT_LANES = 3;
 
 export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
   const settings = getCalendarSettings();
-  const [view, setView] = useState(CALENDAR_VIEWS.some((item) => item.id === settings.view) ? settings.view : 'week');
+  const isPhone = useIsPhone();
+  // Na telefonie kalendarz zawsze startuje od Agendy (lista dni), na komputerze od zapamiętanego widoku.
+  const [view, setView] = useState(() => (isPhone ? 'agenda' : CALENDAR_VIEWS.some((item) => item.id === settings.view) ? settings.view : 'week'));
   const [anchorDate, setAnchorDate] = useState(getLocalIsoDate());
   const [sources, setSources] = useState(settings.sources);
   const [sourceSettings, setSourceSettings] = useState(settings.sourceSettings);
@@ -106,7 +109,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const changeView = (nextView) => {
     setView(nextView);
-    localStorage.setItem(CALENDAR_VIEW_STORAGE_KEY, nextView);
+    if (!isPhone) localStorage.setItem(CALENDAR_VIEW_STORAGE_KEY, nextView);
   };
   const toggleSource = (sourceId) => {
     setSources((current) => {
@@ -306,12 +309,12 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
             </div>
             <strong>{formatCalendarRange(anchorDate, view)}</strong>
           </div>
-          <ButtonPrimary className="calendar-new-event-button" onClick={() => setNewEventDate(getLocalIsoDate())}><Plus size={16} />Nowe wydarzenie</ButtonPrimary>
+          <ButtonPrimary className="calendar-new-event-button" aria-label="Nowe wydarzenie" title="Nowe wydarzenie" onClick={() => setNewEventDate(getLocalIsoDate())}><Plus size={16} /><span className="phone-hide">Nowe wydarzenie</span></ButtonPrimary>
         </div>
         <div className="calendar-toolbar-center">
           <div className="calendar-view-switch">{CALENDAR_VIEWS.map((item) => {
             const Icon = item.icon;
-            return <button key={item.id} type="button" className={view === item.id ? 'active' : ''} onClick={() => changeView(item.id)} title={item.label}><Icon size={15} /><span>{item.label}</span></button>;
+            return <button key={item.id} type="button" className={`view-${item.id}${view === item.id ? ' active' : ''}`} onClick={() => changeView(item.id)} title={item.label}><Icon size={15} /><span>{item.label}</span></button>;
           })}</div>
         </div>
         <div className="calendar-toolbar-right">
