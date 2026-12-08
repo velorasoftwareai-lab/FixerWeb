@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTable, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState, AppNotice, AppSearchInput } from '../../design-system';
 import { getEquipmentKey, isEquipmentSet, renderEquipmentNameWithBadge } from '../equipment/equipmentHelpers.jsx';
 import { normalizeRentalItemPriceDraft } from './rentalMoney.js';
@@ -74,7 +74,7 @@ export function RentalEquipmentPreviewModal({ equipment, onClose }) {
 
 // Kafelek klienta w oknach dokumentów. Zasada programu (docs/STANDARD_WYGLADU.md):
 // kliknięcie w kafelek otwiera kartotekę klienta, zmiana klienta tylko przyciskiem „Zmień”.
-export function ClientChoiceCard({ client, onOpen, onChange, onClick, className = '' }) {
+export function ClientChoiceCard({ client, onOpen, onChange, onClick, onClear = null, className = '' }) {
   const contact = [client?.phone, client?.email].filter(Boolean);
   const change = onChange ?? onClick;
   if (!client) {
@@ -85,13 +85,14 @@ export function ClientChoiceCard({ client, onOpen, onChange, onClick, className 
       <em>Wybierz</em>
     </button>;
   }
-  return <div className={`client-choice-card selected has-actions ${className}`.trim()}>
+  return <div className={`client-choice-card selected has-actions ${onClear ? 'has-clear' : ''} ${className}`.trim()}>
     <button type="button" className="client-choice-open" onClick={onOpen ?? change} title={onOpen ? 'Otwórz kartotekę klienta' : 'Zmień klienta'}>
       <span>Klient</span>
       <strong>{client.name || 'Klient bez nazwy'}</strong>
       <small>{contact.length ? contact.join(' · ') : 'brak telefonu i e-maila'}</small>
     </button>
-    <button type="button" className="client-choice-change" onClick={change}>Zmień</button>
+    {change && <button type="button" className="client-choice-change" onClick={change}>Zmień</button>}
+    {onClear && <button type="button" className="client-choice-change client-choice-clear" onClick={onClear} aria-label="Usuń powiązanie z klientem" title="Usuń powiązanie z klientem"><X size={14} /></button>}
   </div>;
 }
 

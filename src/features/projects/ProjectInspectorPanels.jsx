@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
-import { CheckCheck, ChevronDown, ChevronLeft, ChevronRight, Trash2, X } from 'lucide-react';
-import { AppInput, AppSelect, AppTextarea, SaveStatusIndicator, FormField, EmptyState } from '../../design-system';
+import { CheckCheck, ChevronLeft, ChevronRight, RotateCcw, Trash2, X } from 'lucide-react';
+import { AppButton, AppInput, AppSelect, AppTextarea, SaveStatusIndicator, FormField, EmptyState } from '../../design-system';
 import { DEFAULT_ORGANIZER_CATEGORIES } from '../../services/organizerService';
 import { fetchProjectSections, WORK_STATUSES, WORK_DONE_STATUS, getDefaultWorkPriority, isCompletedStatus, normalizeWorkPriority, normalizeWorkStatus } from '../../services/projectsService';
 import { DEFAULT_WORK_PRIORITIES } from '../../services/workDictionariesService';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
-import { ProjectTaskInlineComments, SimpleTaskComments, TaskDoneToggle } from './ProjectTaskComments.jsx';
+import { ProjectTaskInlineComments, SimpleTaskComments } from './ProjectTaskComments.jsx';
 import { generateNextProjectNumber } from './ProjectTaskEditor.jsx';
 import { PROJECT_TASK_INSPECTOR_COLLAPSED_KEY, PROJECT_TASK_INSPECTOR_COMMENTS_COLLAPSED_KEY, PROJECT_TASK_INSPECTOR_DESCRIPTION_KEY, SIMPLE_TASK_INSPECTOR_COMMENTS_COLLAPSED_KEY, getProjectTaskInspectorFieldStorageKey, getProjectTaskInspectorSplitStorageKey, getProjectTaskInspectorTaskStorageKey, getSavedProjectTaskInspectorDetailsCollapsed, useProjectTaskInspectorSplit } from './projectLayout.js';
 import { AppRowContextMenu, resolveProjectAccentColor } from './projectUi.jsx';
@@ -406,18 +406,15 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
       <div>
         <span className="project-details-type">Zadanie</span>
         <strong>{task ? (String(form.title ?? '').trim() || 'Zadanie bez tytułu') : 'Wybierz zadanie'}</strong>
-        {task && <span>{form.status || '—'} · Termin: {form.due_date || 'brak'}</span>}
+        {task && <span>{form.status || '—'} · {form.due_date ? `Termin ${formatDashboardDate(form.due_date)}` : 'Bez terminu'}</span>}
       </div>
       <button type="button" className="project-icon-action project-details-close" onClick={onClose} aria-label="Zamknij panel" title="Zamknij panel"><X size={15} /></button>
     </div>
     {!task && <EmptyState title="Wybierz zadanie." />}
     {task && <div className="project-details-body">
       <div className="project-details-toolbar">
-        <button type="button" className={`project-icon-action project-task-details-toggle ${taskDetailsCollapsed ? 'is-collapsed' : ''}`} onClick={() => setTaskDetailsCollapsed((value) => !value)} aria-label={taskDetailsCollapsed ? 'Rozwiń szczegóły zadania' : 'Zwiń szczegóły zadania'} title={taskDetailsCollapsed ? 'Rozwiń szczegóły' : 'Zwiń szczegóły'}>
-          {taskDetailsCollapsed ? <ChevronRight size={15} /> : <ChevronDown size={15} />}
-        </button>
-        {canEditProjectItems && <TaskDoneToggle done={done} onToggle={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })} />}
-        {canDeleteProjectItems && <button type="button" className="project-icon-action danger-action" onClick={() => onDeleteTask?.(task)} aria-label="Usuń zadanie" title="Usuń zadanie"><Trash2 size={15} /></button>}
+        {canEditProjectItems && <AppButton variant="secondary" size="sm" className="project-task-done-button" onClick={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })}>{done ? <><RotateCcw size={14} />Przywróć do zrobienia</> : <><CheckCheck size={14} />Oznacz jako zakończone</>}</AppButton>}
+        {canDeleteProjectItems && <AppButton variant="secondary" size="sm" className="danger-action" onClick={() => onDeleteTask?.(task)}><Trash2 size={14} />Usuń</AppButton>}
         <SaveStatusIndicator status={saveStatus} className="project-task-save-status" />
       </div>
       <div className={`project-task-inspector-layout ${taskDetailsCollapsed ? 'is-details-collapsed' : ''} ${commentsCollapsed ? 'is-comments-collapsed' : ''}`.trim()} ref={splitLayoutRef}>
@@ -651,15 +648,15 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
       <div>
         <span className="project-details-type">Zadanie</span>
         <strong>{task ? title : 'Wybierz zadanie'}</strong>
-        {task && <span>{form.status || '—'} · Termin: {form.due_date || 'brak'}</span>}
+        {task && <span>{form.status || '—'} · {form.due_date ? `Termin ${formatDashboardDate(form.due_date)}` : 'Bez terminu'}</span>}
       </div>
       {onClose && <button type="button" className="project-icon-action project-details-close" onClick={onClose} aria-label="Zamknij panel" title="Zamknij panel"><X size={15} /></button>}
     </div>
     {!task && <EmptyState title="Wybierz zadanie lub projekt z listy." />}
     {task && <div className="project-details-body">
       <div className="project-details-toolbar" onContextMenu={openTaskContextMenu}>
-        {canEditProjectItems && <TaskDoneToggle done={done} onToggle={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })} />}
-        {canDeleteProjectItems && <button type="button" className="project-icon-action danger-action" onClick={() => onDeleteTask?.(task)} aria-label="Usuń zadanie" title="Usuń zadanie"><Trash2 size={15} /></button>}
+        {canEditProjectItems && <AppButton variant="secondary" size="sm" className="project-task-done-button" onClick={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })}>{done ? <><RotateCcw size={14} />Przywróć do zrobienia</> : <><CheckCheck size={14} />Oznacz jako zakończone</>}</AppButton>}
+        {canDeleteProjectItems && <AppButton variant="secondary" size="sm" className="danger-action" onClick={() => onDeleteTask?.(task)}><Trash2 size={14} />Usuń</AppButton>}
         <SaveStatusIndicator status={saveStatus} className="project-task-save-status" />
       </div>
       <div className="project-details-body-scroll project-inspector-fields">

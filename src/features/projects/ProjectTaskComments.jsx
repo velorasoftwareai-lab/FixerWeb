@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import { AppTextarea, ButtonPrimary, ButtonSecondary } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createOrganizerTaskComment, deleteOrganizerTaskComment, fetchOrganizerTaskComments, updateOrganizerTaskComment } from '../../services/organizerService';
@@ -454,6 +454,6 @@ export function TaskDoneToggle({ done, onToggle }) {
     aria-label={done ? 'Przywróć zadanie jako aktywne' : 'Oznacz zadanie jako wykonane'}
     title={done ? 'Przywróć jako aktywne' : 'Oznacz jako wykonane'}
   >
-    {done && <CheckCircle2 size={16} />}
+    {done && <Check size={12} />}
   </button>;
 }
