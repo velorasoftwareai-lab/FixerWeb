@@ -137,7 +137,6 @@ export function DocumentTemplatesPanel({ onDirtyChange, onOpenCompany }) {
           <section className="settings-flat-section">
             <h4 className="settings-flat-title">Stopka</h4>
             <label className="settings-check compact-check"><input type="checkbox" checked={draft.look.showBankAccount} onChange={(event) => updateLook('showBankAccount', event.target.checked)} />Numer konta bankowego w stopce</label>
-            <label className="settings-check compact-check"><input type="checkbox" checked={draft.look.showPageNumbers} onChange={(event) => updateLook('showPageNumbers', event.target.checked)} />Numery stron („Strona 1 z 2”)</label>
           </section>
           <section className="settings-flat-section">
             <h4 className="settings-flat-title">Logo i dane firmy</h4>
