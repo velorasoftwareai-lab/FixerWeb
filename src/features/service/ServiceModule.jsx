@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
@@ -332,8 +333,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     <section className="panel hero-panel service-hero-panel">
       <div className="module-actions">
         <AppButton variant="primary" className="module-action-button" onClick={() => createNewOrder()}><Plus size={18} />Nowe zlecenie</AppButton>
-        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><Download size={16} />CSV</AppButton>
-        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToPdf('Zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length}><FileText size={16} />PDF</AppButton>
+        <ExportMenu onCsv={() => exportTableToCsv(SERVICE_TABLE_KEY, serviceColumns, filteredRows)} onPdf={() => exportTableToPdf('Zlecenia serwisowe', SERVICE_TABLE_KEY, serviceColumns, filteredRows)} disabled={!filteredRows.length} />
       </div>
       {notice && <div className="notice">{notice}</div>}
     </section>

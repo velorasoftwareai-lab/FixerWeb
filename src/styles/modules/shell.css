@@ -55,3 +55,9 @@
   .app-shell .notifications-dropdown .notifications-close-phone{display:inline-flex}
   .app-shell .notifications-dropdown .notifications-actions button{width:var(--fw-control-md);height:var(--fw-control-md)}
 }
+
+/* Wspólne menu „Eksport” (CSV / PDF) */
+.export-menu{position:relative;display:inline-flex}
+.export-menu-list{position:absolute;top:calc(100% + var(--fw-gap-1));left:0;z-index:50;min-width:180px;display:flex;flex-direction:column;padding:var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+.export-menu-list button{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.export-menu-list button:hover,.export-menu-list button:focus-visible{background:var(--fw-color-hover)}

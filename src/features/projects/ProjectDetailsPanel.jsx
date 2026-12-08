@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, Pencil, Plus, Trash2, Columns3 } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, Columns3 } from 'lucide-react';
+import { StatusPill } from '../../shared/statusColors.jsx';
+import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { AppButton, AppInput, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createProjectTask, deleteProjectTask, createProjectSection, updateProjectSection, deleteProjectSection, fetchProjectSections, fetchProjectAllComments, fetchProjectTasks, WORK_STATUSES, WORK_DONE_STATUS, isCompletedStatus, normalizeAccentColor, reorderProjectTasksInSection, updateProjectTask } from '../../services/projectsService';
@@ -658,6 +660,10 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     onOpenTask?.(task);
   };
 
+  const progressTasks = tasks.filter((task) => !task.archived);
+  const progressTotal = progressTasks.length;
+  const progressDone = progressTasks.filter((task) => isCompletedStatus(task.status)).length;
+
   const renderTask = (task, sectionId, index) => {
     const taskKey = String(task.id ?? task.localId);
     const sectionKey = getSectionKey(sectionId);
@@ -694,10 +700,10 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
           title={taskInspectorOpen ? 'Klik — pokaż w inspektorze, prawy klik — menu' : 'Dwuklik — szczegóły, prawy klik — menu'}
         >
           <strong>{task.title}</strong>
-          <span className="project-detail-task-meta">{task.status || '—'} · {task.due_date || 'Brak terminu'}</span>
+          <span className="project-detail-task-meta">{task.status || '—'}{task.due_date ? ` · ${formatDashboardDate(task.due_date)}` : ''}</span>
           {latestComment?.body && <span className="project-detail-task-comment-preview">{latestComment.author ? `${latestComment.author}: ` : ''}{latestComment.body}</span>}
         </button>
-        <button type="button" className={`project-detail-task-comments ${hasComments ? 'has-comments' : ''}`} onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label="Otwórz komentarze w panelu szczegółów" title="Otwórz komentarze">{comments}</button>
+        {hasComments && <button type="button" className="project-detail-task-comments has-comments" onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label={`Komentarze: ${comments}`} title="Otwórz komentarze"><MessageSquare size={14} />{comments}</button>}
       </div>
     </div>;
   };
@@ -734,10 +740,18 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     {projectAccentColor && <div className="project-accent-bar" aria-hidden="true" />}
     <div className="project-details-header">
       {!embedded && <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>}
-      <div>
+      <div className="project-board-heading">
         <span className="project-details-type">Projekt</span>
         <strong className="project-details-title"><span>{project ? projectTitle : 'Wybierz projekt'}</span></strong>
-        {project && <span>{project.status || '—'} · Termin: {project.due_date || 'brak'}</span>}
+        {project && <span className="project-board-meta">
+          <StatusPill value={project.status || 'Planowany'} />
+          {project.clients?.name && <span>{project.clients.name}</span>}
+          <span>{project.due_date ? `Termin ${formatDashboardDate(project.due_date)}` : 'Bez terminu'}</span>
+        </span>}
+        {project && progressTotal > 0 && <span className="project-board-progress" title={`Zrobione ${progressDone} z ${progressTotal}`}>
+          <span className="project-board-progress-bar"><span style={{ width: `${Math.round((progressDone / progressTotal) * 100)}%` }} /></span>
+          <small>{progressDone} z {progressTotal} zadań</small>
+        </span>}
       </div>
       {embedded && project && canEditProjectItems && onEditProject && <button type="button" className="project-icon-action project-board-edit-action" onClick={() => onEditProject(project)} aria-label="Edytuj projekt" title="Edytuj projekt"><Pencil size={14} /></button>}
     </div>
@@ -746,10 +760,6 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
       <div className="project-details-toolbar project-board-actions">
         {canCreateProjectItems && <AppButton variant="primary" className="module-action-button project-board-action-button" onClick={() => openNewTask(null)}><Plus size={15} />Dodaj zadanie</AppButton>}
         {canCreateProjectItems && <AppButton variant="secondary" className="module-action-button project-board-action-button" onClick={() => { setNewSectionName(''); setSectionNameError(''); setSectionModalOpen(true); }}><Columns3 size={15} />Dodaj sekcję</AppButton>}
-        <div className="project-board-color-control">
-          <span>Kolor</span>
-          <ProjectColorPicker value={project?.accent_color} onChange={(color) => onProjectColorChange?.(project, color)} disabled={!canEditProjectItems} />
-        </div>
       </div>
       <div className="project-details-body-scroll">
         {notice && <div className="notice">{notice}</div>}
@@ -772,7 +782,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
                 <span>{sectionCollapsed ? '▸' : '▾'}</span><strong onDoubleClick={(event) => { event.stopPropagation(); openSectionRename(section); }}>{section.name}</strong><em>({sectionTasks.length})</em>
               </button>
               {canCreateProjectItems && <button type="button" className="project-detail-section-action" onClick={(event) => { event.stopPropagation(); openNewTask(sid); }} aria-label={`Dodaj zadanie do sekcji ${section.name}`} title="Dodaj zadanie do sekcji"><Plus size={13} /></button>}
-              {canDeleteProjectItems && <button type="button" className="project-detail-section-delete" onClick={(event) => { event.stopPropagation(); removeSection(section, sectionTasks); }} aria-label={`Usuń sekcję ${section.name}`} title="Usuń sekcję"><Trash2 size={13} /></button>}
+              {(canEditProjectItems || canDeleteProjectItems) && <button type="button" className="project-detail-section-action" onClick={(event) => openSectionMenu(event, section)} aria-label={`Więcej: sekcja ${section.name}`} title="Więcej (zmień nazwę, kolor, usuń)"><MoreHorizontal size={14} /></button>}
             </div>
             {!sectionCollapsed && renderTaskList(sectionTasks, sid)}
           </section>;

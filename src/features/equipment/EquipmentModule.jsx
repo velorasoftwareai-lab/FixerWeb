@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { Package, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
@@ -383,8 +384,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
         <div className="module-actions">
           <AppButton variant="primary" onClick={() => openEquipmentEditor(null)}><Plus size={18} />Dodaj sprzęt</AppButton>
           <AppButton variant="secondary" onClick={openSetEditor}><Package size={18} />Dodaj zestaw</AppButton>
-          <AppButton variant="secondary" className="phone-hide" onClick={() => exportTableToCsv(EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><Download size={16} />CSV</AppButton>
-          <AppButton variant="secondary" className="phone-hide" onClick={() => exportTableToPdf('Sprzęt', EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length}><FileText size={16} />PDF</AppButton>
+          <ExportMenu onCsv={() => exportTableToCsv(EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} onPdf={() => exportTableToPdf('Sprzęt', EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length} />
         </div>
         {notice && <div className="notice">{notice}</div>}
         {dashboardStatusFilter !== 'all' && <div className="notice">Filtr z Dashboardu: status {dashboardStatusFilter}. <button type="button" className="inline-notice-button" onClick={() => setDashboardStatusFilter('all')}>Pokaż wszystko</button></div>}
