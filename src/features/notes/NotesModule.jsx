@@ -495,7 +495,7 @@ export function NotatkiModule({ isActive = false }) {
       {!noteOpenFullscreen && <div className="projects-list-pane">
         <section className="panel hero-panel projects-actions-panel">
           <div className="module-actions">
-            <AppButton variant="primary" className="module-action-button" onClick={handleCreate} disabled={busy}><Plus size={16} />Notatka</AppButton>
+            <AppButton variant="primary" className="module-action-button" onClick={handleCreate} disabled={busy}><Plus size={16} />Nowa notatka</AppButton>
             <div className="work-type-switch notes-view-switch" role="group" aria-label="Widok notatek">
               {[['list', 'Lista', List], ['board', 'Karty', Columns3]].map(([value, label, Icon]) => (
                 <button key={value} type="button" className={(filters.view ?? 'list') === value ? 'active' : ''} onClick={() => setFilters((current) => ({ ...current, view: value }))}><Icon size={14} />{label}</button>

@@ -382,8 +382,8 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     <div className="module-page">
       <section className="panel hero-panel">
         <div className="module-actions">
-          <AppButton variant="primary" onClick={() => openEquipmentEditor(null)}><Plus size={18} />Dodaj sprzęt</AppButton>
-          <AppButton variant="secondary" onClick={openSetEditor}><Package size={18} />Dodaj zestaw</AppButton>
+          <AppButton variant="primary" onClick={() => openEquipmentEditor(null)}><Plus size={18} />Nowy sprzęt</AppButton>
+          <AppButton variant="secondary" onClick={openSetEditor}><Package size={18} />Nowy zestaw</AppButton>
           <ExportMenu onCsv={() => exportTableToCsv(EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} onPdf={() => exportTableToPdf('Sprzęt', EQUIPMENT_TABLE_KEY, EQUIPMENT_TABLE_COLUMNS, displayRows)} disabled={!displayRows.length} />
         </div>
         {notice && <div className="notice">{notice}</div>}

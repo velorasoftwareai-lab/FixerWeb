@@ -10,7 +10,8 @@ import { formatRentalStatus, getLocalIsoDate, getRentalOverdueDays } from '../re
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { getServiceOverdueDays, isClosedServiceOrder } from '../service/serviceStatus.js';
 
-export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
+export function Dashboard({ isActive = false, onNavigate }) {
+  const [editMode, setEditMode] = useState(false);
   const [rentalsRows, setRentalsRows] = useState([]);
   const [serviceRows, setServiceRows] = useState([]);
   const [organizerRows, setOrganizerRows] = useState([]);
@@ -210,6 +211,7 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
         <span className="dashboard-edit-hint">Kliknij kafel lub panel, aby go ukryć albo pokazać. Strzałkami zmienisz kolejność.</span>
         <div className="dashboard-edit-actions">
           <AppButton variant="secondary" size="sm" onClick={resetDashboardLayout}><RotateCcw size={14} />Resetuj układ</AppButton>
+          <AppButton variant="primary" size="sm" onClick={() => setEditMode(false)}><CheckCircle2 size={14} />Gotowe</AppButton>
         </div>
       </div>}
       <div className="dashboard-metrics-grid">
@@ -266,5 +268,6 @@ export function Dashboard({ isActive = false, onNavigate, editMode = false }) {
       })}
     </div>}
     {visiblePanelCount === 0 && !editMode && <div className="dashboard-empty-layout" style={{ marginTop: 8 }}>Wszystkie panele są ukryte — użyj „Dostosuj".</div>}
+    {!editMode && <div className="dashboard-customize-row phone-hide"><AppButton variant="ghost" size="sm" onClick={() => setEditMode(true)}><LayoutDashboard size={14} />Dostosuj pulpit</AppButton></div>}
   </div>;
 }

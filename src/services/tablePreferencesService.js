@@ -40,7 +40,8 @@ export async function fetchTablePreference(tableKey, fallback) {
   const localSortKey = localPreference.sortKey ?? fallback.sortKey ?? null;
   const localSortDir = localPreference.sortDir ?? fallback.sortDir ?? 'asc';
   const localColumnAlignments = localPreference.columnAlignments ?? fallback.columnAlignments ?? {};
-  const localLpVisible = localPreference.lpVisible ?? fallback.lpVisible ?? true;
+  // „Lp.” jest domyślnie ukryte; pokazuje się tylko, gdy użytkownik sam je włączył (lpShown).
+  const localLpShown = localPreference.lpShown ?? fallback.lpShown ?? false;
   const preference = {
     visibleColumns: Array.isArray(data.visible_columns) ? data.visible_columns : fallback.visibleColumns,
     columnOrder: Array.isArray(data.column_order) ? data.column_order : fallback.columnOrder,
@@ -48,7 +49,7 @@ export async function fetchTablePreference(tableKey, fallback) {
     columnAlignments: localColumnAlignments,
     sortKey: localSortKey,
     sortDir: localSortDir,
-    lpVisible: localLpVisible
+    lpShown: localLpShown
   };
 
   saveLocalTablePreference(tableKey, preference);

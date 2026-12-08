@@ -1431,8 +1431,8 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   return <TeamContext.Provider value={teamValue}><div className={`module-page projects-module-page ${detailsCollapsed ? 'details-collapsed' : ''} ${effectiveLeftCollapsed ? 'projects-left-collapsed-mode' : ''} ${isSimpleTaskDetailsLayout ? 'projects-task-details-layout' : ''} ${isStacked ? `projects-stacked projects-stack-${stackLayer}` : ''}`}>
     <section className="panel hero-panel projects-actions-panel">
       <div className="module-actions">
-        {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Zadanie</AppButton>}
-        {canCreateProjects && <AppButton variant="secondary" className="module-action-button" onClick={openNewProject}><Plus size={18} />Projekt</AppButton>}
+        {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Nowe zadanie</AppButton>}
+        {canCreateProjects && <AppButton variant="secondary" className="module-action-button" onClick={openNewProject}><Plus size={18} />Nowy projekt</AppButton>}
         <ExportMenu onCsv={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} onPdf={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length} />
       </div>
       {notice && <div className="notice">{notice}</div>}

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Menu, Search, Settings, Sun, Moon, SunMoon } from 'lucide-react';
+import { Menu, Search, Sun, Moon, SunMoon } from 'lucide-react';
 import { NotificationsBell } from './AppChrome.jsx';
 import { searchGlobalRecords } from '../services/globalSearchService';
 import { StatusPill } from '../shared/statusColors.jsx';
@@ -36,7 +36,7 @@ export function getColorThemeIcon(mode) {
   return Moon;
 }
 
-export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch, onOpenGlobalResult, dashboardEditMode = false, onToggleDashboardEdit, colorTheme, onChangeColorTheme, onNavigate, allowedModuleIds = null }) {
+export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch, onOpenGlobalResult, onNavigate, allowedModuleIds = null }) {
   const [searchGroups, setSearchGroups] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -122,8 +122,6 @@ export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch,
   };
 
   let renderedIndex = 0;
-  const ThemeIcon = getColorThemeIcon(colorTheme);
-  const nextColorTheme = getNextColorThemeMode(colorTheme);
 
   return (
     <header className="topbar">
@@ -173,19 +171,6 @@ export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch,
             </div>)}
           </div>}
         </div>
-        {module.id === 'dashboard' && <button
-          className={`icon-button topbar-compact-toggle ${dashboardEditMode ? 'active' : ''}`}
-          onClick={onToggleDashboardEdit}
-          title={dashboardEditMode ? 'Zakończ dostosowywanie Dashboardu' : 'Dostosuj Dashboard'}
-          aria-label={dashboardEditMode ? 'Zakończ dostosowywanie Dashboardu' : 'Dostosuj Dashboard'}
-          aria-pressed={dashboardEditMode}
-        ><Settings size={17} /></button>}
-        <button
-          className="icon-button topbar-compact-toggle"
-          onClick={() => onChangeColorTheme(nextColorTheme)}
-          title={`${getColorThemeLabel(colorTheme)} — przełącz na: ${getNextColorThemeLabel(colorTheme)}`}
-          aria-label={`Aktualny motyw: ${getColorThemeLabel(colorTheme)}. Przełącz na: ${getNextColorThemeLabel(colorTheme)}`}
-        ><ThemeIcon size={17} /></button>
         <NotificationsBell onNavigate={onNavigate} />
       </div>
     </header>

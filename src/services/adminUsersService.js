@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const USER_PERMISSION_MODULES = [
-  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'dashboard', label: 'Pulpit' },
   { id: 'clients', label: 'Klienci' },
   { id: 'equipment', label: 'Magazyn' },
   { id: 'rentals', label: 'Wypożyczenia' },

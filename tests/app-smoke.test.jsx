@@ -18,7 +18,7 @@ describe('aplikacja w trybie lokalnym', () => {
     render(<AppErrorBoundary><App /></AppErrorBoundary>);
     await act(async () => { fireEvent.click(screen.getByText('Wejdź lokalnie')); });
 
-    const labels = ['Dashboard', 'Klienci', 'Magazyn', 'Wypożyczenia', 'Serwis', 'Zadania i projekty', 'Notatki', 'Czat', 'Kalendarz', 'Ustawienia'];
+    const labels = ['Pulpit', 'Klienci', 'Magazyn', 'Wypożyczenia', 'Serwis', 'Zadania i projekty', 'Notatki', 'Czat', 'Kalendarz', 'Ustawienia'];
     for (const label of labels) {
       const button = document.querySelector(`.nav-item[title="${label}"]`);
       expect(button, label).not.toBeNull();

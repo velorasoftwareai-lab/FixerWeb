@@ -1,17 +1,22 @@
 import { Briefcase, CalendarDays, LayoutDashboard, MessageSquare, Package, Settings, Users, Wrench, ClipboardList, StickyNote } from 'lucide-react';
 
+// Kolejność i grupy menu. `path` = adres strony (#/wypozyczenia), `short` = podpis w dolnym pasku telefonu.
 export const modules = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'clients', label: 'Klienci', icon: Users },
-  { id: 'equipment', label: 'Magazyn', icon: Package },
-  { id: 'rentals', label: 'Wypożyczenia', icon: ClipboardList },
-  { id: 'service', label: 'Serwis', icon: Wrench },
-  { id: 'projects', label: 'Zadania i projekty', icon: Briefcase },
-  { id: 'notes', label: 'Notatki', icon: StickyNote },
-  { id: 'chat', label: 'Czat', icon: MessageSquare },
-  { id: 'calendar', label: 'Kalendarz', icon: CalendarDays },
-  { id: 'settings', label: 'Ustawienia', icon: Settings }
+  { id: 'dashboard', label: 'Pulpit', short: 'Pulpit', path: 'pulpit', icon: LayoutDashboard, group: null, phoneTab: true },
+  { id: 'rentals', label: 'Wypożyczenia', short: 'Wypożycz.', path: 'wypozyczenia', icon: ClipboardList, group: 'Praca', phoneTab: true },
+  { id: 'service', label: 'Serwis', short: 'Serwis', path: 'serwis', icon: Wrench, group: 'Praca', phoneTab: true },
+  { id: 'equipment', label: 'Magazyn', short: 'Magazyn', path: 'magazyn', icon: Package, group: 'Praca' },
+  { id: 'clients', label: 'Klienci', short: 'Klienci', path: 'klienci', icon: Users, group: 'Praca' },
+  { id: 'projects', label: 'Zadania i projekty', short: 'Zadania', path: 'zadania', icon: Briefcase, group: 'Organizacja', phoneTab: true },
+  { id: 'calendar', label: 'Kalendarz', short: 'Kalendarz', path: 'kalendarz', icon: CalendarDays, group: 'Organizacja' },
+  { id: 'notes', label: 'Notatki', short: 'Notatki', path: 'notatki', icon: StickyNote, group: 'Organizacja' },
+  { id: 'chat', label: 'Czat', short: 'Czat', path: 'czat', icon: MessageSquare, group: 'Organizacja' },
+  { id: 'settings', label: 'Ustawienia', short: 'Ustawienia', path: 'ustawienia', icon: Settings, group: 'System' }
 ];
+
+export function getModuleByPath(path) {
+  return modules.find((module) => module.path === path) ?? null;
+}
 
 export const MODULE_VIEW_PERMISSIONS = Object.fromEntries(modules.map((module) => [module.id, `${module.id}.view`]));
 
