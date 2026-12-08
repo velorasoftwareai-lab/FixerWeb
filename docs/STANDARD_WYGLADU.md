@@ -172,6 +172,16 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Drukowanie z okna rekordu: jeden przycisk „Dokumenty ▾” w stopce (`DocumentsMenu`), podgląd w `PrintDocumentModal` z jednym przyciskiem „Drukuj / zapisz PDF”.
 - Użytkownik zmienia tylko: kolor, stopkę, tytuł, opisy stron i podpisów, dodatkowy tekst, punkty warunków, które sekcje i kolumny pokazać (Ustawienia › Dokumenty › Wzory dokumentów; podgląd = wydruk).
 
+## 6j. Nawigacja (wariant B)
+- **Menu boczne** w grupach: Pulpit · Praca (Wypożyczenia, Serwis, Magazyn, Klienci) · Organizacja (Zadania i projekty, Kalendarz, Notatki, Czat) · Ustawienia. Kolejność, nazwy i adresy tylko w `src/app/navigation.js` (`modules`). Czerwony licznik = rzeczy po terminie (`navCounts.js`), kropka przy Czacie = nowe wiadomości.
+- **Adresy**: każdy moduł ma własny adres (`#/wypozyczenia`), otwarty rekord też (`#/serwis/<id>`, `#/klienci/nowe`). F5 wraca w to samo miejsce, Wstecz zamyka okno. Nowe okno rekordu w module = `useRecordRoute` (`src/shared/useRecordRoute.js`).
+- **Górny pasek** (komputer): tytuł modułu, „Szukaj wszędzie” (Ctrl+K lub „/”) z szybkimi akcjami, „+ Nowy ▾” (lista `CREATE_ACTIONS`), dzwonek. Nowa szybka akcja = wpis w `CREATE_ACTIONS`, nie osobny przycisk.
+- **Przyciski tworzenia** zawsze „Nowy/Nowa/Nowe …” (Nowy klient, Nowe zadanie, Nowa notatka).
+- **Listy**: filtry zwinięte pod „Filtry” (kropka = aktywny filtr), pod tabelą liczba pozycji (`formatRowCount`), kolumna Lp. domyślnie ukryta.
+- **Telefon**: dolny pasek (Pulpit, Wypożyczenia, Serwis, Zadania, Więcej) z licznikami — moduły z `phoneTab: true`; nagłówek w jednej linii (tytuł, lupa, dzwonek); główna akcja modułu = okrągły „+” (pierwszy `app-button-primary` w `.module-actions`). Kalendarz startuje od Agendy (bez widoku tygodnia), Ustawienia = lista sekcji → jedna sekcja z „‹ Ustawienia”.
+- **Okna**: duże okno otwarte z innego okna chowa rodzica i ma „‹ <tytuł rodzica>” (stos w `ResizableModalFrame`). Okno-dziecko renderować obok okna-rodzica, nie zamiast niego.
+- **Pulpit**: 4 kafelki akcji, jedna lista „Na dziś” (Po terminie / Dziś / Do wydania klientom), „W skrócie”, zwroty w 7 dni. Bez ustawień widoczności.
+
 ## 8. Zachowanie elementów (obowiązkowe, pilnowane przez `npm run verify:design`)
 
 Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa wspólnych komponentów** — nie pisze własnych odpowiedników.
