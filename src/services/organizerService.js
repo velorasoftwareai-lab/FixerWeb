@@ -186,6 +186,17 @@ export async function fetchOrganizerTaskComments(taskId) {
   return { data: data ?? [], error, local: false };
 }
 
+export async function fetchRecentOrganizerTaskComments(sinceIso, limit = 200) {
+  if (!isSupabaseConfigured) return { data: [], error: null, local: true };
+  const { data, error } = await supabase
+    .from('organizer_task_comments')
+    .select('*')
+    .gte('created_at', sinceIso)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return { data: error ? [] : data ?? [], error, local: false };
+}
+
 export async function createOrganizerTaskComment(taskId, body, type = 'Komentarz', author = '') {
   if (!taskId) return { data: null, error: new Error('ID zadania jest wymagane.'), local: false };
   if (!body?.trim()) return { data: null, error: new Error('Treść komentarza jest wymagana.'), local: false };

@@ -1,8 +1,9 @@
 import { fetchRentals } from '../services/rentalsService';
 import { fetchServiceOrderProgress, fetchServiceOrders } from '../services/serviceOrdersService';
-import { fetchOrganizerTasks } from '../services/organizerService';
+import { fetchOrganizerTasks, fetchRecentOrganizerTaskComments } from '../services/organizerService';
 import { fetchCalendarManualEvents } from '../services/calendarService';
-import { fetchAllProjectTasks, fetchProjects, isCompletedStatus } from '../services/projectsService';
+import { fetchAllProjectTasks, fetchProjects, fetchRecentTaskComments, isCompletedStatus } from '../services/projectsService';
+import { checkAssigneeSupport, fetchTeamMembers, getCurrentUserId, getMemberDisplayName, textMentionsMember } from '../services/teamService';
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY, NOTIFICATIONS_DELETED_STORAGE_KEY, NOTIFICATIONS_READ_STORAGE_KEY, NOTIFICATIONS_RETENTION_DAYS } from './storageKeys.js';
 import { normalizeScannerCode } from '../features/rentals/rentalAvailability.js';
 import { addDaysIso, getLocalIsoDate, getRentalOverdueDays } from '../features/rentals/rentalHelpers.jsx';
@@ -208,6 +209,69 @@ export async function buildOperatorNotifications() {
     else if (date === today) pushNotification(notifications, { ...base, id: `calendar:today:${eventId}:${date}`, title: 'Wydarzenie na dziś', detail: event.all_day ? 'Cały dzień' : formatServiceDateTime(event.start_at), tone: 'info', priority: 3 });
     else if (start.getTime() < now.getTime() && start.getTime() >= retentionStart) pushNotification(notifications, { ...base, id: `calendar:overdue:${eventId}:${event.start_at}`, title: 'Wydarzenie po terminie', detail: formatServiceDateTime(event.start_at), tone: 'danger', priority: 5 });
   });
+
+  // Praca zespołowa: przypisane zadania i wzmianki @ w komentarzach.
+  const currentUserId = await getCurrentUserId();
+  if (currentUserId) {
+    const projectTaskRows = projectTasksResult.data ?? [];
+    const organizerRows = organizerResult.data ?? [];
+    const projectNames = new Map((projectsResult.data ?? []).map((project) => [String(project.id ?? project.localId), project.name || project.project_number || 'Projekt']));
+    const recentEnough = (row) => Date.parse(row.updated_at ?? row.created_at ?? '') >= retentionStart;
+    if (await checkAssigneeSupport()) {
+      organizerRows
+        .filter((task) => !task.archived && !isCompletedStatus(task.status) && String(task.assignee_id ?? '') === String(currentUserId) && recentEnough(task))
+        .forEach((task) => {
+          const taskId = task.id ?? task.localId;
+          pushNotification(notifications, { id: `assigned:organizer:${taskId}:${currentUserId}`, source: 'projects', targetModule: 'projects', intent: { type: 'projects', taskId }, title: 'Przypisano Ci zadanie', primary: task.title, secondary: task.category || '', detail: task.due_date ? `Termin ${String(task.due_date).slice(0, 10).split('-').reverse().join('.')}` : 'Zadania i projekty', tone: 'info', priority: 2, createdAt: task.updated_at || task.created_at });
+        });
+      projectTaskRows
+        .filter((task) => !task.archived && !isCompletedStatus(task.status) && String(task.assignee_id ?? '') === String(currentUserId) && recentEnough(task))
+        .forEach((task) => {
+          const taskId = task.id ?? task.localId;
+          pushNotification(notifications, { id: `assigned:project-task:${taskId}:${currentUserId}`, source: 'projects', targetModule: 'projects', intent: { type: 'projects', projectId: task.project_id, taskId }, title: 'Przypisano Ci zadanie', primary: task.title, secondary: projectNames.get(String(task.project_id)) || '', detail: task.due_date ? `Termin ${String(task.due_date).slice(0, 10).split('-').reverse().join('.')}` : 'Zadanie projektu', tone: 'info', priority: 2, createdAt: task.updated_at || task.created_at });
+        });
+    }
+    const sinceIso = new Date(retentionStart).toISOString();
+    const [membersResult, projectCommentsResult, organizerCommentsResult] = await Promise.all([
+      fetchTeamMembers(),
+      fetchRecentTaskComments(sinceIso),
+      fetchRecentOrganizerTaskComments(sinceIso)
+    ]);
+    const me = (membersResult.data ?? []).find((member) => String(member.id) === String(currentUserId));
+    if (me) {
+      const projectTasksById = new Map(projectTaskRows.map((task) => [String(task.id ?? task.localId), task]));
+      const organizerById = new Map(organizerRows.map((task) => [String(task.id ?? task.localId), task]));
+      const myName = getMemberDisplayName(me).toLowerCase();
+      const isMyComment = (comment) => comment.author_user_id
+        ? String(comment.author_user_id) === String(currentUserId)
+        : String(comment.author ?? '').trim().toLowerCase() === myName;
+      [
+        ...(projectCommentsResult.data ?? []).map((comment) => ({ comment, kind: 'project' })),
+        ...(organizerCommentsResult.data ?? []).map((comment) => ({ comment, kind: 'organizer' }))
+      ]
+        .filter(({ comment }) => !isMyComment(comment) && textMentionsMember(comment.body, me))
+        .forEach(({ comment, kind }) => {
+          const projectTask = kind === 'project' ? projectTasksById.get(String(comment.task_id)) : null;
+          const organizerTask = kind === 'organizer' ? organizerById.get(String(comment.task_id)) : null;
+          const task = projectTask || organizerTask;
+          if (!task) return;
+          const taskId = task.id ?? task.localId;
+          pushNotification(notifications, {
+            id: `mention:${kind}:${comment.id}:${currentUserId}`,
+            source: 'projects',
+            targetModule: 'projects',
+            intent: projectTask ? { type: 'projects', projectId: projectTask.project_id, taskId } : { type: 'projects', taskId },
+            title: `Wzmianka: ${comment.author || 'komentarz'}`,
+            primary: task.title,
+            secondary: String(comment.body ?? '').slice(0, 120),
+            detail: projectTask ? projectNames.get(String(projectTask.project_id)) || 'Komentarz' : 'Komentarz',
+            tone: 'info',
+            priority: 1,
+            createdAt: comment.created_at
+          });
+        });
+    }
+  }
 
   const company = getCompanyProfile();
   if (!company.name?.trim() && !company.legalName?.trim()) pushNotification(notifications, {
