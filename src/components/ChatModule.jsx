@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, Hash, Plus, Send } from 'lucide-react';
+import { ChevronDown, ChevronRight, Hash, Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import { ContextMenu } from '../shared/ContextMenu.jsx';
 import { AppButton, AppTextarea, EmptyState, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 import {
   CHAT_ALL_CONVERSATION_ID,
@@ -164,70 +165,9 @@ function writeChatSidebarSectionExpanded(storageKey, expanded) {
   }
 }
 
-function clampChatContextMenuPosition(x, y, menuWidth = 168, menuHeight = 88) {
-  const margin = 12;
-  const maxX = Math.max(margin, window.innerWidth - menuWidth - margin);
-  const maxY = Math.max(margin, window.innerHeight - menuHeight - margin);
-  return {
-    left: Math.min(Math.max(margin, x), maxX),
-    top: Math.min(Math.max(margin, y), maxY)
-  };
-}
-
-function canManagePublicThread(thread, currentUserId, isAdmin) {
-  return Boolean(thread?.id && (thread.created_by === currentUserId || isAdmin));
-}
-
-function ChatContextMenu({ x, y, items = [], onClose }) {
-  const menuRef = useRef(null);
-  const visibleItems = items.filter((item) => item.visible !== false);
-
-  useEffect(() => {
-    if (!visibleItems.length) return undefined;
-    const handlePointerDown = (event) => {
-      if (menuRef.current?.contains(event.target)) return;
-      onClose?.();
-    };
-    const handleKeyDown = (event) => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    window.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose, visibleItems.length]);
-
-  if (!visibleItems.length) return null;
-
-  const position = clampChatContextMenuPosition(x, y, 168, 16 + visibleItems.length * 34);
-
-  return createPortal(
-    <div
-      ref={menuRef}
-      className="row-context-menu chat-context-menu"
-      style={{ left: `${position.left}px`, top: `${position.top}px` }}
-      onClick={(event) => event.stopPropagation()}
-      onContextMenu={(event) => event.preventDefault()}
-      role="menu"
-    >
-      {visibleItems.map((item) => (
-        <button
-          key={item.key}
-          type="button"
-          className={item.className ?? ''}
-          onClick={() => {
-            onClose?.();
-            item.onClick?.();
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>,
-    document.body
-  );
+// Menu czatu = wspólne menu programu (src/shared/ContextMenu.jsx).
+function ChatContextMenu({ x, y, items = [], onClose, title }) {
+  return <ContextMenu x={x} y={y} title={title} items={items} onClose={onClose} />;
 }
 
 export default function ChatModule({
@@ -1204,6 +1144,7 @@ export default function ChatModule({
       </div>
     </section>
     {contextMenu?.type === 'thread' && contextMenu.thread && <ChatContextMenu
+      title="Wątek"
       x={contextMenu.x}
       y={contextMenu.y}
       onClose={closeContextMenu}
@@ -1211,19 +1152,23 @@ export default function ChatModule({
         {
           key: 'rename-thread',
           label: 'Zmień nazwę',
+          icon: Pencil,
           visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin),
           onClick: () => startThreadRename(contextMenu.thread)
         },
         {
           key: 'delete-thread',
           label: 'Usuń wątek',
+          icon: Trash2,
+          separator: true,
+          danger: true,
           visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin),
-          className: 'danger-action',
           onClick: () => startThreadDeleteFromMenu(contextMenu.thread)
         }
       ]}
     />}
     {contextMenu?.type === 'private' && contextMenu.conversation && <ChatContextMenu
+      title="Rozmowa"
       x={contextMenu.x}
       y={contextMenu.y}
       onClose={closeContextMenu}
@@ -1231,12 +1176,15 @@ export default function ChatModule({
         {
           key: 'edit-topic',
           label: 'Zmień temat',
+          icon: Pencil,
           onClick: () => startPrivateTitleEditFromMenu(contextMenu.conversation)
         },
         {
           key: 'delete-conversation',
           label: 'Usuń rozmowę',
-          className: 'danger-action',
+          icon: Trash2,
+          separator: true,
+          danger: true,
           onClick: () => startPrivateDeleteFromMenu(contextMenu.conversation)
         }
       ]}

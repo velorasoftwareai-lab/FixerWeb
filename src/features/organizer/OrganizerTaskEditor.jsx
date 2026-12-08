@@ -32,7 +32,7 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
     storageKey="fixer-organizer-task-card"
     defaultSize={{ width: 760, height: 520 }}
     minSize={{ width: 560, height: 400 }}
-    eyebrow={task ? 'Zadanie' : 'Nowe zadanie'}
+    eyebrow="Zadanie"
     title={form.title || 'Nowe zadanie'}
     onClose={onClose}
     footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}

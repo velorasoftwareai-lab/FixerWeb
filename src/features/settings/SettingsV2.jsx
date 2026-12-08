@@ -75,7 +75,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
       { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
       { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny lub ciemny motyw, kolory programu i wygląd tabel. Zapisywane w tej przeglądarce.' },
-      { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
+      { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, phoneHide: true, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
       { id: 'system', group: 'Dane i dostęp', label: 'Kopie i eksport', icon: DatabaseBackup, description: 'Kopia zapasowa całego programu, przywracanie z pliku i eksport tabel do arkusza.' },
       ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : [])
     ];

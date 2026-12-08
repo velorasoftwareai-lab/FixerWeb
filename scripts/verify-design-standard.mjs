@@ -102,6 +102,11 @@ const BEHAVIOUR_RULES = [
     message: 'własny kafelek klienta → użyj ClientChoiceCard (klik = kartoteka, „Zmień” = wybór)'
   },
   {
+    pattern: /className=\{?["'`][^"'`]*\brow-context-menu\b/,
+    allow: /^src\/(shared\/ContextMenu\.jsx|features\/projects\/projectUi\.jsx)$/,
+    message: 'własne menu kontekstowe → użyj ContextMenu (src/shared/ContextMenu.jsx)'
+  },
+  {
     pattern: /<!DOCTYPE html>/i,
     allow: /^src\/(documents\/printDocument\.js|shared\/exportTable\.js)$/,
     message: 'własny wydruk → dokumenty tylko przez buildPrintDocumentHtml (src/documents/printDocument.js), tabele przez exportTableToPdf'

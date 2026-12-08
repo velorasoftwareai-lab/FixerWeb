@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Barcode, FolderOpen, Plus, Save, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Barcode, Plus, Save } from 'lucide-react';
 import { AppInput, AppSelect, ButtonPrimary, ButtonSecondary, FormField, SectionPanel, EmptyState, AppNotice } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord } from '../../services/clientsService';
@@ -15,7 +15,7 @@ import { buildInitialRentalItemPrices, computeRentalFinancialTotals, formatPolis
 import { DataTable } from '../../shared/DataTable.jsx';
 import { addDaysToIsoDate } from '../../shared/companyFormatting.js';
 import { DocumentsMenu } from '../../shared/DocumentsMenu.jsx';
-import { ResizableModalFrame, getSafeMenuPosition, useRentalItemsSectionHeight } from '../../shared/floatingModal.jsx';
+import { ResizableModalFrame, useRentalItemsSectionHeight } from '../../shared/floatingModal.jsx';
 import { humanizeError } from '../../shared/validation.js';
 
 export function RentalItemPriceInput({ value, onChange, disabled = false }) {
@@ -116,7 +116,6 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
   const [issueScanValue, setIssueScanValue] = useState('');
   const [issueScanNotice, setIssueScanNotice] = useState(null);
   const [selectedRentalItemIds, setSelectedRentalItemIds] = useState(new Set());
-  const [rentalItemContextMenu, setRentalItemContextMenu] = useState(null);
   const [previewEquipment, setPreviewEquipment] = useState(null);
   const issueScannerRef = useRef(null);
   const rentalRecordLayoutRef = useRef(null);
@@ -323,21 +322,6 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     showIssueScanNotice('Dodano sprzęt do dokumentu.', 'success');
     focusIssueScanner();
   };
-  const toggleRentalItemSelection = (id) => {
-    setSelectedRentalItemIds((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-  const removeSelectedEquipment = () => {
-    const ids = [...selectedRentalItemIds];
-    setSelectedEquipmentIds((current) => current.filter((id) => !selectedRentalItemIds.has(id)));
-    setManualItems((current) => current.filter((item) => !selectedRentalItemIds.has(item.id)));
-    removeItemPrices(ids);
-    setSelectedRentalItemIds(new Set());
-  };
   const removeRentalEquipment = (id) => {
     setSelectedEquipmentIds((current) => current.filter((itemId) => itemId !== id));
     setManualItems((current) => current.filter((item) => item.id !== id));
@@ -348,11 +332,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       return next;
     });
   };
-  const openRentalItemMenu = (event, item) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setRentalItemContextMenu({ ...getSafeMenuPosition(event, 240, 260), item });
-  };
+
   const removeRentalEquipmentRows = async (items) => {
     const ids = items.map((item) => item.id).filter(Boolean);
     if (!ids.length) return;
@@ -361,15 +341,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     removeItemPrices(ids);
     setSelectedRentalItemIds(new Set());
   };
-  const runRentalItemAction = (action) => {
-    const item = rentalItemContextMenu?.item;
-    setRentalItemContextMenu(null);
-    if (!item) return;
-    if (action === 'preview') setPreviewEquipment(item);
-    if (action === 'toggle') toggleRentalItemSelection(item.id);
-    if (action === 'remove') removeRentalEquipment(item.id);
-    if (action === 'removeSelected') removeSelectedEquipment();
-  };
+
 
   const submit = async () => {
     setEditorError('');
@@ -414,18 +386,6 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     if (!equipmentPickerOpen && !clientPickerOpen && !clientEditorOpen && !clientCardOpen && !previewEquipment) focusIssueScanner();
   }, [equipmentPickerOpen, clientPickerOpen, clientEditorOpen, clientCardOpen, previewEquipment]);
 
-  useEffect(() => {
-    if (!rentalItemContextMenu) return undefined;
-    const closeMenu = () => setRentalItemContextMenu(null);
-    window.addEventListener('click', closeMenu);
-    window.addEventListener('keydown', closeMenu);
-    window.addEventListener('resize', closeMenu);
-    return () => {
-      window.removeEventListener('click', closeMenu);
-      window.removeEventListener('keydown', closeMenu);
-      window.removeEventListener('resize', closeMenu);
-    };
-  }, [rentalItemContextMenu]);
 
   let overlay = null;
   if (clientCardOpen && selectedClient) {
@@ -467,7 +427,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       storageKey="fixer-rental-card"
       defaultSize={{ width: 1120, height: 820 }}
       minSize={{ width: 760, height: 560 }}
-      eyebrow={rental?.id ? 'Wypożyczenie' : 'Wypożyczenia'}
+      eyebrow="Wypożyczenie"
       title={rental?.id ? `${form.rental_number || 'Wypożyczenie'}${selectedClient?.name ? ` · ${selectedClient.name}` : ''}` : 'Nowe wypożyczenie'}
       onClose={onClose}
       footer={<>
@@ -517,8 +477,8 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
               <AppInput ref={issueScannerRef} value={issueScanValue} onChange={(event) => setIssueScanValue(event.target.value)} onKeyDown={handleIssueScan} placeholder="Skanuj kod, nr seryjny lub nr inw. i naciśnij Enter" autoComplete="off" aria-label="Skaner kodów" />
             </label>
             <div className="rental-card-items-actions">
-              <ButtonSecondary onClick={() => setManualItemEditorOpen(true)}><Plus size={15} />Dodaj ręcznie</ButtonSecondary>
-              <ButtonPrimary className="rental-add-equipment-button" onClick={() => openEquipmentPicker()}><Plus size={15} />Dodaj z magazynu</ButtonPrimary>
+              <ButtonSecondary onClick={() => setManualItemEditorOpen(true)}><Plus size={15} /><span className="phone-hide">Dodaj ręcznie</span><span className="phone-only">Ręcznie</span></ButtonSecondary>
+              <ButtonPrimary className="rental-add-equipment-button" onClick={() => openEquipmentPicker()}><Plus size={15} /><span className="phone-hide">Dodaj z magazynu</span><span className="phone-only">Z magazynu</span></ButtonPrimary>
             </div>
           </div>
           {issueScanNotice && <div className={`rental-scanner-notice ${issueScanNotice.tone}`}>{issueScanNotice.message}</div>}
@@ -532,9 +492,6 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
               onBulkDelete={removeRentalEquipmentRows}
               openLabel="Podgląd sprzętu"
               deleteLabel="Usuń z dokumentu"
-              customRowActions={[
-                { key: 'preview', label: 'Podgląd sprzętu', icon: FolderOpen, onClick: (item) => setPreviewEquipment(item) }
-              ]}
             /> : <EmptyState title="Nie dodano jeszcze sprzętu" description="Zeskanuj kod albo kliknij „Dodaj z magazynu”." />}
           </div>
         </section>
@@ -557,14 +514,6 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
         </section>
       </div>
     </ResizableModalFrame>
-    {rentalItemContextMenu && <div className="row-context-menu rental-item-context-menu" style={{ left: rentalItemContextMenu.x, top: rentalItemContextMenu.y }} onClick={(event) => event.stopPropagation()}>
-      <div className="context-menu-title">Sprzęt</div>
-      <button type="button" onClick={() => runRentalItemAction('preview')}><FolderOpen size={14} />Podgląd sprzętu</button>
-      <button type="button" onClick={() => runRentalItemAction('toggle')}>{selectedRentalItemIds.has(rentalItemContextMenu.item?.id) ? <X size={14} /> : <CheckCircle2 size={14} />}{selectedRentalItemIds.has(rentalItemContextMenu.item?.id) ? 'Odznacz pozycję' : 'Zaznacz pozycję'}</button>
-      <div className="context-menu-separator" />
-      {selectedRentalItemIds.size > 1 && <button type="button" className="danger-action" onClick={() => runRentalItemAction('removeSelected')}><Trash2 size={14} />Usuń zaznaczone</button>}
-      <button type="button" className="danger-action" onClick={() => runRentalItemAction('remove')}><Trash2 size={14} />Usuń pozycję</button>
-    </div>}
     {overlay}
     {equipmentBlockedDialog && <RentalEquipmentBlockedDialog message={equipmentBlockedDialog.message} onClose={() => setEquipmentBlockedDialog(null)} />}
   </>;

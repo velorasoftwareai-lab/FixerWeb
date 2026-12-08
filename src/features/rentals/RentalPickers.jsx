@@ -35,7 +35,7 @@ export function RentalManualItemModal({ onClose, onConfirm }) {
 
   return <ModalFrame
     className="rental-manual-item-modal"
-    eyebrow="Wypożyczenia"
+    eyebrow="Wypożyczenie"
     title="Dodaj pozycję ręcznie"
     onClose={onClose}
     footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Plus size={16} />Dodaj pozycję</ButtonPrimary></>}
@@ -124,7 +124,7 @@ export function ClientPickerModal({ clients, selectedClientId, onClose, onConfir
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  return <ResizableModalFrame className="shared-picker-modal client-picker-modal" storageKey="fixer-client-picker-modal" defaultSize={{ width: 980, height: 640 }} minSize={{ width: 720, height: 480 }} eyebrow="Klienci" title="Wybierz klienta" onClose={onClose} footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>}>
+  return <ResizableModalFrame className="shared-picker-modal client-picker-modal" storageKey="fixer-client-picker-modal" defaultSize={{ width: 980, height: 640 }} minSize={{ width: 720, height: 480 }} eyebrow="Klient" title="Wybierz klienta" onClose={onClose} footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>}>
       <div className="shared-picker-toolbar">
         <FormField label="Szukaj"><AppSearchInput value={filters.query ?? ''} onChange={(event) => setFilters((current) => ({ ...current, query: event.target.value }))} placeholder="Nazwa, telefon, miasto, NIP…" autoFocus /></FormField>
         {onCreateClient && <AppButton variant="primary" size="sm" className="compact-button picker-create-button" onClick={onCreateClient}><Plus size={15} />Nowy klient</AppButton>}

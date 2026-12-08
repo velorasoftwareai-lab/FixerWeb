@@ -97,16 +97,16 @@ export function SearchPalette({ onClose, onOpenResult, onNavigate, modules = [],
           index += 1;
           const itemIndex = index;
           const active = itemIndex === activeIndex;
-          const common = { key: item.key, type: 'button', role: 'option', 'aria-selected': active, className: `search-palette-item ${active ? 'is-active' : ''}`, onMouseEnter: () => setActiveIndex(itemIndex), onClick: () => choose(item) };
+          const common = { type: 'button', role: 'option', 'aria-selected': active, className: `search-palette-item ${active ? 'is-active' : ''}`, onMouseEnter: () => setActiveIndex(itemIndex), onClick: () => choose(item) };
           if (item.kind === 'result') {
-            return <button {...common}>
+            return <button key={item.key} {...common}>
               <span className="search-palette-item-main"><strong>{item.result.title}</strong><small>{[item.result.recordType, item.result.description].filter(Boolean).join(' · ')}</small></span>
               {item.result.status && <StatusPill value={item.result.status} />}
               {active && <CornerDownLeft size={14} className="search-palette-enter" aria-hidden="true" />}
             </button>;
           }
           const Icon = item.kind === 'action' ? item.action.icon : item.module.icon;
-          return <button {...common}>
+          return <button key={item.key} {...common}>
             <span className="search-palette-icon">{Icon && <Icon size={16} aria-hidden="true" />}</span>
             <span className="search-palette-item-main"><strong>{item.kind === 'action' ? item.action.label : item.module.label}</strong>{item.kind === 'action' && <small>{item.action.hint}</small>}</span>
             {active && <CornerDownLeft size={14} className="search-palette-enter" aria-hidden="true" />}

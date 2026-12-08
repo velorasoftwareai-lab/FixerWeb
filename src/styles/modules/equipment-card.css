@@ -73,3 +73,6 @@
   .modal-card.equipment-card .equipment-card-add.is-double{grid-template-columns:minmax(0,1fr)}
   .modal-card.equipment-card input.app-input,.modal-card.equipment-card select.app-input{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
 }
+@media (max-width:640px){
+  .modal-card.equipment-card .client-overview-list button{grid-template-columns:minmax(0,1fr) auto}
+}
