@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
+import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
@@ -94,6 +95,8 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     if (dashboardIntent.action === 'create') createNewOrder(dashboardIntent.clientId);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
+
+  useRecordRoute('serwis', editorOpen ? String(editingOrder?.id ?? editingOrder?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
   useEffect(() => {
     if (!pendingOpenServiceId || !rows.length) return;

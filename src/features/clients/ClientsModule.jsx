@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
+import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppSearchInput, AppTabs } from '../../design-system';
@@ -78,6 +79,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
   useEffect(() => {
     if (dashboardIntent?.type !== 'clients') return;
     if (dashboardIntent.clientId) setPendingOpenClientId(dashboardIntent.clientId);
+    if (dashboardIntent.action === 'create') openClientEditor(null, 'data');
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
@@ -87,6 +89,8 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
     if (client) openClientEditor(client, 'data');
     setPendingOpenClientId(null);
   }, [pendingOpenClientId, rows]);
+
+  useRecordRoute('klienci', editorOpen ? String(editingClient?.id ?? editingClient?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
   const openClientEditor = (client = null, tab = 'data') => {
     setEditingClient(client);

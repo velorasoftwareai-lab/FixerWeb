@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
+import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { Package, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
@@ -76,6 +77,7 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     setDashboardStatusFilter(dashboardIntent.status ?? 'all');
     if (dashboardIntent.status || dashboardIntent.equipmentId) setView('all');
     if (dashboardIntent.equipmentId) setPendingOpenEquipmentId(dashboardIntent.equipmentId);
+    if (dashboardIntent.action === 'create') openEquipmentEditor(null);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
@@ -85,6 +87,8 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     if (item) openEquipmentEditor(item, { force: true });
     setPendingOpenEquipmentId(null);
   }, [pendingOpenEquipmentId, rows]);
+
+  useRecordRoute('magazyn', editorOpen ? String(editingEquipment?.id ?? editingEquipment?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
   const openEquipmentEditor = (item = null, options = {}) => {
     if (item && isEquipmentSetComponent(item) && !options.force) {
