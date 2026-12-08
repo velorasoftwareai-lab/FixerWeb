@@ -3,12 +3,14 @@ import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
 import { createPortal } from 'react-dom';
+import { checkAssigneeSupport, fetchTeamMembers } from '../../services/teamService.js';
+import { TeamContext, UserAvatar, findMember } from '../../shared/team.jsx';
 import { ChevronLeft, ChevronRight, Download, FileText, FolderKanban, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { fetchClients } from '../../services/clientsService';
 import { DEFAULT_ORGANIZER_CATEGORIES, deleteOrganizerTask, fetchOrganizerCategories, fetchOrganizerTasks, createOrganizerTask, reorderOrganizerTasks, updateOrganizerTask } from '../../services/organizerService';
-import { createProject, deleteProject, deleteProjectTask, fetchProjects, fetchProjectTasks, clearProjectsLastWorkspace, readProjectsLastWorkspace, resolveProjectsLastWorkspace, writeProjectsLastWorkspace, WORK_STATUSES, WORK_DONE_STATUS, isCompletedStatus, normalizeWorkPriority, normalizeWorkStatus, normalizeAccentColor, setProjectPermissionChecker, reorderProjects, updateProject, updateProjectTask } from '../../services/projectsService';
+import { createProject, deleteProject, deleteProjectTask, fetchAllProjectTasks, fetchProjects, fetchProjectTasks, clearProjectsLastWorkspace, readProjectsLastWorkspace, resolveProjectsLastWorkspace, writeProjectsLastWorkspace, WORK_STATUSES, WORK_DONE_STATUS, isCompletedStatus, normalizeWorkPriority, normalizeWorkStatus, normalizeAccentColor, setProjectPermissionChecker, reorderProjects, updateProject, updateProjectTask } from '../../services/projectsService';
 import { DEFAULT_WORK_PRIORITIES, fetchWorkDictionary, WORK_DICTIONARY_TYPES } from '../../services/workDictionariesService';
 import { PROJECTS_HISTORY_TABLE_KEY, PROJECTS_TABLE_KEY } from '../../app/storageKeys.js';
 import { getDocumentSettings } from '../../documents/documentSettings.js';
@@ -79,6 +81,10 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const [projectPanelRefreshKey, setProjectPanelRefreshKey] = useState(0);
   const [taskCommentsFocusRequest, setTaskCommentsFocusRequest] = useState(null);
   const [workPriorityNames, setWorkPriorityNames] = useState(DEFAULT_WORK_PRIORITIES);
+  // Zespół: osoby (profile), czy baza ma kolumny 053, zadania projektów przypisane do mnie.
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [assigneeSupported, setAssigneeSupported] = useState(false);
+  const [myProjectTasks, setMyProjectTasks] = useState([]);
   const projectsWorkspaceRef = useRef(null);
   const detailsAutosaveRef = useRef(null);
   const projectAutosaveCacheRef = useRef(new Map());
@@ -86,7 +92,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const workspaceRestoreStartedRef = useRef(false);
   const pendingMiddleTaskIdRef = useRef(null);
   const documentSettings = getDocumentSettings();
-  const workView = ['all', 'task', 'project', 'overdue', 'done'].includes(filters.type) ? filters.type : 'all';
+  const workView = ['mine', 'all', 'task', 'project', 'overdue', 'done'].includes(filters.type) ? filters.type : 'all';
   const isTasksOnlyView = workView === 'task';
   const isListView = workView === 'all' || workView === 'task' || workView === 'project';
   const commentAuthor = useMemo(() => getCurrentCommentAuthor(currentUser), [currentUser?.id, currentUser?.email, currentUser?.name, currentUser?.profile?.full_name, currentUser?.profile?.email, currentUser?.profile?.user_color]);
@@ -118,14 +124,25 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     if (permissions.view !== true) return;
     setLoading(true);
     try {
-      const [projectsResult, clientsResult, tasksResult, catsResult, prioritiesResult] = await Promise.all([
+      const [projectsResult, clientsResult, tasksResult, catsResult, prioritiesResult, membersResult, supported] = await Promise.all([
         fetchProjects(),
         fetchClients(),
         fetchOrganizerTasks(),
         fetchOrganizerCategories(),
-        fetchWorkDictionary(WORK_DICTIONARY_TYPES.priority)
+        fetchWorkDictionary(WORK_DICTIONARY_TYPES.priority),
+        fetchTeamMembers(),
+        checkAssigneeSupport()
       ]);
       if (cancelled()) return;
+      setTeamMembers(membersResult.data ?? []);
+      setAssigneeSupported(Boolean(supported));
+      if (supported && currentUserId) {
+        const allProjectTasks = await fetchAllProjectTasks();
+        if (cancelled()) return;
+        setMyProjectTasks((allProjectTasks.data ?? []).filter((task) => !task.archived && String(task.assignee_id ?? '') === String(currentUserId)));
+      } else {
+        setMyProjectTasks([]);
+      }
       setRows((projectsResult.data ?? []).map(mergeSavedProjectDraft));
       setClients(clientsResult.data ?? []);
       setOrganizerRows(tasksResult.data ?? []);
@@ -645,6 +662,12 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     setTaskEditorOpen(true);
   };
 
+  const assigneeColumn = assigneeSupported ? [{
+    key: 'assignee_name',
+    label: 'Osoba',
+    width: 160,
+    renderCell: (row) => <UserAvatar member={findMember(teamMembers, row._workType === 'project' ? row.owner_id : row.assignee_id)} showName emptyLabel="—" />
+  }] : [];
   const isNormalPriority = (value) => !value || String(value).trim().toLowerCase() === 'normalny';
   const activeColumns = [
     {
@@ -657,11 +680,12 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           <span className="service-device-cell"><ProjectTableTitle project={row._source} title={row.displayTitle} titleClassName="work-title-project" />{row.client_name && <small>{row.client_name}</small>}</span>
         </div>
         : <div className="work-list-item-title">
-          {canEditProjects && <TaskDoneToggle done={isCompletedStatus(row._source?.status)} onToggle={() => setSimpleTaskStatus(row._source, isCompletedStatus(row._source?.status) ? WORK_STATUSES[0] : WORK_DONE_STATUS)} />}
+          {canEditProjects && row._workType === 'task' && <TaskDoneToggle done={isCompletedStatus(row._source?.status)} onToggle={() => setSimpleTaskStatus(row._source, isCompletedStatus(row._source?.status) ? WORK_STATUSES[0] : WORK_DONE_STATUS)} />}
           <span className="service-device-cell"><span className={row._source?.archived || isCompletedStatus(row._source?.status) ? 'work-title-done' : ''}>{row.displayTitle}</span>{row.client_name && <small>{row.client_name}</small>}</span>
         </div>
     },
-    { key: 'status', label: 'Status', width: 136, mobile: 'badge', renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
+    ...assigneeColumn,
+    { key: 'status', label: 'Status', width: 136, mobile: 'badge', renderCell: (row) => canEditProjects && row._workType !== 'projectTask' ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
     // Na telefonie (karta) ta kolumna podaje linię opisu: typ i klient.
     { key: 'priority', label: 'Priorytet', width: 100, mobile: 'sub', mobileValue: (row) => [row.type_label, row.client_name].filter(Boolean).join(' · '), renderCell: (row) => isNormalPriority(row.priority) ? null : <StatusPill value={row.priority} /> },
     { key: 'due_display', label: 'Termin', width: 116, mobile: 'meta', mobileValue: (row) => row._overdueDays > 0 ? `${row._overdueDays} ${row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie` : (row.due_display && row.due_display !== '—' ? `termin ${row.due_display}` : null), renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.due_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : row.due_display },
@@ -722,7 +746,28 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     completed_display: task.completed_date ? formatDashboardDate(task.completed_date) : '—'
   });
 
+  const projectNameById = new Map(rows.map((project) => [String(project.id ?? project.localId), String(project.name ?? '').trim() || 'Projekt']));
+  const mapProjectTaskRow = (task) => ({
+    ...task,
+    _source: task,
+    _workType: 'projectTask',
+    itemType: 'projectTask',
+    work_key: `ptask:${task.id ?? task.localId}`,
+    type_label: 'Zadanie w projekcie',
+    displayTitle: String(task.title ?? '').trim() || 'Zadanie bez tytułu',
+    title: String(task.title ?? '').trim() || 'Zadanie bez tytułu',
+    client_name: projectNameById.get(String(task.project_id)) ?? 'Projekt',
+    due_display: task.due_date ? formatDashboardDate(task.due_date) : '—',
+    _overdueDays: overdueDaysFor(task.due_date, task.status),
+    created_display: task.created_at ? formatDashboardDate(task.created_at) : '—',
+    completed_display: task.completed_at ? formatDashboardDate(task.completed_at) : '—'
+  });
+  const isMine = (row) => Boolean(currentUserId) && String((row._workType === 'project' ? row.owner_id : row.assignee_id) ?? '') === String(currentUserId);
   const workRows = [...activeRows.map(mapProjectRow), ...activeOrganizerRows.map(mapTaskRow)];
+  const myRows = [
+    ...activeOrganizerRows.map(mapTaskRow).filter(isMine),
+    ...myProjectTasks.filter((task) => !isCompletedStatus(task.status)).map(mapProjectTaskRow)
+  ];
   const filterWorkRows = (source, viewKey = workView) => source.filter((row) => {
     const q = (filters.search ?? '').toLowerCase().trim();
     if ((viewKey === 'task' || viewKey === 'project') && row._workType !== viewKey) return false;
@@ -734,14 +779,19 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   });
 
   const historyTableRows = [...historyProjectRows.map(mapProjectRow), ...historyOrganizerRows.map(mapTaskRow)];
-  const activeTableRows = workView === 'done' ? filterWorkRows(historyTableRows) : filterWorkRows(workRows);
+  const activeTableRows = workView === 'done' ? filterWorkRows(historyTableRows) : workView === 'mine' ? filterWorkRows(myRows, 'all') : filterWorkRows(workRows);
   const workViewCounts = {
+    mine: myRows.length,
     all: workRows.length,
     task: workRows.filter((row) => row._workType === 'task').length,
     project: workRows.filter((row) => row._workType === 'project').length,
     overdue: workRows.filter((row) => row._overdueDays > 0).length,
     done: historyTableRows.length
   };
+  const workViewTabs = [
+    ...(assigneeSupported && currentUserId ? [['mine', 'Moje zadania']] : []),
+    ['all', 'Wszystko'], ['task', 'Zadania'], ['project', 'Projekty'], ['overdue', 'Po terminie'], ['done', 'Zakończone']
+  ];
   const activeTableRowsSignature = activeTableRows.map((row) => row.work_key).join('\u0001');
   const projectOrderFiltersActive = Boolean(String(filters.search ?? '').trim() || filters.status || filters.priority);
 
@@ -1187,6 +1237,14 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const selectWorkItem = async (row) => {
     await flushDetailsAutosave();
+    if (row._workType === 'projectTask') {
+      const projectId = String(row.project_id ?? row._source?.project_id ?? '');
+      setSelectedProjectKey(`project:${projectId}`);
+      setSelectedDetailsWork(null);
+      setStackOpen(true);
+      applyOpenProjectTaskState(row._source ?? row, projectId);
+      return;
+    }
     const detailsRow = row._workType === 'project' ? mapProjectRow(row._source ?? row) : row;
     setSelectedProjectKey(detailsRow.work_key ?? `${detailsRow._workType}:${detailsRow.id ?? detailsRow.localId}`);
     setSelectedProjectTask(null);
@@ -1206,6 +1264,14 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const openWorkItem = async (row) => {
     await flushDetailsAutosave();
+    if (row._workType === 'projectTask') {
+      const projectId = String(row.project_id ?? row._source?.project_id ?? '');
+      setSelectedProjectKey(`project:${projectId}`);
+      setSelectedDetailsWork(null);
+      setStackOpen(true);
+      applyOpenProjectTaskState(row._source ?? row, projectId);
+      return;
+    }
     const detailsRow = row._workType === 'project' ? mapProjectRow(row._source ?? row) : row;
     setSelectedProjectKey(detailsRow.work_key ?? `${detailsRow._workType}:${detailsRow.id ?? detailsRow.localId}`);
     setSelectedProjectTask(null);
@@ -1360,7 +1426,8 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     ? Math.round(clampProjectDetailsWidth(Math.max(detailsWidth, PROJECT_DETAILS_DEFAULT_WIDTH), projectsWorkspaceRef.current?.getBoundingClientRect().width, leftCollapsed, { reserveCenterPanel: false }))
     : detailsWidth;
 
-  return <div className={`module-page projects-module-page ${detailsCollapsed ? 'details-collapsed' : ''} ${effectiveLeftCollapsed ? 'projects-left-collapsed-mode' : ''} ${isSimpleTaskDetailsLayout ? 'projects-task-details-layout' : ''} ${isStacked ? `projects-stacked projects-stack-${stackLayer}` : ''}`}>
+  const teamValue = { members: teamMembers, supported: assigneeSupported, currentUserId };
+  return <TeamContext.Provider value={teamValue}><div className={`module-page projects-module-page ${detailsCollapsed ? 'details-collapsed' : ''} ${effectiveLeftCollapsed ? 'projects-left-collapsed-mode' : ''} ${isSimpleTaskDetailsLayout ? 'projects-task-details-layout' : ''} ${isStacked ? `projects-stacked projects-stack-${stackLayer}` : ''}`}>
     <section className="panel hero-panel projects-actions-panel">
       <div className="module-actions">
         {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Zadanie</AppButton>}
@@ -1380,14 +1447,14 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
         : <div className="projects-list-pane" style={{ flexGrow: hasProjectBoard ? leftColumnFlex : 1 }}>
         <section className="panel service-list-panel rentals-records-section projects-list-panel">
           <AppTabs className="record-tabs rentals-view-tabs module-view-tabs projects-view-tabs" aria-label="Widok zadań i projektów">
-            {[['all', 'Wszystko'], ['task', 'Zadania'], ['project', 'Projekty'], ['overdue', 'Po terminie'], ['done', 'Zakończone']].map(([value, label]) => (
+            {workViewTabs.map(([value, label]) => (
               <button key={value} type="button" aria-selected={workView === value} className={`${workView === value ? 'active' : ''}${value === 'overdue' && workViewCounts.overdue ? ' has-alert' : ''}`.trim()} onClick={() => setFilters((current) => ({ ...current, type: value }))}>{label}<span className="tab-count">{workViewCounts[value]}</span></button>
             ))}
             <button type="button" className="project-icon-action projects-left-collapse-button" onClick={() => setLeftCollapsed(true)} aria-label="Zwiń listę" title="Zwiń listę"><ChevronLeft size={15} /></button>
           </AppTabs>
           <div className="client-filter-bar project-filter-bar projects-filter-bar"><FilterToggle active={workView !== 'all'} />
             <label>Szukaj<AppSearchInput placeholder="Nazwa, klient, opis" value={filters.search ?? ''} onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))} /></label>
-            <PhoneViewSelect value={workView} onChange={(value) => setFilters((current) => ({ ...current, type: value }))} items={[['all', 'Wszystko'], ['task', 'Zadania'], ['project', 'Projekty'], ['overdue', 'Po terminie'], ['done', 'Zakończone']].map(([value, label]) => ({ value, label, count: workViewCounts[value] }))} />
+            <PhoneViewSelect value={workView} onChange={(value) => setFilters((current) => ({ ...current, type: value }))} items={workViewTabs.map(([value, label]) => ({ value, label, count: workViewCounts[value] }))} />
             <label>Status<AppSelect value={filters.status ?? ''} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))}>
               <option value="">Wszystkie</option>
               {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
@@ -1406,7 +1473,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
             onReorderRows={canEditProjects && isListView ? (isTasksOnlyView ? handleReorderOrganizerTasks : handleReorderProjects) : null}
             isRowReorderable={(row) => isTasksOnlyView ? row._workType === 'task' : row._workType === 'project'}
             rowReorderDisabled={loading || projectOrderFiltersActive}
-            enableSorting={isTasksOnlyView}
+            enableSorting={isTasksOnlyView || workView === 'mine'}
             getRowClassName={(row) => {
               const typeClass = row._workType ? `work-row work-row-${row._workType}` : '';
               const activeClass = stackOpen && row.work_key === selectedProjectKey ? 'active-row' : '';
@@ -1461,5 +1528,5 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     {editorOpen && <ProjectEditor project={editingProject} clients={clients} allProjects={rows} documentSettings={documentSettings} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} onClose={() => { setEditorOpen(false); setEditingProject(null); }} onSave={saveProject} />}
     {taskEditorOpen && <OrganizerTaskEditor task={editingSimpleTask} categories={categories} workPriorities={workPriorityNames} onClose={() => { setTaskEditorOpen(false); setEditingSimpleTask(null); }} onSave={saveSimpleTask} />}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
-  </div>;
+  </div></TeamContext.Provider>;
 }

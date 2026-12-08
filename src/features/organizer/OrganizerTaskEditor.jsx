@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { Save } from 'lucide-react';
 import { AppInput, AppSelect, AppTextarea, ButtonPrimary, ButtonSecondary, FormField } from '../../design-system';
 import { WORK_STATUSES, getDefaultWorkPriority, normalizeWorkPriority, normalizeWorkStatus } from '../../services/projectsService';
@@ -6,6 +7,7 @@ import { DEFAULT_WORK_PRIORITIES } from '../../services/workDictionariesService'
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 
 export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave }) {
+  const team = useTeam();
   const [form, setForm] = useState(() => ({
     title: task?.title ?? '',
     description: task?.description ?? '',
@@ -16,6 +18,7 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
     category: task?.category ?? '',
     linked_module: task?.linked_module ?? '',
     linked_label: task?.linked_label ?? '',
+    ...(task?.assignee_id !== undefined ? { assignee_id: task.assignee_id ?? null } : {}),
     ...(task ? { id: task.id, localId: task.localId, archived: task.archived, completed_date: task.completed_date, created_at: task.created_at } : {})
   }));
   const [error, setError] = useState('');
@@ -41,6 +44,7 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
             <FormField className="sc-span-4" label="Tytuł" required error={error}><AppInput autoFocus={!task} value={form.title} onChange={(e) => update('title', e.target.value)} placeholder="Co trzeba zrobić?" /></FormField>
             <FormField label="Status"><AppSelect value={normalizeWorkStatus(form.status)} onChange={(e) => update('status', e.target.value)}>{WORK_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</AppSelect></FormField>
             <FormField label="Priorytet"><AppSelect value={normalizeWorkPriority(form.priority)} onChange={(e) => update('priority', e.target.value)}>{workPriorities.map((p) => <option key={p} value={p}>{p}</option>)}</AppSelect></FormField>
+            {team.supported && <FormField label="Osoba odpowiedzialna"><AssigneeSelect members={team.members} value={form.assignee_id} onChange={(id) => update('assignee_id', id)} disabled={false} /></FormField>}
             <FormField label="Termin wykonania"><AppInput type="date" value={form.due_date ?? ''} onChange={(e) => update('due_date', e.target.value)} /></FormField>
             <FormField label="Przypomnienie"><AppInput type="datetime-local" value={form.reminder_at} onChange={(e) => update('reminder_at', e.target.value)} /></FormField>
             <FormField label="Kategoria"><AppSelect value={form.category} onChange={(e) => update('category', e.target.value)}><option value="">Brak kategorii</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</AppSelect></FormField>

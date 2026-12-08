@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { CheckCheck, Search, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -20,6 +21,7 @@ import { StatusPill } from '../../shared/statusColors.jsx';
 import { humanizeError } from '../../shared/validation.js';
 
 export function ProjectEditor({ project, clients = [], allProjects = [], documentSettings, workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave, colorTheme = 'dark', permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
+  const team = useTeam();
   const isNew = !project;
   const canSaveProject = isNew ? permissions.create === true : permissions.edit === true;
   const canCreateProjectItems = permissions.create === true;
@@ -42,6 +44,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
       accent_color: resolveProjectAccentColor(safeProject) ?? '',
       archived: Boolean(safeProject.archived),
       completed_at: safeProject.completed_at ?? null,
+      ...(safeProject.owner_id !== undefined ? { owner_id: safeProject.owner_id ?? null } : {}),
       ...(project ? { id: project.id, localId: project.localId, created_at: project.created_at } : {})
     };
   });
@@ -386,6 +389,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
                 {workPriorities.map((p) => <option key={p}>{p}</option>)}
               </AppSelect>
             </FormField>
+            {team.supported && <FormField label="Opiekun projektu"><AssigneeSelect members={team.members} value={form.owner_id} onChange={(id) => set('owner_id', id)} disabled={!canSaveProject} /></FormField>}
             <FormField label="Start"><AppInput type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
             <FormField label="Termin"><AppInput type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
             <FormField className="sc-span-2" label="Klient">

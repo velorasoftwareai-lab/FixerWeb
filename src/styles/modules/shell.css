@@ -61,3 +61,11 @@
 .export-menu-list{position:absolute;top:calc(100% + var(--fw-gap-1));left:0;z-index:50;min-width:180px;display:flex;flex-direction:column;padding:var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
 .export-menu-list button{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
 .export-menu-list button:hover,.export-menu-list button:focus-visible{background:var(--fw-color-hover)}
+
+/* Awatar osoby (zadania, projekty) */
+.user-avatar-chip{display:inline-flex;align-items:center;gap:var(--fw-gap-2);min-width:0;max-width:100%}
+.user-avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;border-radius:var(--fw-round-pill);font-size:var(--fw-text-xs);font-weight:700;letter-spacing:.02em;line-height:1}
+.user-avatar-md .user-avatar{width:32px;height:32px;font-size:var(--fw-text-sm)}
+.user-avatar-chip.is-empty .user-avatar{border:1px dashed var(--fw-color-border-strong);background:transparent}
+.user-avatar-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fw-text-sm);color:var(--fw-color-text)}
+.user-avatar-chip.is-empty .user-avatar-name{color:var(--fw-color-text-muted)}

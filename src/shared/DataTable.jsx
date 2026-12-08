@@ -27,6 +27,21 @@ export function normalizeTableColumnWidths(widths, availableKeys = []) {
   }, {});
 }
 
+// Nowa kolumna trafia obok swojej poprzedniczki z definicji (a nie na koniec zapisanej kolejności).
+function insertMissingKeys(ordered, missing, definitionOrder) {
+  const result = [...ordered];
+  missing.forEach((key) => {
+    const index = definitionOrder.indexOf(key);
+    let anchor = -1;
+    for (let i = index - 1; i >= 0; i -= 1) {
+      anchor = result.indexOf(definitionOrder[i]);
+      if (anchor !== -1) break;
+    }
+    result.splice(anchor + 1, 0, key);
+  });
+  return result;
+}
+
 export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true, mobileCards = true }) {
   const isPhone = useIsPhone();
   const columnsSignature = columns.map((column) => column.key).join('|');
@@ -59,7 +74,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
   const [selectionAnchorKey, setSelectionAnchorKey] = useState(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [expandedRowKeys, setExpandedRowKeys] = useState(() => new Set());
-  const [lpVisible, setLpVisible] = useState(initialPreference.lpVisible !== false);
+  const [lpVisible, setLpVisible] = useState(showLpColumn && initialPreference.lpVisible !== false);
   const columnSubmenuCloseTimerRef = useRef(null);
   // Refs always reflect the latest state so event-handler closures (drag, resize)
   // never read stale values when calling persistTablePreference.
@@ -107,7 +122,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
         !savedColumnOrder.includes(column.key)
       ).map((column) => column.key);
       setVisibleColumns(visibleExisting.length ? [...visibleExisting, ...missingVisible] : availableKeys);
-      setColumnOrder([...orderedExisting, ...missingOrder]);
+      setColumnOrder(insertMissingKeys(orderedExisting, missingOrder, availableKeys));
       const normalizedWidths = normalizeTableColumnWidths(data.columnWidths, availableKeys);
       setColumnWidths(normalizedWidths);
       if (JSON.stringify(normalizedWidths) !== JSON.stringify(data.columnWidths ?? {})) {
@@ -116,7 +131,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       setColumnAlignments(data.columnAlignments ?? {});
       setSortKey(data.sortKey ?? null);
       setSortDir(data.sortDir ?? 'asc');
-      setLpVisible(data.lpVisible !== false);
+      setLpVisible(showLpColumn && data.lpVisible !== false);
     });
     return () => { active = false; };
   }, [storageKey, defaultPreference]);
@@ -128,7 +143,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
     setColumnOrder((current) => {
       const orderedExisting = current.filter((key) => availableKeys.includes(key));
       const missing = availableKeys.filter((key) => !orderedExisting.includes(key));
-      return [...orderedExisting, ...missing];
+      return insertMissingKeys(orderedExisting, missing, availableKeys);
     });
     setVisibleColumns((current) => {
       const next = current.filter((key) => availableKeys.includes(key));
