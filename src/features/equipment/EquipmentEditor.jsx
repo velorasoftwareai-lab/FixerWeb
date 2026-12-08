@@ -303,15 +303,15 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
 
   const tabs = [
     ...(isNewRecord ? [] : [{ id: 'overview', label: 'Przegląd' }]),
-    { id: 'basic', label: isNewRecord ? 'Dane' : 'Dane i edycja' },
+    { id: 'basic', label: isNewRecord ? 'Dane' : <>Dane<span className="phone-hide"> i edycja</span></> },
     ...(isNewRecord ? [] : [{ id: 'history', label: 'Historia', count: rentalHistoryRows.length }]),
-    { id: 'service', label: 'Serwis i uwagi' },
-    { id: 'files', label: 'Zdjęcia i pliki', count: form.gallery.length + form.attachments.length }
+    { id: 'service', label: <>Serwis<span className="phone-hide"> i uwagi</span></> },
+    { id: 'files', label: <>Zdjęcia<span className="phone-hide"> i pliki</span></>, count: form.gallery.length + form.attachments.length }
   ];
   const isEditTab = activeTab !== 'overview' && activeTab !== 'history';
   const cardFooter = (saveLabel) => isEditTab
-    ? <><AppButton variant="secondary" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />{saveLabel}</AppButton></>
-    : <AppButton variant="secondary" onClick={onClose}>Zamknij</AppButton>;
+    ? <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />{saveLabel}</AppButton></>
+    : <AppButton variant="secondary" className="phone-hide" onClick={onClose}>Zamknij</AppButton>;
   const subtitle = [form.brand, form.model, form.serial ? `SN ${form.serial}` : ''].filter(Boolean).join(' · ');
   const tabButtons = (items, label) => items.length > 1 && <AppTabs className="record-tabs rentals-view-tabs equipment-card-tabs" aria-label={label}>
     {items.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && <span className="tab-count">{tab.count}</span>}</button>)}
@@ -477,7 +477,7 @@ function EquipmentOverview({ item, historyRows, historyLoading, historyError, on
         <AppButton variant="secondary" size="sm" onClick={onEdit}><Pencil size={15} />Edytuj dane</AppButton>
       </div>
     </div>
-    <div className="client-overview-stats equipment-overview-prices">
+    <div className="client-overview-stats equipment-overview-prices phone-hide">
       <div><span>Cena za dzień</span><strong>{formatPrice(item.price_day)}</strong></div>
       <div><span>Cena za tydzień</span><strong>{formatPrice(item.price_week)}</strong></div>
       <div><span>Kaucja</span><strong>{formatPrice(item.deposit)}</strong></div>

@@ -82,7 +82,7 @@ export function CalendarManualEventEditor({ event, initialDate, onClose, onSave,
     eyebrow="Kalendarz"
     title={event ? 'Wydarzenie ręczne' : 'Nowe wydarzenie'}
     onClose={onClose}
-    footer={<><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
   >
     <div className="calendar-event-form">
       {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}

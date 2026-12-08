@@ -124,8 +124,8 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
   const isCompany = form.type === 'Firma';
   const openHistoryRow = (row) => onNavigate?.(row._targetModule, row._targetModule === 'rentals' ? { type: 'rentals', filter: 'all', rentalId: row._targetId } : { type: 'service', serviceOrderId: row._targetId });
   const footer = activeTab !== 'data'
-    ? <AppButton variant="secondary" onClick={onClose}>Zamknij</AppButton>
-    : <><AppButton variant="secondary" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveClient}><Save size={18} />Zapisz</AppButton></>;
+    ? <AppButton variant="secondary" className="phone-hide" onClick={onClose}>Zamknij</AppButton>
+    : <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveClient}><Save size={18} />Zapisz</AppButton></>;
 
   return (
     <ResizableModalFrame
@@ -141,7 +141,7 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
       {saveError && <AppNotice variant="error" className="client-card-notice">{saveError}</AppNotice>}
       {!isNew && <AppTabs className="record-tabs client-card-tabs" aria-label="Sekcje kartoteki klienta">
         <button type="button" aria-selected={activeTab === 'overview'} className={activeTab === 'overview' ? 'active' : ''} onClick={() => setActiveTab('overview')}>Przegląd</button>
-        <button type="button" aria-selected={activeTab === 'data'} className={activeTab === 'data' ? 'active' : ''} onClick={() => setActiveTab('data')}>Dane i edycja</button>
+        <button type="button" aria-selected={activeTab === 'data'} className={activeTab === 'data' ? 'active' : ''} onClick={() => setActiveTab('data')}>Dane<span className="phone-hide"> i edycja</span></button>
         <button type="button" aria-selected={activeTab === 'history'} className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}>Historia{clientHistoryRows.length ? ` (${clientHistoryRows.length})` : ''}</button>
       </AppTabs>}
       <div className="client-card-body">

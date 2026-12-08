@@ -5,6 +5,7 @@
 .filter-bar-toggle,
 .app-shell .client-filter-bar > .filter-bar-toggle,
 .app-shell .client-filter-bar > label.filter-bar-toggle{display:none}
+.phone-only{display:none}
 .phone-view-select,
 .app-shell .client-filter-bar > label.phone-view-select{display:none}
 
@@ -99,4 +100,22 @@
   .app-shell .client-filter-bar > .filter-bar-toggle{position:relative}
   .app-shell .client-filter-bar > .filter-bar-toggle.has-active-filter::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--fw-round-pill, 999px);background:var(--fw-color-primary)}
   .app-shell .client-filter-bar:has(.filter-bar-toggle input:checked) > .phone-view-select .app-select{width:100%;max-width:none}
+}
+
+/* Telefon: bez paska przewijania (strona, okna, listy). Przewijanie działa jak zwykle. */
+@media (max-width: 640px){
+  html, body, .app-shell, .app-shell *{scrollbar-width:none}
+  html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell::-webkit-scrollbar, .app-shell *::-webkit-scrollbar{display:none;width:0;height:0}
+  /* Pola daty (iOS) nie wychodzą poza kolumnę */
+  .app-shell input[type="date"].app-input, .app-shell input[type="time"].app-input, .app-shell input[type="datetime-local"].app-input{
+    -webkit-appearance:none;appearance:none;width:100%;min-width:0;max-width:100%;display:block;text-align:left
+  }
+  .app-shell input[type="date"]::-webkit-date-and-time-value{text-align:left}
+}
+
+/* Telefon: okna kompaktowe. „Anuluj/Zamknij” zastępuje X w nagłówku (phone-hide),
+   pusta stopka znika, przyciski stopki w jednym rzędzie. */
+@media (max-width: 640px){
+  .app-shell .phone-only{display:inline}
+  .app-shell .ds-modal-footer:not(:has(> :not(.phone-hide))){display:none}
 }

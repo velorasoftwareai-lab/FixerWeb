@@ -32,7 +32,7 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
     eyebrow={task ? 'Zadanie' : 'Nowe zadanie'}
     title={form.title || 'Nowe zadanie'}
     onClose={onClose}
-    footer={<><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
   >
     <div className="service-card-body">
       <div className="service-card-form">
