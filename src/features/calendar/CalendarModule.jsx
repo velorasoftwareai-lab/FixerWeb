@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { ChevronDown, ChevronRight, Download, FileText, Plus } from 'lucide-react';
 import { AppButton, AppSelect, ButtonPrimary, ButtonSecondary, EmptyState } from '../../design-system';
 import { fetchRentals } from '../../services/rentalsService';
@@ -338,8 +339,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
             </div>}
           </div>
           <div className="calendar-export-actions">
-            <ButtonSecondary onClick={() => exportTableToCsv(CALENDAR_EXPORT_TABLE_KEY, CALENDAR_EXPORT_COLUMNS, visibleEventRows)} disabled={!visibleEventRows.length}><Download size={15} />CSV</ButtonSecondary>
-            <ButtonSecondary onClick={() => exportTableToPdf('Kalendarz / agenda', CALENDAR_EXPORT_TABLE_KEY, CALENDAR_EXPORT_COLUMNS, visibleEventRows)} disabled={!visibleEventRows.length}><FileText size={15} />PDF</ButtonSecondary>
+            <ExportMenu onCsv={() => exportTableToCsv(CALENDAR_EXPORT_TABLE_KEY, CALENDAR_EXPORT_COLUMNS, visibleEventRows)} onPdf={() => exportTableToPdf('Kalendarz / agenda', CALENDAR_EXPORT_TABLE_KEY, CALENDAR_EXPORT_COLUMNS, visibleEventRows)} disabled={!visibleEventRows.length} />
           </div>
         </div>
       </div>

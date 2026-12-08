@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice, AppSearchInput } from '../../design-system';
@@ -307,8 +308,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     <section className="panel rentals-command-panel">
       <div className="module-actions">
         <ButtonPrimary onClick={() => openRentalEditor(null)}><Plus size={17} />Nowe wypożyczenie</ButtonPrimary>
-        <ButtonSecondary className="phone-hide" onClick={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><Download size={15} />CSV</ButtonSecondary>
-        <ButtonSecondary className="phone-hide" onClick={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length}><FileText size={15} />PDF</ButtonSecondary>
+        <ExportMenu onCsv={() => exportTableToCsv(RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} onPdf={() => exportTableToPdf('Wypożyczenia', RENTALS_TABLE_KEY, RENTALS_TABLE_COLUMNS, visibleRows)} disabled={!visibleRows.length} />
       </div>
       {notice && <div className="notice rentals-command-notice">{notice}</div>}
       {dashboardRentalFilter !== 'all' && <div className="notice rentals-command-notice">Pokazuję tylko zwroty zaplanowane na dziś. <button type="button" className="inline-notice-button" onClick={() => setDashboardRentalFilter('all')}>Pokaż wszystko</button></div>}

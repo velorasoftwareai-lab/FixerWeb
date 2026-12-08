@@ -1788,3 +1788,54 @@ body.resizing-project-task-inspector *{
   text-overflow:ellipsis;
   white-space:nowrap;
 }
+
+/* Komputer: zadanie otwiera się w oknie nad listą lub projektem (jak karta Serwisu). */
+.project-task-window-backdrop{display:flex;align-items:center;justify-content:center;padding:var(--fw-gap-5)}
+.project-task-window{
+  width:min(860px,100%);
+  height:min(880px,100%);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  border-radius:var(--fw-round-lg);
+  border:1px solid var(--fw-color-border);
+  background:var(--fw-color-surface);
+  box-shadow:var(--fw-shadow-modal);
+}
+.project-task-window > aside,
+.project-task-window > .project-details-panel{
+  position:static!important;
+  inset:auto!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:100%!important;
+  flex:1 1 auto;
+  min-height:0;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+}
+.project-task-window .project-details-splitter,
+.project-task-window .project-details-header .project-icon-action[aria-label="Zwiń panel"]{display:none!important}
+.work-project-icon{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;flex:0 0 auto;color:var(--fw-color-primary)}
+/* Lista: bez kolorowych pasków typu (jak w innych modułach). Projekt ma pasek tylko, gdy ma wybrany kolor. */
+.app-shell .projects-module-page .table-shell tbody tr.work-row-task td:first-child{box-shadow:none}
+.app-shell .projects-module-page .table-shell tbody tr.work-row-project td:first-child{box-shadow:inset 4px 0 0 var(--work-row-accent, transparent)}
+
+/* Nagłówek projektu: duży tytuł jak w kartach innych modułów, status, klient, termin, postęp */
+.project-board-heading{display:flex;flex-direction:column;gap:var(--fw-gap-1);min-width:0}
+.project-board-heading .project-details-title{font-size:var(--fw-text-xl);font-weight:700;line-height:1.25;color:var(--fw-color-text-strong)}
+.project-board-meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--fw-gap-2);font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}
+.project-board-progress{display:flex;align-items:center;gap:var(--fw-gap-2);margin-top:var(--fw-gap-1)}
+.project-board-progress-bar{position:relative;width:180px;height:6px;border-radius:var(--fw-round-pill);background:var(--fw-color-border);overflow:hidden}
+.project-board-progress-bar > span{position:absolute;inset:0 auto 0 0;border-radius:inherit;background:var(--fw-color-success, var(--fw-color-primary))}
+.project-board-progress small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.project-detail-task-comments.has-comments{display:inline-flex;align-items:center;gap:var(--fw-gap-1)}
+.app-shell .project-details-header .project-board-heading .project-details-title > span{font-size:inherit;font-weight:inherit;color:inherit;margin:0}
+.app-shell .project-details-header .project-board-heading .project-board-meta{display:flex;margin-top:var(--fw-gap-1);overflow:visible;white-space:normal}
+.app-shell .project-details-header .project-board-heading .project-board-meta > span,
+.app-shell .project-details-header .project-board-heading .project-board-progress,
+.app-shell .project-details-header .project-board-heading .project-board-progress-bar{display:inline-flex;width:auto;margin:0;font-size:var(--fw-text-sm);overflow:visible}
+.app-shell .project-details-header .project-board-heading .project-board-progress-bar{display:block;width:180px;overflow:hidden}
+.app-shell .project-details-header .project-board-heading .project-board-progress-bar > span{display:block;margin:0}
+.app-shell .project-details-header .project-board-heading .project-board-progress{display:flex}

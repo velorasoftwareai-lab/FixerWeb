@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
-import { ChevronLeft, ChevronRight, Download, FileText, Plus, RotateCcw } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ChevronLeft, ChevronRight, Download, FileText, FolderKanban, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { fetchClients } from '../../services/clientsService';
@@ -64,7 +66,9 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const [highlightedProjectTask, setHighlightedProjectTask] = useState(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   // Telefon i tablet (≤1024px): jeden ekran naraz — lista, potem projekt, potem zadanie (z przyciskiem powrotu).
-  const isStacked = useMediaQuery('(max-width: 1024px)');
+  // Jeden widok naraz na każdym ekranie: lista → projekt. Zadanie: okno na komputerze, pełny ekran ≤1024px.
+  const isNarrow = useMediaQuery('(max-width: 1024px)');
+  const isStacked = true;
   const [stackOpen, setStackOpen] = useState(false);
   const [detailsCollapsed, setDetailsCollapsed] = useState(getSavedProjectDetailsCollapsed);
   const [detailsWidth, setDetailsWidth] = useState(getSavedProjectDetailsWidth);
@@ -641,15 +645,15 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     setTaskEditorOpen(true);
   };
 
+  const isNormalPriority = (value) => !value || String(value).trim().toLowerCase() === 'normalny';
   const activeColumns = [
-    { key: 'type_label', label: 'Typ', width: 84, mobile: 'meta', mobileValue: (row) => [row.type_label, row.client_name].filter(Boolean).join(' · '), renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
       mobile: 'title',
       renderCell: (row) => row._workType === 'project'
         ? <div className="work-list-item-title">
-          {canEditProjects && <TaskDoneToggle done={isCompletedStatus(row._source?.status)} onToggle={() => setProjectStatus(row._source, WORK_DONE_STATUS)} />}
+          <span className="work-project-icon" title="Projekt" aria-label="Projekt"><FolderKanban size={18} /></span>
           <span className="service-device-cell"><ProjectTableTitle project={row._source} title={row.displayTitle} titleClassName="work-title-project" />{row.client_name && <small>{row.client_name}</small>}</span>
         </div>
         : <div className="work-list-item-title">
@@ -658,12 +662,12 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
         </div>
     },
     { key: 'status', label: 'Status', width: 136, mobile: 'badge', renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.status} statuses={WORK_STATUSES} onStatusChange={(status) => row._workType === 'project' ? setProjectStatus(row._source, status) : setSimpleTaskStatus(row._source, status)} /> : <StatusPill value={row.status} /> },
-    { key: 'priority', label: 'Priorytet', width: 108, renderCell: (row) => canEditProjects ? <ServiceStatusCell value={row.priority} statuses={workPriorityNames} onStatusChange={(priority) => row._workType === 'project' ? setProjectPriority(row._source, priority) : setSimpleTaskPriority(row._source, priority)} /> : <StatusPill value={row.priority} /> },
+    // Na telefonie (karta) ta kolumna podaje linię opisu: typ i klient.
+    { key: 'priority', label: 'Priorytet', width: 100, mobile: 'sub', mobileValue: (row) => [row.type_label, row.client_name].filter(Boolean).join(' · '), renderCell: (row) => isNormalPriority(row.priority) ? null : <StatusPill value={row.priority} /> },
     { key: 'due_display', label: 'Termin', width: 116, mobile: 'meta', mobileValue: (row) => row._overdueDays > 0 ? `${row._overdueDays} ${row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie` : (row.due_display && row.due_display !== '—' ? `termin ${row.due_display}` : null), renderCell: (row) => row._overdueDays > 0 ? <span className="rental-overdue-date">{row.due_display}<small>{row._overdueDays} {row._overdueDays === 1 ? 'dzień' : 'dni'} po terminie</small></span> : row.due_display },
   ];
 
   const historyColumns = [
-    { key: 'type_label', label: 'Typ', width: 84, mobile: 'meta', mobileValue: (row) => [row.type_label, row.client_name].filter(Boolean).join(' · '), renderCell: (row) => <WorkTypeBadge type={row._workType} /> },
     {
       key: 'displayTitle',
       label: 'Nazwa',
@@ -674,7 +678,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           <span className={isCompletedStatus(row.status) ? 'work-title-done' : ''}>{row.displayTitle}</span>
         </div>
         : <div className="work-list-item-title">
-          {canEditProjects && <TaskDoneToggle done={isCompletedStatus(row.status)} onToggle={() => handleRestore(row._project ?? row)} />}
+          <span className="work-project-icon" title="Projekt" aria-label="Projekt"><FolderKanban size={18} /></span>
           <ProjectTableTitle project={row._project ?? row} title={row.displayTitle} titleClassName={isCompletedStatus(row.status) ? 'work-title-project work-title-done' : 'work-title-project'} />
         </div>
     },
@@ -1332,10 +1336,13 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const hasProjectBoard = Boolean(selectedProject);
   const isSimpleTaskDetailsLayout = Boolean(selectedSimpleTask && !hasProjectBoard);
   const hasOpenDetails = detailsOpen && Boolean(selectedSimpleTask || selectedProjectTask);
-  const stackLayer = !isStacked || !stackOpen ? 'list' : hasOpenDetails ? 'task' : hasProjectBoard ? 'project' : 'list';
-  const showList = !isStacked || stackLayer === 'list';
-  const showBoard = hasProjectBoard && (!isStacked || stackLayer === 'project');
-  const showDetails = !isStacked || stackLayer === 'task';
+  const baseLayer = stackOpen && hasProjectBoard ? 'project' : 'list';
+  const taskOpen = stackOpen && hasOpenDetails;
+  const stackLayer = isNarrow && taskOpen ? 'task' : baseLayer;
+  const showList = stackLayer === 'list';
+  const showBoard = hasProjectBoard && stackLayer === 'project';
+  const showDetails = isNarrow ? stackLayer === 'task' : taskOpen;
+  const taskAsWindow = !isNarrow && taskOpen;
   const effectiveLeftCollapsed = isStacked ? false : leftCollapsed;
   const stackBack = async () => {
     if (stackLayer === 'task') {
@@ -1358,8 +1365,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
       <div className="module-actions">
         {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Zadanie</AppButton>}
         {canCreateProjects && <AppButton variant="secondary" className="module-action-button" onClick={openNewProject}><Plus size={18} />Projekt</AppButton>}
-        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><Download size={16} />CSV</AppButton>
-        <AppButton variant="secondary" className="module-action-button phone-hide" onClick={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length}><FileText size={16} />PDF</AppButton>
+        <ExportMenu onCsv={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} onPdf={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length} />
       </div>
       {notice && <div className="notice">{notice}</div>}
     </section>
@@ -1391,7 +1397,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
               {workPriorityNames.map((p) => <option key={p}>{p}</option>)}
             </AppSelect></label>
           </div>
-          <DataTable storageKey={workView === 'done' ? PROJECTS_HISTORY_TABLE_KEY : PROJECTS_TABLE_KEY} loading={loading} columns={workView === 'done' ? historyColumns : activeColumns} rows={activeTableRows}
+          <DataTable storageKey={workView === 'done' ? PROJECTS_HISTORY_TABLE_KEY : PROJECTS_TABLE_KEY} loading={loading} showLpColumn={false} columns={workView === 'done' ? historyColumns : activeColumns} rows={activeTableRows}
             enableSelectionActions={false}
             customRowActions={workView === 'done' && canEditProjects ? [
               { key: 'restore-task', label: 'Przywróć zadanie', icon: RotateCcw, visible: (row) => row._workType === 'task', onClick: restoreWorkItem },
@@ -1403,7 +1409,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
             enableSorting={isTasksOnlyView}
             getRowClassName={(row) => {
               const typeClass = row._workType ? `work-row work-row-${row._workType}` : '';
-              const activeClass = row.work_key === selectedProjectKey ? 'active-row' : '';
+              const activeClass = stackOpen && row.work_key === selectedProjectKey ? 'active-row' : '';
               return `${typeClass} ${activeClass}`.trim();
             }}
             getRowStyle={(row) => row._workType === 'project' && normalizeAccentColor(row._source?.accent_color)
@@ -1436,13 +1442,21 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
         commentAuthor={commentAuthor}
         canManageAllComments={canManageAllProjectComments}
       />}
-      {detailsOpen && showDetails && (selectedSimpleTask
+      {detailsOpen && showDetails && !taskAsWindow && (selectedSimpleTask
         ? <SimpleTaskDetailsPanel key={String(selectedSimpleTask.id ?? selectedSimpleTask.localId)} task={selectedSimpleTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveSimpleTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteSimpleTask} onChanged={loadData} categories={categories} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} />
         : selectedProjectTask
           ? <ProjectTaskInspectorPanel key={String(selectedProjectTask.id ?? selectedProjectTask.localId)} task={selectedProjectTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveProjectTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteProjectTaskFromInspector} onChanged={() => { setProjectPanelRefreshKey((value) => value + 1); }} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} commentsFocusRequest={taskCommentsFocusRequest} onCommentsFocusHandled={() => setTaskCommentsFocusRequest(null)} />
           : null)}
     </div>
-
+    {taskAsWindow && createPortal(<div className="modal-backdrop project-task-window-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetailsPanel(); }}>
+      <div className="project-task-window" role="dialog" aria-modal="true" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); closeDetailsPanel(); } }}>
+        {selectedSimpleTask
+        ? <SimpleTaskDetailsPanel key={String(selectedSimpleTask.id ?? selectedSimpleTask.localId)} task={selectedSimpleTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveSimpleTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteSimpleTask} onChanged={loadData} categories={categories} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} />
+        : selectedProjectTask
+          ? <ProjectTaskInspectorPanel key={String(selectedProjectTask.id ?? selectedProjectTask.localId)} task={selectedProjectTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveProjectTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteProjectTaskFromInspector} onChanged={() => { setProjectPanelRefreshKey((value) => value + 1); }} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} commentsFocusRequest={taskCommentsFocusRequest} onCommentsFocusHandled={() => setTaskCommentsFocusRequest(null)} />
+          : null}
+      </div>
+    </div>, document.querySelector('.app-shell') ?? document.body)}
 
     {editorOpen && <ProjectEditor project={editingProject} clients={clients} allProjects={rows} documentSettings={documentSettings} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} onClose={() => { setEditorOpen(false); setEditingProject(null); }} onSave={saveProject} />}
     {taskEditorOpen && <OrganizerTaskEditor task={editingSimpleTask} categories={categories} workPriorities={workPriorityNames} onClose={() => { setTaskEditorOpen(false); setEditingSimpleTask(null); }} onSave={saveSimpleTask} />}
