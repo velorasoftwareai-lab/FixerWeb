@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import { ModalCloseButton, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 
 export function getSafeMenuPosition(event, width = 240, height = 320) {
@@ -263,9 +264,51 @@ export function useRentalItemsSectionHeight(layoutRef) {
   return { itemsSectionHeight: height, startItemsSectionResize: startResize };
 }
 
+// Stos okien: duże okna (karta rekordu, wybór z listy, zwrot itd.) nie nakładają się na siebie.
+// Otwarcie okna z innego okna chowa okno-rodzica, a nowe okno ma w nagłówku przycisk „‹ <rodzic>”,
+// który je zamyka i wraca do poprzedniego. Małe okna (ModalFrame: pytania, potwierdzenia) dalej
+// pokazują się nad oknem, z którego je otwarto.
+const windowStack = [];
+function refreshWindowStack() {
+  windowStack.forEach((entry, index) => entry.setHidden(index < windowStack.length - 1));
+}
+export function getWindowStackTitles() {
+  return windowStack.map((entry) => entry.title);
+}
+export function useWindowStack(title) {
+  const entryRef = useRef(null);
+  const [hidden, setHidden] = useState(false);
+  const [, setLinked] = useState(false);
+  if (!entryRef.current) entryRef.current = { title, setHidden, parent: null };
+  entryRef.current.title = title;
+  useLayoutEffect(() => {
+    const entry = entryRef.current;
+    entry.parent = windowStack[windowStack.length - 1] ?? null;
+    windowStack.push(entry);
+    refreshWindowStack();
+    if (entry.parent) setLinked(true);
+    return () => {
+      const index = windowStack.indexOf(entry);
+      if (index >= 0) windowStack.splice(index, 1);
+      refreshWindowStack();
+    };
+  }, []);
+  const parentTitle = entryRef.current.parent && windowStack.includes(entryRef.current.parent) ? entryRef.current.parent.title : null;
+  return { hidden, parentTitle };
+}
+
+export function WindowBackButton({ parentTitle, onClick }) {
+  if (!parentTitle || !onClick) return null;
+  const label = typeof parentTitle === 'string' ? parentTitle : 'poprzedniego okna';
+  return <button type="button" className="window-back-button" onClick={onClick} title={`Wróć do: ${label}`} aria-label={`Wróć do: ${label}`}>
+    <ChevronLeft size={16} aria-hidden="true" /><span>{label}</span>
+  </button>;
+}
+
 export function ResizableModalFrame({ className = '', storageKey, defaultSize, minSize, eyebrow, title, description, onClose, footer, children }) {
   const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
-  return <div className="modal-backdrop draggable-modal-backdrop">
+  const { hidden, parentTitle } = useWindowStack(typeof title === 'string' ? title : eyebrow);
+  return <div className={`modal-backdrop draggable-modal-backdrop${hidden ? ' is-window-stacked' : ''}`}>
     <div
       className={`modal-card ds-modal-frame resizable-picker-modal ${className}`.trim()}
       role="dialog"
@@ -275,6 +318,7 @@ export function ResizableModalFrame({ className = '', storageKey, defaultSize, m
     >
       <div className="modal-header ds-modal-header draggable-modal-header" onPointerDown={startDrag}>
         <div>
+          <WindowBackButton parentTitle={parentTitle} onClick={onClose} />
           {eyebrow && <p className="ds-eyebrow eyebrow">{eyebrow}</p>}
           {title && <h2>{title}</h2>}
           {description && <p className="ds-muted muted">{description}</p>}
@@ -293,9 +337,10 @@ export function ResizableModalFrame({ className = '', storageKey, defaultSize, m
 // zmiana rozmiaru w rogu, Esc zamyka, pozycja i rozmiar zapamiętane.
 const PANEL_WINDOW_DEFAULT_SIZE = { width: 860, height: 820 };
 const PANEL_WINDOW_MIN_SIZE = { width: 560, height: 480 };
-export function FloatingPanelWindow({ storageKey, className = '', defaultSize = PANEL_WINDOW_DEFAULT_SIZE, minSize = PANEL_WINDOW_MIN_SIZE, onClose, children }) {
+export function FloatingPanelWindow({ storageKey, className = '', defaultSize = PANEL_WINDOW_DEFAULT_SIZE, minSize = PANEL_WINDOW_MIN_SIZE, title = 'Zadanie', onClose, children }) {
   const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
-  return <div className="modal-backdrop draggable-modal-backdrop floating-panel-backdrop">
+  const { hidden } = useWindowStack(title);
+  return <div className={`modal-backdrop draggable-modal-backdrop floating-panel-backdrop${hidden ? ' is-window-stacked' : ''}`}>
     <div
       className={`floating-panel-window ${className}`.trim()}
       role="dialog"

@@ -292,20 +292,21 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
 
   const removeAttachment = (index) => update('attachments', form.attachments.filter((_, itemIndex) => itemIndex !== index));
 
+  let overlay = null;
   if (clientCardOpen && selectedClient) {
-    return <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
+    overlay = <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
   }
 
-  if (clientPickerOpen) {
-    return <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
+  else if (clientPickerOpen) {
+    overlay = <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
   }
 
-  if (clientEditorOpen) {
-    return <ClientEditor client={null} initialTab="data" onClose={() => { setClientEditorOpen(false); setClientPickerOpen(true); }} onSave={saveNewClientFromService} />;
+  else if (clientEditorOpen) {
+    overlay = <ClientEditor client={null} initialTab="data" onClose={() => { setClientEditorOpen(false); setClientPickerOpen(true); }} onSave={saveNewClientFromService} />;
   }
 
-  if (equipmentPickerOpen) {
-    return <EquipmentPickerModal title="Opcjonalnie powiąż ze sprzętem z magazynu" availableItems={equipmentRows.filter((item) => !isEquipmentSetComponent(item))} selectedIds={form.equipment_id ? [form.equipment_id] : []} onClose={() => setEquipmentPickerOpen(false)} onConfirm={chooseEquipment} />;
+  else if (equipmentPickerOpen) {
+    overlay = <EquipmentPickerModal title="Opcjonalnie powiąż ze sprzętem z magazynu" availableItems={equipmentRows.filter((item) => !isEquipmentSetComponent(item))} selectedIds={form.equipment_id ? [form.equipment_id] : []} onClose={() => setEquipmentPickerOpen(false)} onConfirm={chooseEquipment} />;
   }
 
   const isSaved = Boolean(order?.id || order?.localId);
@@ -324,7 +325,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
   const field = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppInput type={props.type || 'text'} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
   const area = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppTextarea rows={props.rows || 3} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
 
-  return <ResizableModalFrame
+  return <><ResizableModalFrame
     className="service-order-modal service-card"
     storageKey="fixer-service-card"
     defaultSize={{ width: 1120, height: 820 }}
@@ -509,5 +510,5 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         </section>
       </div>}
     </div>
-  </ResizableModalFrame>;
+  </ResizableModalFrame>{overlay}</>;
 }

@@ -427,25 +427,25 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     };
   }, [rentalItemContextMenu]);
 
+  let overlay = null;
   if (clientCardOpen && selectedClient) {
-    return <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
+    overlay = <ClientEditor client={selectedClient} initialTab="overview" onClose={() => setClientCardOpen(false)} onSave={saveClientFromCard} />;
   }
 
-  if (clientPickerOpen) {
-    return <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
+  else if (clientPickerOpen) {
+    overlay = <ClientPickerModal clients={localClients} selectedClientId={form.client_id} onClose={() => setClientPickerOpen(false)} onConfirm={chooseClient} onCreateClient={openNewClientEditor} />;
   }
 
-  if (clientEditorOpen) {
-    return <ClientEditor client={null} initialTab="data" onClose={() => { setClientEditorOpen(false); setClientPickerOpen(true); }} onSave={saveNewClientFromRental} />;
+  else if (clientEditorOpen) {
+    overlay = <ClientEditor client={null} initialTab="data" onClose={() => { setClientEditorOpen(false); setClientPickerOpen(true); }} onSave={saveNewClientFromRental} />;
   }
 
-  if (manualItemEditorOpen) {
-    return <RentalManualItemModal onClose={() => setManualItemEditorOpen(false)} onConfirm={addManualItem} />;
+  else if (manualItemEditorOpen) {
+    overlay = <RentalManualItemModal onClose={() => setManualItemEditorOpen(false)} onConfirm={addManualItem} />;
   }
 
-  if (equipmentPickerOpen) {
-    return <>
-      <EquipmentPickerModal
+  else if (equipmentPickerOpen) {
+    overlay = <EquipmentPickerModal
         title="Wybierz sprzęt do wypożyczenia"
         availableItems={availableEquipment}
         selectedIds={selectedEquipmentIds}
@@ -454,13 +454,11 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
         onConfirm={addEquipment}
         onBeforeSelectItem={isEquipmentAvailableForRental}
         onSelectBlocked={showEquipmentBlockedDialog}
-      />
-      {equipmentBlockedDialog && <RentalEquipmentBlockedDialog message={equipmentBlockedDialog.message} onClose={() => setEquipmentBlockedDialog(null)} />}
-    </>;
+      />;
   }
 
-  if (previewEquipment) {
-    return <RentalEquipmentPreviewModal equipment={previewEquipment} onClose={() => setPreviewEquipment(null)} />;
+  else if (previewEquipment) {
+    overlay = <RentalEquipmentPreviewModal equipment={previewEquipment} onClose={() => setPreviewEquipment(null)} />;
   }
 
   return <>
@@ -567,6 +565,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       {selectedRentalItemIds.size > 1 && <button type="button" className="danger-action" onClick={() => runRentalItemAction('removeSelected')}><Trash2 size={14} />Usuń zaznaczone</button>}
       <button type="button" className="danger-action" onClick={() => runRentalItemAction('remove')}><Trash2 size={14} />Usuń pozycję</button>
     </div>}
+    {overlay}
     {equipmentBlockedDialog && <RentalEquipmentBlockedDialog message={equipmentBlockedDialog.message} onClose={() => setEquipmentBlockedDialog(null)} />}
   </>;
 }
