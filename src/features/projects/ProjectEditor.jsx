@@ -11,7 +11,7 @@ import { saveClientRecord } from '../clients/clientSave.js';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { ProjectTaskEditor, generateNextProjectNumber } from './ProjectTaskEditor.jsx';
 import { ProjectColorPicker, ProjectSectionContextMenu, ProjectSectionRenameModal, getDefaultProjectSectionAccentColor, resolveProjectAccentColor } from './projectUi.jsx';
-import { ClientPickerModal } from '../rentals/RentalPickers.jsx';
+import { ClientChoiceCard, ClientPickerModal } from '../rentals/RentalPickers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { HistorySection } from '../../shared/HistorySection.jsx';
@@ -379,32 +379,30 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
             <FormField className="sc-span-4" label="Nazwa projektu" required>
               <AppInput value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="np. Transmisja koncertu w Operze" autoFocus={isNew} readOnly={!canSaveProject} />
             </FormField>
-            <FormField label="Status">
-              <AppSelect value={normalizeWorkStatus(form.status)} onChange={(e) => set('status', e.target.value)} disabled={!canSaveProject}>
-                {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </AppSelect>
-            </FormField>
-            <FormField label="Priorytet">
-              <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(e) => set('priority', e.target.value)} disabled={!canSaveProject}>
-                {workPriorities.map((p) => <option key={p}>{p}</option>)}
-              </AppSelect>
-            </FormField>
-            {team.supported && <FormField label="Opiekun projektu"><AssigneeSelect members={team.members} value={form.owner_id} onChange={(id) => set('owner_id', id)} disabled={!canSaveProject} /></FormField>}
-            <FormField label="Start"><AppInput type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
-            <FormField label="Termin"><AppInput type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
-            <FormField className="sc-span-2" label="Klient">
-              <div className="client-choice-row">
-                {selectedClient
-                  ? <span className="project-client-chip"><button type="button" className="project-client-open" onClick={() => setClientCardOpen(true)} title="Otwórz kartotekę klienta"><strong>{selectedClient.name}</strong></button><span className="project-client-actions"><button type="button" className="project-icon-action" onClick={() => setClientPickerOpen(true)} aria-label="Zmień klienta" title="Zmień klienta">Zmień</button><button type="button" className="project-icon-action danger-action" onClick={() => set('client_id', '')} aria-label="Usuń powiązanie klienta" title="Usuń powiązanie klienta"><X size={14} /></button></span></span>
-                  : canSaveProject && <ButtonSecondary size="sm" onClick={() => setClientPickerOpen(true)}>Wybierz klienta</ButtonSecondary>}
-              </div>
-            </FormField>
-            <FormField className="sc-span-2" label="Kolor projektu">
-              <ProjectColorPicker value={form.accent_color} onChange={(color) => set('accent_color', color)} disabled={!canSaveProject} />
-            </FormField>
+          </div>
+          <div className="service-card-head project-card-head">
+            <div className="service-card-client"><ClientChoiceCard client={selectedClient} onOpen={selectedClient ? () => setClientCardOpen(true) : undefined} onChange={canSaveProject ? () => setClientPickerOpen(true) : undefined} onClear={canSaveProject && selectedClient ? () => set('client_id', '') : null} /></div>
+            <div className="service-card-head-grid">
+              <FormField label="Status">
+                <AppSelect value={normalizeWorkStatus(form.status)} onChange={(e) => set('status', e.target.value)} disabled={!canSaveProject}>
+                  {WORK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                </AppSelect>
+              </FormField>
+              <FormField label="Priorytet">
+                <AppSelect value={normalizeWorkPriority(form.priority)} onChange={(e) => set('priority', e.target.value)} disabled={!canSaveProject}>
+                  {workPriorities.map((p) => <option key={p}>{p}</option>)}
+                </AppSelect>
+              </FormField>
+              <FormField label="Start"><AppInput type="date" value={form.start_date ?? ''} onChange={(e) => set('start_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
+              <FormField label="Termin"><AppInput type="date" value={form.due_date ?? ''} onChange={(e) => set('due_date', e.target.value)} readOnly={!canSaveProject} /></FormField>
+              {team.supported && <FormField className="sc-span-2" label="Opiekun projektu"><AssigneeSelect members={team.members} value={form.owner_id} onChange={(id) => set('owner_id', id)} disabled={!canSaveProject} /></FormField>}
+              <FormField className="sc-span-2" label="Kolor projektu">
+                <ProjectColorPicker value={form.accent_color} onChange={(color) => set('accent_color', color)} disabled={!canSaveProject} />
+              </FormField>
+            </div>
           </div>
         </section>
-        <section className="service-card-section">
+        <section className="service-card-section project-card-description">
           <FormField label="Opis">
             <AppTextarea rows={5} value={form.description} onChange={(e) => set('description', e.target.value)} placeholder="Cel, zakres, ustalenia z klientem" readOnly={!canSaveProject} />
           </FormField>

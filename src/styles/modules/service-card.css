@@ -165,3 +165,15 @@
 .client-picker-current{flex:0 0 auto;padding:1px 7px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);font-size:var(--fw-text-xs);font-weight:600}
 .client-picker-modal tr.client-picker-current-row td{background:var(--fw-color-primary-soft)}
 .client-picker-modal tbody tr{cursor:pointer}
+
+/* Karta projektu: klient + pola obok (jak w serwisie), opis wypełnia resztę okna */
+.client-choice-card.has-actions.has-clear{grid-template-columns:minmax(0,1fr) auto auto}
+.client-choice-card.has-clear .client-choice-change{margin-right:6px}
+.client-choice-card.has-clear .client-choice-clear{margin:0 10px 0 0;padding:0;width:var(--fw-control-sm);display:inline-grid;place-content:center;color:var(--fw-color-danger)}
+.client-choice-card .client-choice-clear:hover{border-color:var(--fw-color-danger);color:var(--fw-color-danger)}
+.modal-card.service-card .service-card-head-grid > .sc-span-2{grid-column:span 2}
+.modal-card.project-card .project-card-head{margin-top:var(--fw-gap-3)}
+.modal-card.project-card .service-card-form{min-height:100%}
+.modal-card.project-card .project-card-description{flex:1 1 auto;display:flex;flex-direction:column}
+.modal-card.project-card .project-card-description .ds-form-field,.modal-card.project-card .project-card-description > *{flex:1 1 auto;display:flex;flex-direction:column}
+.modal-card.project-card .project-card-description textarea{flex:1 1 auto;min-height:120px;resize:none}
