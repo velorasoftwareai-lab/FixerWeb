@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
+import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
 import { FloatingPanelWindow } from '../../shared/floatingModal.jsx';
@@ -279,6 +280,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     const project = rows.find((r) => String(r.id ?? r.localId) === String(pendingOpenProjectId));
     if (project) {
       setSelectedProjectKey(`project:${project.id ?? project.localId}`);
+      setStackOpen(true);
       setSelectedDetailsWork(null);
       setSelectedProjectTask(null);
       setHighlightedProjectTask(null);
@@ -294,6 +296,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     if (task) {
       const taskRow = mapTaskRow(task);
       setSelectedProjectKey(`task:${task.id ?? task.localId}`);
+      setStackOpen(true);
       setSelectedDetailsWork(taskRow);
       setFilters((current) => ({ ...current, type: 'task' }));
       setSelectedProjectTask(null);
@@ -1420,6 +1423,9 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     await flushDetailsAutosave();
     setStackOpen(false);
   };
+  const routeBase = selectedProject ? `projekt-${selectedProject.id ?? selectedProject.localId}` : selectedSimpleTask ? `zadanie-${selectedSimpleTask.id ?? selectedSimpleTask.localId}` : 'widok';
+  const routeKey = stackLayer === 'list' && !taskAsWindow ? null : (stackLayer === 'task' || taskAsWindow) && selectedProjectTask ? `${routeBase}~${selectedProjectTask.id ?? selectedProjectTask.localId ?? 'zadanie'}` : routeBase;
+  useRecordRoute('zadania', routeKey, () => { stackBack(); }, isActive);
   const stackBackLabel = stackLayer === 'task' && selectedProjectTask && selectedProject
     ? (String(selectedProject.name ?? '').trim() || 'Projekt')
     : 'Zadania i projekty';

@@ -11,7 +11,8 @@ import { LoginScreen } from './LoginScreen.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar, normalizeColorThemeMode } from './Topbar.jsx';
 import { useNavCounts } from './navCounts.js';
-import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, modules, normalizeModuleNavigation } from './navigation.js';
+import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, getModuleByPath, modules, normalizeModuleNavigation } from './navigation.js';
+import { parseRouteHash, pushRoute, replaceRoute } from '../shared/useRecordRoute.js';
 import { createUiThemeCssVariables, getAllUiThemePresets, getInitialUiAppearance, getUiThemePresetColorMode, normalizeUiThemeTokens, saveActiveUiTheme, syncActiveUiThemeToColorTheme } from './uiTheme.js';
 import { CalendarModule } from '../features/calendar/CalendarModule.jsx';
 import { ClientsModule } from '../features/clients/ClientsModule.jsx';
@@ -30,9 +31,33 @@ import { readUiPreference } from '../shared/storage.js';
 import { setDocumentOperatorName } from '../documents/printDocument.js';
 import { DEFAULT_USER_COLOR, demoUser } from '../shared/users.js';
 
+// Adres strony → moduł i zamiar otwarcia rekordu (np. #/wypozyczenia/<id>).
+function routeToNavigation(route) {
+  const module = getModuleByPath(route.path);
+  if (!module) return null;
+  const key = route.key;
+  if (!key) return { moduleId: module.id, intent: null };
+  const isNew = key === 'nowe';
+  switch (module.id) {
+    case 'rentals': return { moduleId: 'rentals', intent: isNew ? { type: 'rentals', action: 'create' } : { type: 'rentals', filter: 'all', rentalId: key } };
+    case 'service': return { moduleId: 'service', intent: isNew ? { type: 'service', action: 'create' } : { type: 'service', serviceOrderId: key } };
+    case 'clients': return { moduleId: 'clients', intent: isNew ? { type: 'clients', action: 'create' } : { type: 'clients', clientId: key } };
+    case 'equipment': return { moduleId: 'equipment', intent: isNew ? { type: 'equipment', action: 'create' } : { type: 'equipment', equipmentId: key } };
+    case 'projects': {
+      const [base] = key.split('~');
+      if (base.startsWith('projekt-')) return { moduleId: 'projects', intent: { type: 'projects', projectId: base.slice(8) } };
+      if (base.startsWith('zadanie-')) return { moduleId: 'projects', intent: { type: 'projects', taskId: base.slice(8) } };
+      return { moduleId: 'projects', intent: null };
+    }
+    default: return { moduleId: module.id, intent: null };
+  }
+}
+
+const initialRoute = typeof window !== 'undefined' ? routeToNavigation(parseRouteHash()) : null;
+
 export function App() {
-  const [activeModule, setActiveModule] = useState('dashboard');
-  const [visitedModuleIds, setVisitedModuleIds] = useState(() => new Set(['dashboard']));
+  const [activeModule, setActiveModule] = useState(() => initialRoute?.moduleId ?? 'dashboard');
+  const [visitedModuleIds, setVisitedModuleIds] = useState(() => new Set([initialRoute?.moduleId ?? 'dashboard']));
   const keepAliveUserIdRef = useRef(null);
   const [session, setSession] = useState(null);
   const [userAccess, setUserAccess] = useState(createEmptyUserAccess);
@@ -42,7 +67,7 @@ export function App() {
   const [globalSearch, setGlobalSearch] = useState('');
   const [colorTheme, setColorTheme] = useState(() => getInitialUiAppearance().colorTheme);
   const [tableVerticalLines, setTableVerticalLines] = useState(() => Boolean(readUiPreference('tableVerticalLines', false)));
-  const [moduleIntent, setModuleIntent] = useState(null);
+  const [moduleIntent, setModuleIntent] = useState(() => initialRoute?.intent ?? null);
   const [statusColors, setStatusColors] = useState(getStatusColors);
   const [activeUiTheme, setActiveUiTheme] = useState(() => getInitialUiAppearance().activeUiTheme);
   const [appSettingsReady, setAppSettingsReady] = useState(() => !isSupabaseConfigured);
@@ -231,8 +256,31 @@ export function App() {
       return;
     }
     setModuleIntent(next.intent);
+    // Nowy wpis w historii przeglądarki przy zmianie modułu (Wstecz wraca do poprzedniego).
+    const nextPath = modules.find((module) => module.id === next.moduleId)?.path;
+    if (nextPath && next.moduleId !== activeModuleRef.current) pushRoute(nextPath);
     setActiveModule(next.moduleId);
   };
+
+  // Wstecz / Dalej w przeglądarce: przełącz moduł według adresu.
+  useEffect(() => {
+    const onPopState = () => {
+      const target = routeToNavigation(parseRouteHash());
+      if (!target) return;
+      if (target.moduleId === activeModuleRef.current) return;
+      if (!hasPermission(MODULE_VIEW_PERMISSIONS[target.moduleId])) return;
+      setModuleIntent(target.intent);
+      setActiveModule(target.moduleId);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [hasPermission]);
+
+  // Adres zawsze pokazuje bieżący moduł (np. po starcie bez adresu albo po zmianie uprawnień).
+  useEffect(() => {
+    const path = modules.find((module) => module.id === activeModule)?.path;
+    if (path && parseRouteHash().path !== path) replaceRoute(path);
+  }, [activeModule]);
 
   const upsertChatMessage = useCallback((message) => {
     if (!message?.id) return;

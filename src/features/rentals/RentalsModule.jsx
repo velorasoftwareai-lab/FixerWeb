@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
+import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice, AppSearchInput } from '../../design-system';
@@ -92,6 +93,8 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     openRentalEditor(rental);
     setPendingOpenRentalId(null);
   }, [pendingOpenRentalId, rows]);
+
+  useRecordRoute('wypozyczenia', editorOpen ? String(editingRental?.id ?? editingRental?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
   const openRentalEditor = (rental = null) => {
     setEditingRental(rental);
