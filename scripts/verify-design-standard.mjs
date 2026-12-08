@@ -6,6 +6,10 @@
 //    nie może rosnąć ponad stan zapisany w scripts/design-standard-baseline.json.
 //    Po uporządkowaniu modułu uruchom `npm run verify:design -- --update`,
 //    żeby obniżyć limit.
+// 3. Zachowanie (pliki .jsx/.js): okna tylko przez wspólne komponenty
+//    (ModalFrame, ResizableModalFrame, FloatingPanelWindow), pytania i komunikaty
+//    przez askConfirm/showMessage/ConfirmDialog (nie alert/confirm przeglądarki),
+//    kafelek klienta tylko przez ClientChoiceCard.
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -68,6 +72,46 @@ for (const file of (await listCss(srcDir)).sort()) {
     }
   });
   colorCounts[rel] = colors;
+}
+
+async function listCode(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...await listCode(full));
+    else if (/\.(jsx|js)$/.test(entry.name)) files.push(full);
+  }
+  return files;
+}
+
+const BEHAVIOUR_RULES = [
+  {
+    pattern: /className=\{?["'`][^"'`]*\bmodal-(backdrop|card)\b/,
+    allow: /^src\/(design-system\/|shared\/floatingModal\.jsx$)/,
+    message: 'własne okno → użyj ModalFrame (małe pytania), ResizableModalFrame (kartoteki) albo FloatingPanelWindow'
+  },
+  {
+    pattern: /(^|[^.\w])(window\.)?(alert|confirm)\(/,
+    allow: /^src\/shared\/dialogs\.jsx$/,
+    message: 'systemowe okno przeglądarki → użyj showMessage() / askConfirm() z src/shared/dialogs.jsx'
+  },
+  {
+    pattern: />\s*Zmień\s*</,
+    allow: /^src\/features\/rentals\/RentalPickers\.jsx$/,
+    message: 'własny kafelek klienta → użyj ClientChoiceCard (klik = kartoteka, „Zmień” = wybór)'
+  }
+];
+
+for (const file of (await listCode(srcDir)).sort()) {
+  const rel = path.relative(root, file).split(path.sep).join('/');
+  const lines = (await readFile(file, 'utf8')).split('\n');
+  lines.forEach((line, index) => {
+    if (/^\s*(\/\/|\*)/.test(line)) return;
+    for (const rule of BEHAVIOUR_RULES) {
+      if (rule.pattern.test(line) && !rule.allow.test(rel)) errors.push(`${rel}:${index + 1}  ${rule.message}`);
+    }
+  });
 }
 
 let baseline = {};

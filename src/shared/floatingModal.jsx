@@ -266,7 +266,13 @@ export function useRentalItemsSectionHeight(layoutRef) {
 export function ResizableModalFrame({ className = '', storageKey, defaultSize, minSize, eyebrow, title, description, onClose, footer, children }) {
   const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
   return <div className="modal-backdrop draggable-modal-backdrop">
-    <div className={`modal-card ds-modal-frame resizable-picker-modal ${className}`.trim()} style={{ width: `${modalSize.width}px`, height: `${modalSize.height}px`, left: `${visibleModalPosition.left}px`, top: `${visibleModalPosition.top}px` }}>
+    <div
+      className={`modal-card ds-modal-frame resizable-picker-modal ${className}`.trim()}
+      role="dialog"
+      aria-modal="true"
+      style={{ width: `${modalSize.width}px`, height: `${modalSize.height}px`, left: `${visibleModalPosition.left}px`, top: `${visibleModalPosition.top}px` }}
+      onKeyDown={(event) => { if (event.key === 'Escape' && onClose && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); onClose(); } }}
+    >
       <div className="modal-header ds-modal-header draggable-modal-header" onPointerDown={startDrag}>
         <div>
           {eyebrow && <p className="ds-eyebrow eyebrow">{eyebrow}</p>}
@@ -277,6 +283,28 @@ export function ResizableModalFrame({ className = '', storageKey, defaultSize, m
       </div>
       <div className="ds-modal-content">{children}</div>
       {footer && <div className="modal-actions ds-modal-footer">{footer}</div>}
+      <div className="modal-resize-handle" onPointerDown={startResize} title="Zmień rozmiar okna" aria-label="Zmień rozmiar okna" />
+    </div>
+  </div>;
+}
+
+// Okno dla paneli, które mają własny nagłówek (np. zadanie w Zadaniach i projektach).
+// Zachowuje się jak ResizableModalFrame: przesuwanie za nagłówek (.project-details-header lub .draggable-modal-header),
+// zmiana rozmiaru w rogu, Esc zamyka, pozycja i rozmiar zapamiętane.
+const PANEL_WINDOW_DEFAULT_SIZE = { width: 860, height: 820 };
+const PANEL_WINDOW_MIN_SIZE = { width: 560, height: 480 };
+export function FloatingPanelWindow({ storageKey, className = '', defaultSize = PANEL_WINDOW_DEFAULT_SIZE, minSize = PANEL_WINDOW_MIN_SIZE, onClose, children }) {
+  const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
+  return <div className="modal-backdrop draggable-modal-backdrop floating-panel-backdrop">
+    <div
+      className={`floating-panel-window ${className}`.trim()}
+      role="dialog"
+      aria-modal="true"
+      style={{ width: `${modalSize.width}px`, height: `${modalSize.height}px`, left: `${visibleModalPosition.left}px`, top: `${visibleModalPosition.top}px` }}
+      onPointerDown={(event) => { if (event.target.closest('.project-details-header, .draggable-modal-header')) startDrag(event); }}
+      onKeyDown={(event) => { if (event.key === 'Escape' && onClose && !event.defaultPrevented) { event.preventDefault(); event.stopPropagation(); onClose(); } }}
+    >
+      {children}
       <div className="modal-resize-handle" onPointerDown={startResize} title="Zmień rozmiar okna" aria-label="Zmień rozmiar okna" />
     </div>
   </div>;

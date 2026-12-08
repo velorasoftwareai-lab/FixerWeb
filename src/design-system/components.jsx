@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { usePersistentElementSize } from './uiResize.js';
@@ -130,6 +130,31 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
   const descriptionId = useId();
   const modalPrefix = variant === 'app' ? 'app' : 'ds';
   const modalClass = variant === 'app' ? 'app-modal' : 'ds-modal-frame';
+  // Każde okno można przesunąć, chwytając za nagłówek (na komputerze). Na telefonie okna są pełnoekranowe.
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const startHeaderDrag = (event) => {
+    if (event.button !== 0 || event.target.closest('button, input, select, textarea, a')) return;
+    if (window.matchMedia?.('(max-width: 640px)').matches) return;
+    event.preventDefault();
+    const start = { x: event.clientX, y: event.clientY, offset: dragOffset };
+    const rect = dialogRef.current?.getBoundingClientRect();
+    const move = (moveEvent) => {
+      let x = start.offset.x + moveEvent.clientX - start.x;
+      let y = start.offset.y + moveEvent.clientY - start.y;
+      if (rect) {
+        const margin = 16;
+        x = Math.min(Math.max(x, start.offset.x + margin - rect.left), start.offset.x + window.innerWidth - margin - rect.right);
+        y = Math.min(Math.max(y, start.offset.y + margin - rect.top), start.offset.y + window.innerHeight - margin - rect.bottom);
+      }
+      setDragOffset({ x, y });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
 
   useEffect(() => {
     const previousFocus = document.activeElement;
@@ -183,8 +208,9 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
       aria-label={!title ? eyebrow || 'Okno dialogowe' : undefined}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
+      style={dragOffset.x || dragOffset.y ? { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` } : undefined}
     >
-      <div className={`${modalPrefix}-modal-header`}>
+      <div className={`${modalPrefix}-modal-header draggable-modal-header`} onPointerDown={startHeaderDrag}>
         <div>
           {eyebrow && <p className={`${modalPrefix}-eyebrow`}>{eyebrow}</p>}
           {title && <h2 id={titleId}>{title}</h2>}

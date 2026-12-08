@@ -75,3 +75,24 @@
 .mention-option{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
 .mention-option.is-active,.mention-option:hover{background:var(--fw-color-hover)}
 .mention-chip{padding:0 3px;border-radius:var(--fw-round-sm);background:var(--fw-color-primary-soft);color:var(--fw-color-text);font-weight:600}
+/* Wszystkie okna: chwyt za nagłówek przesuwa okno (komputer). Na telefonie okna są pełnoekranowe i nieruchome. */
+.app-shell .draggable-modal-header{cursor:grab}
+.app-shell .draggable-modal-header:active{cursor:grabbing}
+@media (max-width: 640px){
+  .app-shell .draggable-modal-header{cursor:default}
+  .app-shell .ds-modal-frame,.app-shell .app-modal{transform:none!important}
+}
+
+/* Standard znacznika (checkbox) w całym programie: kwadrat 16 px, zaokrąglenie xs, po zaznaczeniu granatowe tło i biały ptaszek.
+   :where = zerowa waga, więc wyjątki (np. listy zadań w notatkach) nadal mogą go nadpisać. */
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)){appearance:none;-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;display:inline-grid;place-content:center;vertical-align:middle;flex:0 0 auto;border:1.5px solid var(--fw-color-border-strong);border-radius:var(--fw-round-xs);background:var(--fw-color-section);cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input))::before{content:"";width:4px;height:8px;margin-top:-2px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s ease}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):hover{border-color:var(--fw-color-border-hover);background:var(--fw-color-hover)}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):checked{border-color:var(--fw-color-button-primary,var(--fw-color-primary));background:var(--fw-color-button-primary,var(--fw-color-primary))}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):checked::before{transform:rotate(45deg) scale(1)}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):focus-visible{outline:2px solid var(--fw-color-primary-border);outline-offset:2px}
+:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):disabled{opacity:.5;cursor:not-allowed}
+/* Tabele (zaznaczanie wierszy): ten sam ptaszek zamiast kwadracika w środku */
+.app-shell .selection-cell input[type="checkbox"]{width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px!important;max-height:16px;border-width:1.5px}
+.app-shell .selection-cell input[type="checkbox"]::before{width:4px;height:8px;margin-top:-2px;border-radius:0;background:none;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0)}
+.app-shell .selection-cell input[type="checkbox"]:checked::before{transform:rotate(45deg) scale(1)}

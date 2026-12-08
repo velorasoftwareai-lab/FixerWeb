@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
+import { FloatingPanelWindow } from '../../shared/floatingModal.jsx';
 import { createPortal } from 'react-dom';
 import { checkAssigneeSupport, fetchTeamMembers } from '../../services/teamService.js';
 import { TeamContext, UserAvatar, findMember } from '../../shared/team.jsx';
@@ -26,7 +27,7 @@ import { ProjectTableTitle, WorkTypeBadge } from './projectUi.jsx';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { removeRecordById, upsertRecordById } from '../../shared/records.js';
 import { StatusPill } from '../../shared/statusColors.jsx';
@@ -483,7 +484,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const saveSimpleTask = async (task) => {
     if (!requireProjectPermission(task.id || task.localId ? canEditProjects : canCreateProjects, task.id || task.localId ? 'projects.edit' : 'projects.create')) return;
-    if (!String(task.title ?? '').trim()) { alert('Tytuł zadania jest wymagany.'); return; }
+    if (!String(task.title ?? '').trim()) { showMessage('Tytuł zadania jest wymagany.'); return; }
     const completed = isCompletedStatus(task.status);
     const existingOrders = organizerRows
       .map((row) => row?.sort_order)
@@ -1515,18 +1516,17 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           ? <ProjectTaskInspectorPanel key={String(selectedProjectTask.id ?? selectedProjectTask.localId)} task={selectedProjectTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveProjectTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteProjectTaskFromInspector} onChanged={() => { setProjectPanelRefreshKey((value) => value + 1); }} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} commentsFocusRequest={taskCommentsFocusRequest} onCommentsFocusHandled={() => setTaskCommentsFocusRequest(null)} />
           : null)}
     </div>
-    {taskAsWindow && createPortal(<div className="modal-backdrop project-task-window-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetailsPanel(); }}>
-      <div className="project-task-window" role="dialog" aria-modal="true" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); closeDetailsPanel(); } }}>
+    {taskAsWindow && createPortal(<FloatingPanelWindow storageKey="fixer-project-task-window" className="project-task-window" onClose={closeDetailsPanel}>
         {selectedSimpleTask
         ? <SimpleTaskDetailsPanel key={String(selectedSimpleTask.id ?? selectedSimpleTask.localId)} task={selectedSimpleTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveSimpleTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteSimpleTask} onChanged={loadData} categories={categories} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} />
         : selectedProjectTask
           ? <ProjectTaskInspectorPanel key={String(selectedProjectTask.id ?? selectedProjectTask.localId)} task={selectedProjectTask} collapsed={detailsCollapsed && !isStacked} width={detailsLayoutWidth} onResizeStart={startDetailsResize} onToggleCollapse={toggleDetailsCollapsed} onClose={closeDetailsPanel} onAutoSaveTask={saveProjectTaskFromInspector} autosaveRef={detailsAutosaveRef} onDeleteTask={deleteProjectTaskFromInspector} onChanged={() => { setProjectPanelRefreshKey((value) => value + 1); }} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} commentsFocusRequest={taskCommentsFocusRequest} onCommentsFocusHandled={() => setTaskCommentsFocusRequest(null)} />
           : null}
-      </div>
-    </div>, document.querySelector('.app-shell') ?? document.body)}
+    </FloatingPanelWindow>, document.querySelector('.app-shell') ?? document.body)}
 
     {editorOpen && <ProjectEditor project={editingProject} clients={clients} allProjects={rows} documentSettings={documentSettings} workPriorities={workPriorityNames} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllProjectComments} onClose={() => { setEditorOpen(false); setEditingProject(null); }} onSave={saveProject} />}
     {taskEditorOpen && <OrganizerTaskEditor task={editingSimpleTask} categories={categories} workPriorities={workPriorityNames} onClose={() => { setTaskEditorOpen(false); setEditingSimpleTask(null); }} onSave={saveSimpleTask} />}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div></TeamContext.Provider>;
 }
+
