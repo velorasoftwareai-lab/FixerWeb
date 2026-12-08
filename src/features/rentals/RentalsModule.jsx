@@ -7,7 +7,7 @@ import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
 import { createRentalRecord, deleteRentalRecord, fetchRentals, registerRentalReturn, restoreRentalAsActive, updateRentalRecord } from '../../services/rentalsService';
 import { generateNextRentalNumber, getActiveConfigDictionaryNames, getRentalNumberingSettings } from '../../documents/numbering.js';
-import { RentalAgreementModal } from './RentalDocumentModals.jsx';
+import { PrintDocumentModal } from './RentalDocumentModals.jsx';
 import { RentalEditor } from './RentalEditor.jsx';
 import { RentalReturnModal } from './RentalReturnModal.jsx';
 import { buildRentalExpandedItemRows, canCreateRentalAgreement } from './rentalAgreement.js';
@@ -29,7 +29,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingRental, setEditingRental] = useState(null);
   const [returningRental, setReturningRental] = useState(null);
-  const [agreementRental, setAgreementRental] = useState(null);
+  const [printDocument, setPrintDocument] = useState(null);
   const [view, setView] = useStoredState('fixer-rentals-view', 'active');
   const [rentalSettings, setRentalSettings] = useState(getRentalNumberingSettings);
   const [rentalTypes, setRentalTypes] = useState(() => getActiveConfigDictionaryNames('rentalTypes'));
@@ -169,22 +169,23 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
 
   const executeReturn = async (pendingData, shouldClose) => {
     setRentalReturnPending(null);
-    const { rental, returnedItemIds } = pendingData;
-    const result = await registerRentalReturn(rental.id, returnedItemIds, shouldClose);
+    const { rental, returnedItemIds, options = {} } = pendingData;
+    const result = await registerRentalReturn(rental.id, returnedItemIds, shouldClose, options.details);
     if (result.error) { setNotice(humanizeError(result.error, 'rental')); return; }
     await loadRentals();
     await loadRentalDictionaries();
     setReturningRental(null);
     setReturnModalNotice('');
+    if (options.printProtocol && result.data) setPrintDocument({ kindId: 'returnProtocol', record: result.data });
   };
 
-  const handleRegisterReturn = (rental, returnedItemIds, returnedCount, totalCount) => {
+  const handleRegisterReturn = (rental, returnedItemIds, returnedCount, totalCount, options = {}) => {
     if (!returnedItemIds.length && returnedCount < totalCount) {
       setReturnModalNotice('Zaznacz przynajmniej jedną pozycję do zwrotu.');
       return;
     }
     setReturnModalNotice('');
-    setRentalReturnPending({ rental, returnedItemIds, returnedCount, totalCount });
+    setRentalReturnPending({ rental, returnedItemIds, returnedCount, totalCount, options });
   };
   const handleRestoreReturnedRental = (row) => {
     const rental = row._rental ?? row;
@@ -286,6 +287,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     return rental?.status !== 'returned' && getRentalBaseItems(rental).length > 0;
   };
   const canOpenAgreement = (row) => canCreateRentalAgreement(row._rental ?? row);
+  const hasReturnedItems = (row) => getRentalBaseItems(row._rental ?? row).some((item) => item.status && item.status !== 'issued');
 
   const renderRentalItems = (row) => {
     const rental = row._rental ?? row;
@@ -323,11 +325,11 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
         <label>Typ wypożyczenia<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option>{rentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}</AppSelect></label>
         <AppButton variant="secondary" className="filter-clear-button" onClick={clearRentalFilters}>Wyczyść</AppButton>
       </div>
-      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={visibleRows} onRowClick={(row) => openRentalEditor(row._rental)} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteRow} onBulkDelete={handleBulkDelete} customRowActions={[{ key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) }, { key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setAgreementRental(row._rental ?? row) }, { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: canRestore, onClick: handleRestoreReturnedRental }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
+      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={visibleRows} onRowClick={(row) => openRentalEditor(row._rental)} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteRow} onBulkDelete={handleBulkDelete} customRowActions={[{ key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) }, { key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'rentalAgreement', record: row._rental ?? row }) }, { key: 'issue', label: 'Protokół wydania', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'issueProtocol', record: row._rental ?? row }) }, { key: 'returnProtocol', label: 'Protokół zwrotu', icon: FileText, visible: hasReturnedItems, onClick: (row) => setPrintDocument({ kindId: 'returnProtocol', record: row._rental ?? row }) }, { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: canRestore, onClick: handleRestoreReturnedRental }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
     </section>
-    {editorOpen && <RentalEditor rental={editingRental} nextRentalNumber={generateNextRentalNumber(rows)} clients={clients} equipmentRows={equipmentRows} rentalTypes={rentalTypes} rentalSettings={rentalSettings} onClose={() => setEditorOpen(false)} onSave={handleSave} onAgreement={(rentalRecord) => setAgreementRental(rentalRecord)} onRegisterReturn={(rentalRecord) => { setEditorOpen(false); setReturningRental(rentalRecord); }} />}
+    {editorOpen && <RentalEditor rental={editingRental} nextRentalNumber={generateNextRentalNumber(rows)} clients={clients} equipmentRows={equipmentRows} rentalTypes={rentalTypes} rentalSettings={rentalSettings} onClose={() => setEditorOpen(false)} onSave={handleSave} onDocument={(kindId, rentalRecord) => setPrintDocument({ kindId, record: rentalRecord })} onRegisterReturn={(rentalRecord) => { setEditorOpen(false); setReturningRental(rentalRecord); }} />}
     {returningRental && <RentalReturnModal rental={returningRental} returnConditions={returnConditions} onClose={() => { setReturningRental(null); setReturnModalNotice(''); }} onConfirm={handleRegisterReturn} notice={returnModalNotice} />}
-    {agreementRental && <RentalAgreementModal rental={agreementRental} onClose={() => setAgreementRental(null)} />}
+    {printDocument && <PrintDocumentModal kindId={printDocument.kindId} record={printDocument.record} onClose={() => setPrintDocument(null)} />}
     {confirmDialog && <ConfirmDialog
       title={confirmDialog.title}
       message={confirmDialog.message}

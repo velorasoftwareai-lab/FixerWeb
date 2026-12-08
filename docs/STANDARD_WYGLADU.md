@@ -23,8 +23,8 @@ Jedna czcionka: **Inter** (`var(--fw-font-family)`, wgrywana z `@fontsource-vari
 | `--fw-text-xs` | 12 px | etykiety, podpisy, statusy, nagłówki tabel |
 | `--fw-text-display` | 28 px | tylko duże liczby na kafelkach pulpitu |
 
-Nic mniejszego niż 12 px w interfejsie. Wyjątek: podgląd wydruku dokumentów
-(projektant dokumentów), bo odwzorowuje papier.
+Nic mniejszego niż 12 px w interfejsie. Wyjątek: podgląd wydruku dokumentów,
+bo odwzorowuje papier.
 
 Grubość: 400 tekst, 500 etykiety i przyciski, 600 tytuły i przycisk główny, 700 tytuły ekranów i liczby.
 
@@ -165,6 +165,13 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Przełącznik układu („Sekcje | Statusy”) to `work-type-switch`, jak w Notatkach. Tablica statusów: kolumny `StatusPill`, przeciąganie zmienia status. Na telefonie tylko sekcje.
 - Priorytet pokazujemy tylko, gdy nie jest „Normalny”; typ (zadanie/projekt) ikoną, nie kolorowym paskiem.
 
+## 6i. Dokumenty do druku (jeden wzór)
+- Wszystkie dokumenty (umowa, protokół wydania, protokół zwrotu, przyjęcie do serwisu, wydanie z serwisu, kosztorys) składa `buildPrintDocumentHtml` z `src/documents/printDocument.js`. Ten sam szkielet: logo lub nazwa firmy + ramka „rodzaj, numer, data”, linia w kolorze dokumentów, pasek faktów, opisane strony, sekcje, podpisy, stopka z danymi firmy, „Strona x z y”.
+- Czcionka Inter (ta sama co w programie), daty dd.mm.rrrr, NIP z kreskami, kwoty „1 234,50 zł”. Bez kodów `{{…}}` na wydruku.
+- Nowy dokument = nowy rodzaj w `PRINT_DOCUMENT_KINDS` (`printDocumentSettings.js`) + funkcja budująca sekcje z gotowych klocków (`table`, `summary`, `text`, `kv`, `terms`). Nie piszemy własnego HTML ani CSS wydruku.
+- Drukowanie z okna rekordu: jeden przycisk „Dokumenty ▾” w stopce (`DocumentsMenu`), podgląd w `PrintDocumentModal` z jednym przyciskiem „Drukuj / zapisz PDF”.
+- Użytkownik zmienia tylko: kolor, stopkę, tytuł, opisy stron i podpisów, dodatkowy tekst, punkty warunków, które sekcje i kolumny pokazać (Ustawienia › Dokumenty › Wzory dokumentów; podgląd = wydruk).
+
 ## 8. Zachowanie elementów (obowiązkowe, pilnowane przez `npm run verify:design`)
 
 Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa wspólnych komponentów** — nie pisze własnych odpowiedników.
@@ -181,11 +188,12 @@ Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa w
 | Zakładki w oknie | `AppTabs` z klasą `record-tabs` (jak Serwis, Magazyn, Klienci, Projekt). | `AppTabs` |
 | Zakładki widoku listy | `module-view-tabs`; na telefonie zamieniane na „Widok” w panelu Filtry. | `PhoneViewSelect`, `FilterToggle` |
 | Eksport | Jeden przycisk „Eksport ▾” (CSV, PDF), ukryty na telefonie. | `ExportMenu` |
+| Dokumenty do druku | Jeden przycisk „Dokumenty ▾” w stopce okna rekordu, podgląd z „Drukuj / zapisz PDF”; wygląd tylko ze wspólnego wzoru (6i). | `DocumentsMenu`, `PrintDocumentModal`, `buildPrintDocumentHtml` |
 | Osoby | Kółko z inicjałami w kolorze użytkownika; wybór z listy zespołu. | `UserAvatar`, `AssigneeSelect` |
 | Status | Kolorowy znacznik statusu, ten sam kolor w całym programie. | `StatusPill` |
 | Daty na ekranie | Zawsze dd.mm.rrrr (nie 2026-12-10). | `formatDashboardDate`, `formatServiceDateTime` |
 | Telefon (≤ 640 px) | Okna pełnoekranowe i nieruchome, bez Anuluj/Zamknij, tylko podstawowe pola. | `phone-hide`, `phone-only`, `useIsPhone` |
 
-Automatyczne sprawdzenie (`npm run verify:design`, część `npm run check`) blokuje: własne okna z klasą `modal-backdrop`/`modal-card` poza wspólnymi komponentami, `alert()`/`confirm()` przeglądarki i własne przyciski „Zmień” poza `ClientChoiceCard`.
+Automatyczne sprawdzenie (`npm run verify:design`, część `npm run check`) blokuje: własne okna z klasą `modal-backdrop`/`modal-card` poza wspólnymi komponentami, `alert()`/`confirm()` przeglądarki, własne przyciski „Zmień” poza `ClientChoiceCard` i własne wydruki HTML poza `printDocument.js`/`exportTable.js`.
 
 Przed oddaniem zmiany: zrzuty **każdego** zmienionego okna na komputerze i telefonie, w jasnym i ciemnym motywie; błędy poprawić przed zgłoszeniem „gotowe”.

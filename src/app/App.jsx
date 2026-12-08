@@ -26,6 +26,7 @@ import { ConfirmDialog, GlobalDialogHost } from '../shared/dialogs.jsx';
 import { createEmptyUserAccess } from '../shared/records.js';
 import { getStatusColors, saveStatusColors } from '../shared/statusColors.jsx';
 import { readUiPreference } from '../shared/storage.js';
+import { setDocumentOperatorName } from '../documents/printDocument.js';
 import { DEFAULT_USER_COLOR, demoUser } from '../shared/users.js';
 
 export function App() {
@@ -132,6 +133,8 @@ export function App() {
     }
     : demoUser;
   const currentUserId = currentUser?.profile?.id ?? currentUser?.id ?? null;
+  // Imię i nazwisko zalogowanej osoby trafia na dokumenty (Przyjął / Wydał).
+  setDocumentOperatorName(currentUser?.name);
   const currentChatProfile = currentUser?.profile ? {
     id: currentUser.profile.id,
     email: currentUser.profile.email,

@@ -14,8 +14,12 @@ export function printHtmlInIframe(html) {
   document.body.appendChild(iframe);
   const cleanHtml = html.replace(/<script>\s*window\.onload[^<]*<\/script>/g, '');
   iframe.addEventListener('load', () => {
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
+    // Czekamy na czcionki i obrazy (logo), żeby wydruk wyglądał jak podgląd.
+    const fontsReady = iframe.contentDocument?.fonts?.ready ?? Promise.resolve();
+    Promise.race([fontsReady, new Promise((resolve) => setTimeout(resolve, 1500))]).then(() => {
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    });
   }, { once: true });
   iframe.srcdoc = cleanHtml;
 }

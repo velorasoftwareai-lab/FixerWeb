@@ -18,6 +18,7 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
   const [returnScanValue, setReturnScanValue] = useState('');
   const [returnScanNotice, setReturnScanNotice] = useState(null);
   const [scanHighlightedItemId, setScanHighlightedItemId] = useState('');
+  const [printProtocol, setPrintProtocol] = useState(true);
   const returnScannerRef = useRef(null);
   const returnRowRefs = useRef({});
   const returnedCount = returnedItemIds.size;
@@ -97,7 +98,8 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
     const newlyReturnedIds = baseItems
       .filter((item) => item.status === 'issued' && returnedItemIds.has(item.id))
       .map((item) => item.id);
-    onConfirm(rental, newlyReturnedIds, returnedCount, totalCount);
+    const details = Object.fromEntries(newlyReturnedIds.map((id) => [id, returnDetails[id] ?? { condition: 'Sprawny', notes: '' }]));
+    onConfirm(rental, newlyReturnedIds, returnedCount, totalCount, { details, printProtocol });
   };
 
   useEffect(() => {
@@ -110,6 +112,7 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
       <strong>{rental.rental_number}</strong>
       <span>{rental.clients?.name ?? '—'}</span>
       <em>Zwrócono {returnedCount} z {totalCount}</em>
+      <label className="settings-check compact-check rental-return-print phone-hide"><input type="checkbox" checked={printProtocol} onChange={(event) => setPrintProtocol(event.target.checked)} />Pokaż protokół zwrotu</label>
     </div>
     <div className="rental-scanner-strip rental-return-scanner-strip">
       <label className="rental-scanner-field">

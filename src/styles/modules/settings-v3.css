@@ -124,7 +124,7 @@
 /* Numeracja dokumentów — jedna tabela */
 .settings-v3 .settings-numbering-table{display:flex;flex-direction:column;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);max-width:900px}
 .settings-v3 .settings-numbering-head,
-.settings-v3 .settings-numbering-row{display:grid;grid-template-columns:140px 120px minmax(180px,1fr) 72px 190px;gap:var(--fw-gap-2);align-items:center;padding:6px var(--fw-gap-3)}
+.settings-v3 .settings-numbering-row{display:grid;grid-template-columns:150px 120px minmax(180px,1fr) 72px 190px;gap:var(--fw-gap-2);align-items:center;padding:6px var(--fw-gap-3)}
 .settings-v3 .settings-numbering-head{font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted);background:var(--fw-color-section-soft);border-radius:var(--fw-round-md) var(--fw-round-md) 0 0}
 .settings-v3 .settings-numbering-row{border-top:1px solid var(--fw-color-border);font-size:var(--fw-text-sm)}
 .settings-v3 .settings-numbering-row strong{font-weight:500;color:var(--fw-color-text-strong)}
@@ -175,3 +175,4 @@
   .settings-v3 .settings-section-head-actions .app-button{flex:1 1 0}
   .settings-v3 .settings-check-list{grid-template-columns:1fr}
 }
+.settings-v3 .settings-numbering-note{font-size:var(--fw-text-sm);color:var(--fw-color-text-muted)}

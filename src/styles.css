@@ -23,6 +23,7 @@
 @import "./styles/design-system/lightweight.css";
 @import "./styles/modules/settings-compact.css";
 @import "./styles/modules/settings-v3.css";
+@import "./styles/modules/document-templates.css";
 @import "./styles/modules/style-guide.css";
 @import "./styles/modules/clients.css";
 @import "./styles/modules/rentals-card.css";

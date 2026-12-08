@@ -7,9 +7,9 @@ import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
 import { createServiceOrderRecord, deleteServiceOrderRecord, fetchServiceOrders, SERVICE_PRIORITIES, SERVICE_STATUSES, updateServiceOrderRecord } from '../../services/serviceOrdersService';
 import { DEFAULT_SERVICE_DEVICE_CATEGORIES, DEFAULT_SERVICE_EXTERNAL_SERVICES, DEFAULT_SERVICE_INTAKE_CONDITIONS, DEFAULT_SERVICE_PROGRESS_TEMPLATES, fetchServiceDictionary, SERVICE_DICTIONARY_TYPES } from '../../services/serviceDictionariesService';
-import { SERVICE_DOCUMENT_TITLES, buildServiceDocumentFileName, buildServiceOrderDocumentHtml, prepareServiceDocumentPrintHtml } from '../../documents/documentRender.js';
+import { SERVICE_PRINT_KIND_BY_TYPE } from '../../documents/printDocument.js';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
-import { DocumentPreviewModal } from '../rentals/RentalDocumentModals.jsx';
+import { PrintDocumentModal } from '../rentals/RentalDocumentModals.jsx';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceOrderCloseModal } from './ServiceOrderCloseModal.jsx';
 import { ServiceOrderEditor } from './ServiceOrderEditor.jsx';
@@ -17,7 +17,7 @@ import { ServiceStatusCell } from './ServiceStatusCell.jsx';
 import { formatServiceMoney, generateServiceNumber } from './serviceHelpers.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { ConfirmDialog, SelectStatusDialog } from '../../shared/dialogs.jsx';
-import { exportTableToCsv, exportTableToPdf, printHtmlInIframe } from '../../shared/exportTable.js';
+import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
@@ -255,18 +255,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   };
 
   const openServiceDocumentPreview = (order, type) => {
-    const client = resolveClient(order);
-    const html = buildServiceOrderDocumentHtml(order, type, { preview: true, client });
-    setServiceDocumentPreview({
-      html,
-      title: SERVICE_DOCUMENT_TITLES[type],
-      fileName: buildServiceDocumentFileName(order, type)
-    });
-  };
-
-  const printServiceDocumentPreview = () => {
-    if (!serviceDocumentPreview) return;
-    printHtmlInIframe(prepareServiceDocumentPrintHtml(serviceDocumentPreview.html, serviceDocumentPreview.fileName));
+    setServiceDocumentPreview({ kindId: SERVICE_PRINT_KIND_BY_TYPE[type] ?? 'serviceIntake', record: order, client: resolveClient(order) });
   };
 
   const clearFilters = () => {
@@ -293,19 +282,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
     }
     setClosingServiceOrder(null);
     setCloseModalNotice('');
-    if (withPrint) {
-      try {
-        const client = resolveClient(updatedOrder);
-        const html = buildServiceOrderDocumentHtml(updatedOrder, 'release', { preview: true, client });
-        setServiceDocumentPreview({
-          html,
-          title: SERVICE_DOCUMENT_TITLES.release,
-          fileName: buildServiceDocumentFileName(updatedOrder, 'release')
-        });
-      } catch {
-        showTransientNotice('Zlecenie zamknięte. Nie udało się wygenerować raportu serwisowego.');
-      }
-    }
+    if (withPrint) openServiceDocumentPreview(updatedOrder, 'release');
   };
 
   const setServiceOrderStatus = async (order, newStatus) => {
@@ -363,8 +340,9 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
         customRowActions={[
           { key: 'close', label: 'Wydaj klientowi', icon: CheckCircle2, visible: (row) => !isClosedServiceOrder(row), onClick: (row) => openCloseServiceOrderModal(row) },
           { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: isClosedServiceOrder, onClick: handleRestoreServiceOrder },
-          { key: 'acceptance', label: 'Dokument przyjęcia', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
-          { key: 'release', label: 'Dokument wydania', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') }
+          { key: 'acceptance', label: 'Przyjęcie do serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
+          { key: 'release', label: 'Wydanie z serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') },
+          { key: 'estimate', label: 'Kosztorys', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'estimate') }
         ]}
       />
     </section>
@@ -403,13 +381,6 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
       onClose={() => { setClosingServiceOrder(null); setCloseModalNotice(''); }}
       onConfirm={(payload) => executeCloseServiceOrder(closingServiceOrder, payload)}
     />}
-    {serviceDocumentPreview && <DocumentPreviewModal
-      html={serviceDocumentPreview.html}
-      title={serviceDocumentPreview.title}
-      onClose={() => setServiceDocumentPreview(null)}
-      onPrint={printServiceDocumentPreview}
-      onDownload={printServiceDocumentPreview}
-      onGeneratePdf={printServiceDocumentPreview}
-    />}
+    {serviceDocumentPreview && <PrintDocumentModal kindId={serviceDocumentPreview.kindId} record={serviceDocumentPreview.record} client={serviceDocumentPreview.client} onClose={() => setServiceDocumentPreview(null)} />}
   </div>;
 }

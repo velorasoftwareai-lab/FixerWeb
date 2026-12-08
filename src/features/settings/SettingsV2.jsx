@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Building2, DatabaseBackup, LayoutDashboard, CalendarDays, ChevronLeft, MoreHorizontal, Settings, SlidersHorizontal, Copy, Download, FileText, FolderOpen, Printer, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
+import { Building2, DatabaseBackup, LayoutDashboard, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
-  ['templates', 'Wzory dokumentów', 'Umowy, protokoły, raporty i dokumenty wewnętrzne'],
+  ['templates', 'Wzory dokumentów', 'Wygląd i treść umów, protokołów i dokumentów serwisu'],
   ['numbering', 'Numeracja', 'Formaty numerów dla każdego typu dokumentu'],
-  ['company', 'Logo i dane firmy', 'Jedno źródło danych dla wszystkich dokumentów'],
-  ['designer', 'Projektant A4', 'Edytor pełnoekranowy A4: układ i elementy']
+  ['company', 'Logo i dane firmy', 'Jedno źródło danych dla wszystkich dokumentów']
 ];
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { addClientTypeRecord, deleteClientTypeRecord, fetchClientTypes, resetClientTypesRecords, updateClientTypeRecord } from '../../services/clientTypesService';
@@ -22,27 +21,22 @@ import { getColorThemeLabel } from '../../app/Topbar.jsx';
 import { formatBackupTableLabel } from '../../app/navigation.js';
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY } from '../../app/storageKeys.js';
 import { BUILTIN_UI_THEME_PRESETS, UI_THEME_TOKEN_DEFINITIONS, calculateContrastRatio, getDefaultUiThemePresetIdForMode, getThemePresetPalette, getUiThemeCustomPresets, getUiThemePresetColorMode, isUiThemePresetInCollection, normalizeHexColor, normalizeUiThemeTokens, saveUiThemeCustomPresets } from '../../app/uiTheme.js';
-import { buildRentalAgreementDocumentHtml } from '../../documents/documentRender.js';
 import { formatDocumentNumber, getDocumentSettings, persistDocumentSettings, saveDocumentSettings } from '../../documents/documentSettings.js';
-import { DEFAULT_DOCUMENT_SETTINGS, DEFAULT_DOCUMENT_TEMPLATES, DEFAULT_RENTAL_AGREEMENT_COLUMNS, DEFAULT_RENTAL_AGREEMENT_SECTION_ORDER, DEFAULT_RENTAL_AGREEMENT_TERMS, DEFAULT_SHARED_TEMPLATE_SECTION_ORDER, DOCUMENT_TEMPLATE_TYPES, RENTAL_AGREEMENT_TEMPLATE_KEY, buildRentalEquipmentTableRows, getDefaultDocumentTemplateLibrary, getDocumentEquipmentTableColumns, getDocumentTemplateLibrary, getDocumentTemplateTypeById, normalizeRentalAgreementTemplate, normalizeSharedDocumentTemplate, persistDocumentTemplateLibrary } from '../../documents/documentTemplates.js';
+import { DEFAULT_DOCUMENT_SETTINGS } from '../../documents/documentTemplates.js';
 import { DEFAULT_CONFIG_DICTIONARIES, DEFAULT_RENTAL_NUMBERING, RENTAL_NUMBER_FORMATS, formatRentalNumber, getConfigDictionaries, getRentalNumberingSettings, normalizeConfigDictionary, persistRentalNumberingSettings, saveConfigDictionaries, saveRentalNumberingSettings } from '../../documents/numbering.js';
 import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_SOURCES, DEFAULT_CALENDAR_SOURCE_COLORS, getCalendarSourceSettings, saveCalendarSourceSettings } from '../calendar/calendarHelpers.js';
 import { DEFAULT_CLIENT_TYPES, getClientTypes, saveClientTypes } from '../clients/clientTypes.js';
 import { DASHBOARD_ITEMS, getDashboardSettings, resetDashboardSettings, saveDashboardSettings } from '../dashboard/dashboardHelpers.js';
-import { DocumentPreviewModal } from '../rentals/RentalDocumentModals.jsx';
-import { buildGenericDocumentTemplateHtml, buildRentalFinancialContext, formatAgreementDate, formatDocumentAddressLines, getRentalAgreementTemplate, mapClientToDocumentContext } from '../rentals/rentalAgreement.js';
-import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
-import { getRentalBaseItems } from '../rentals/rentalMoney.js';
+import { formatDocumentAddressLines } from '../rentals/rentalAgreement.js';
 import { DictionaryEditor } from './DictionaryEditor.jsx';
-import { DocumentDesignerPanel } from './DocumentDesignerPanel.jsx';
+import { DocumentTemplatesPanel } from './DocumentTemplatesPanel.jsx';
 import { StyleGuidePanel } from './StyleGuidePanel.jsx';
 import { DEFAULT_COMPANY_PROFILE, getCompanyProfile, isEmptyCompanyProfile, persistCompanyProfile, saveCompanyProfile } from './companyProfile.js';
 import { CompanySettingsPanel, DictionariesSettingsPanel, DocumentsSettingsPanel, IntegrationsSettingsPanel, InterfaceSettingsPanel, SettingsNavigation, SettingsSearch, SettingsSectionShell, SystemSettingsPanel } from './settingsLayout.jsx';
-import { formatCompanyAddress, formatCompanyContact, formatCompanyTaxData } from '../../shared/companyFormatting.js';
 import { askConfirm, ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
-import { downloadTextFile, printHtmlInIframe } from '../../shared/exportTable.js';
+import { downloadTextFile } from '../../shared/exportTable.js';
 import { getStoredJson } from '../../shared/storage.js';
-import { demoUser } from '../../shared/users.js';
+
 
 export function DocumentTemplateRowActions({ type, menuOpen, onToggleMenu, onEdit, onPreview, onDuplicate, onResetDefault }) {
   return <div className="documents-template-row-actions-inner">
@@ -75,10 +69,10 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     { id: 'dark', label: 'Ciemny', icon: Moon }
   ];
   const sections = isDocumentsMode
-    ? [{ id: 'documents', label: 'Dokumenty', icon: FileText, description: 'Szablony, numeracja, profil firmy i projektant.' }]
+    ? [{ id: 'documents', label: 'Dokumenty', icon: FileText, description: 'Wzory dokumentów, numeracja i dane firmy.' }]
     : [
       { id: 'company', group: 'Firma', label: 'Dane firmy', icon: Building2, description: 'Nazwa, adres, kontakt i logo. Te dane trafiają na wszystkie dokumenty.' },
-      { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wzory umów i protokołów, numeracja dokumentów, projektant A4.' },
+      { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wygląd i treść umów, protokołów i dokumentów serwisu, numeracja.' },
       { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
       { id: 'dashboard', group: 'Praca', label: 'Pulpit', icon: LayoutDashboard, description: 'Które kafelki i listy widać na ekranie startowym.' },
       { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
@@ -114,11 +108,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   };
   const [activeDocumentPanel, setActiveDocumentPanel] = useState('agreement');
   const [documentsMainSection, setDocumentsMainSection] = useState('templates');
-  const [documentsDesignerFullscreen, setDocumentsDesignerFullscreen] = useState(false);
-  const [pdfArchiveRows, setPdfArchiveRows] = useState(() => getStoredJson('fixer:pdf-archive', []));
-  const [activeAgreementTab, setActiveAgreementTab] = useState('content');
-  const [documentTemplateViewMode, setDocumentTemplateViewMode] = useState('list');
-  const [activeDocumentTemplateType, setActiveDocumentTemplateType] = useState('rentalAgreement');
   const [activeIntegrationPanel, setActiveIntegrationPanel] = useState('calendar');
   const [activeSystemPanel, setActiveSystemPanel] = useState('backup');
   const [settingsSearch, setSettingsSearch] = useState('');
@@ -152,12 +141,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const [documentSettings, setDocumentSettings] = useState(getDocumentSettings);
   const [documentSettingsNotice, setDocumentSettingsNotice] = useState('');
   const [documentSettingsSaving, setDocumentSettingsSaving] = useState(false);
-  const templateImportInputRef = useRef(null);
-  const termsImportInputRef = useRef(null);
-  const documentTemplateImportInputRef = useRef(null);
-  const templateHeaderToolsRef = useRef(null);
-  const [templateRowMenuTypeId, setTemplateRowMenuTypeId] = useState(null);
-  const [templateHeaderToolsOpen, setTemplateHeaderToolsOpen] = useState(false);
   const [backupNotice, setBackupNotice] = useState('');
   const [backupBusy, setBackupBusy] = useState(false);
   const [restoreCandidate, setRestoreCandidate] = useState(null);
@@ -168,14 +151,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const [organizerCategoryItems, setOrganizerCategoryItems] = useState([]);
   const [workPriorityItems, setWorkPriorityItems] = useState([]);
   const [calendarSourceSettings, setCalendarSourceSettings] = useState(getCalendarSourceSettings);
-  const [agreementPreviewOpen, setAgreementPreviewOpen] = useState(false);
-  const [copiedTemplateVariable, setCopiedTemplateVariable] = useState('');
-  const [documentTemplateLibrary, setDocumentTemplateLibrary] = useState(getDocumentTemplateLibrary);
-  const [savedDocumentTemplateLibrary, setSavedDocumentTemplateLibrary] = useState(getDocumentTemplateLibrary);
-  const documentTemplateLibraryRef = useRef(documentTemplateLibrary);
-  const activeDocumentTemplateTypeRef = useRef(activeDocumentTemplateType);
-  const documentTemplateLibraryTouchedRef = useRef(false);
-  const [pendingTemplateExitAction, setPendingTemplateExitAction] = useState(null);
+  const [printDocsDirty, setPrintDocsDirty] = useState(false);
   const [uiThemeNameInput, setUiThemeNameInput] = useState('');
   const [uiThemeNotice, setUiThemeNotice] = useState('');
 
@@ -192,26 +168,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     loadOrganizerSettings();
     loadWorkPrioritySettings();
   }, [isActive]);
-
-  useEffect(() => {
-    documentTemplateLibraryRef.current = documentTemplateLibrary;
-  }, [documentTemplateLibrary]);
-
-  useEffect(() => {
-    activeDocumentTemplateTypeRef.current = activeDocumentTemplateType;
-  }, [activeDocumentTemplateType]);
-
-  useEffect(() => {
-    if (!templateRowMenuTypeId && !templateHeaderToolsOpen) return undefined;
-    const onPointerDown = (event) => {
-      if (templateHeaderToolsRef.current?.contains(event.target)) return;
-      if (event.target.closest('.documents-template-row-menu')) return;
-      setTemplateRowMenuTypeId(null);
-      setTemplateHeaderToolsOpen(false);
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    return () => window.removeEventListener('pointerdown', onPointerDown);
-  }, [templateRowMenuTypeId, templateHeaderToolsOpen]);
 
   const updateCalendarSourceSetting = (sourceId, field, value) => {
     if (field === 'enabledByDefault') localStorage.removeItem(CALENDAR_ACTIVE_SOURCES_STORAGE_KEY);
@@ -253,13 +209,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     setCompanyProfile(getCompanyProfile());
     setDocumentSettings(getDocumentSettings());
     setRentalNumbering(getRentalNumberingSettings());
-    const hydrated = getDocumentTemplateLibrary();
-    if (documentTemplateLibraryTouchedRef.current) {
-      setSavedDocumentTemplateLibrary(hydrated);
-    } else {
-      setDocumentTemplateLibrary(hydrated);
-      setSavedDocumentTemplateLibrary(hydrated);
-    }
     setCompanyFormSynced(true);
   }, [appSettingsReady, companyFormSynced]);
 
@@ -489,36 +438,9 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     }
   };
 
-  const addPdfArchiveRow = ({ type, number, relation }) => {
-    setPdfArchiveRows((current) => {
-      const next = [{
-        id: `pdf-${Date.now()}-${Math.round(Math.random() * 1000)}`,
-        type: String(type || 'Dokument'),
-        number: String(number || '—'),
-        createdAt: new Date().toISOString(),
-        relation: String(relation || 'Ręcznie'),
-        createdBy: currentUser?.name || demoUser.name
-      }, ...current].slice(0, 500);
-      localStorage.setItem('fixer:pdf-archive', JSON.stringify(next));
-      return next;
-    });
-  };
-
-  const deletePdfArchiveRow = (rowId) => {
-    setPdfArchiveRows((current) => {
-      const next = current.filter((row) => row.id !== rowId);
-      localStorage.setItem('fixer:pdf-archive', JSON.stringify(next));
-      return next;
-    });
-  };
 
   const updateRentalNumbering = (key, value) => {
     setRentalNumbering((current) => ({ ...current, [key]: value }));
-  };
-
-  const updateDocumentTemplate = (key, value) => {
-    setDocumentSettings((current) => ({ ...current, templates: { ...current.templates, [key]: value } }));
-    setDocumentSettingsNotice('');
   };
 
   const updateDocumentNumbering = (key, field, value) => {
@@ -533,188 +455,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       }
     }));
     setDocumentSettingsNotice('');
-  };
-
-  const updateRentalAgreementTemplate = (updater) => {
-    setDocumentSettings((current) => {
-      const currentTemplate = getRentalAgreementTemplate(current);
-      const nextTemplate = normalizeRentalAgreementTemplate(typeof updater === 'function' ? updater(currentTemplate) : updater);
-      return {
-        ...current,
-        documentTemplates: {
-          ...current.documentTemplates,
-          [RENTAL_AGREEMENT_TEMPLATE_KEY]: nextTemplate
-        }
-      };
-    });
-    setDocumentSettingsNotice('');
-  };
-
-  const toggleRentalAgreementColumn = (key) => {
-    updateRentalAgreementTemplate((template) => ({
-      ...template,
-      columns: template.columns.map((column) => column.key === key ? { ...column, enabled: !column.enabled } : column)
-    }));
-  };
-
-  const moveRentalAgreementColumn = (key, direction) => {
-    updateRentalAgreementTemplate((template) => {
-      const columns = [...template.columns];
-      const index = columns.findIndex((column) => column.key === key);
-      const nextIndex = index + direction;
-      if (index < 0 || nextIndex < 0 || nextIndex >= columns.length) return template;
-      const [item] = columns.splice(index, 1);
-      columns.splice(nextIndex, 0, item);
-      return { ...template, columns };
-    });
-  };
-
-  const resetRentalAgreementColumns = () => {
-    updateRentalAgreementTemplate((template) => ({ ...template, columns: DEFAULT_RENTAL_AGREEMENT_COLUMNS }));
-    setDocumentSettingsNotice('Przywrócono domyślne kolumny umowy.');
-  };
-
-  const updateRentalAgreementTerm = (index, value) => {
-    updateRentalAgreementTemplate((template) => ({
-      ...template,
-      terms: template.terms.map((term, termIndex) => termIndex === index ? value : term)
-    }));
-  };
-
-  const addRentalAgreementTerm = () => {
-    updateRentalAgreementTemplate((template) => ({ ...template, terms: [...template.terms, 'Nowy punkt umowy.'] }));
-  };
-
-  const removeRentalAgreementTerm = (index) => {
-    updateRentalAgreementTemplate((template) => ({ ...template, terms: template.terms.filter((_, termIndex) => termIndex !== index) }));
-  };
-
-  const moveRentalAgreementTerm = (index, direction) => {
-    updateRentalAgreementTemplate((template) => {
-      const terms = [...template.terms];
-      const nextIndex = index + direction;
-      if (nextIndex < 0 || nextIndex >= terms.length) return template;
-      const [item] = terms.splice(index, 1);
-      terms.splice(nextIndex, 0, item);
-      return { ...template, terms };
-    });
-  };
-
-  const updateAgreementTemplateField = (field, value) => {
-    updateRentalAgreementTemplate((template) => ({ ...template, [field]: value }));
-  };
-
-  const toggleAgreementSection = (sectionId) => {
-    updateRentalAgreementTemplate((template) => ({
-      ...template,
-      sectionVisibility: {
-        ...template.sectionVisibility,
-        [sectionId]: template.sectionVisibility?.[sectionId] === false
-      }
-    }));
-  };
-
-  const moveAgreementSection = (sectionId, direction) => {
-    updateRentalAgreementTemplate((template) => {
-      const order = [...(template.sectionOrder ?? DEFAULT_RENTAL_AGREEMENT_SECTION_ORDER)];
-      const index = order.indexOf(sectionId);
-      const nextIndex = index + direction;
-      if (index < 0 || nextIndex < 0 || nextIndex >= order.length) return template;
-      const [item] = order.splice(index, 1);
-      order.splice(nextIndex, 0, item);
-      return { ...template, sectionOrder: order };
-    });
-  };
-
-  const resetAgreementTemplateToDefaults = () => {
-    updateRentalAgreementTemplate(DEFAULT_DOCUMENT_TEMPLATES[RENTAL_AGREEMENT_TEMPLATE_KEY]);
-    setDocumentSettingsNotice('Przywrócono domyślny szablon umowy.');
-  };
-
-  const copyAgreementVariable = async (token) => {
-    try {
-      await navigator.clipboard.writeText(token);
-      setCopiedTemplateVariable(token);
-      window.setTimeout(() => setCopiedTemplateVariable(''), 1800);
-    } catch {
-      setDocumentSettingsNotice('Nie udało się skopiować zmiennej do schowka.');
-    }
-  };
-
-  const resetRentalAgreementTerms = () => {
-    updateRentalAgreementTemplate((template) => ({ ...template, terms: DEFAULT_RENTAL_AGREEMENT_TERMS }));
-    setDocumentSettingsNotice('Przywrócono domyślne warunki umowy.');
-  };
-
-  const exportRentalAgreementTemplate = () => {
-    const template = getRentalAgreementTemplate(documentSettings);
-    downloadTextFile(`fixer-szablon-umowy-wypozyczenia-${getLocalIsoDate()}.json`, JSON.stringify({ type: RENTAL_AGREEMENT_TEMPLATE_KEY, version: 1, template }, null, 2), 'application/json;charset=utf-8');
-    setDocumentSettingsNotice('Wyeksportowano konfigurację szablonu umowy.');
-  };
-
-  const exportRentalAgreementTerms = () => {
-    const template = getRentalAgreementTemplate(documentSettings);
-    downloadTextFile(`fixer-warunki-umowy-wypozyczenia-${getLocalIsoDate()}.json`, JSON.stringify({ type: 'rentalAgreementTerms', version: 1, terms: template.terms }, null, 2), 'application/json;charset=utf-8');
-    setDocumentSettingsNotice('Wyeksportowano warunki umowy.');
-  };
-
-  const importRentalAgreementTerms = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setConfirmDialog({
-      title: 'Import warunków umowy',
-      message: 'Zaimportować warunki umowy? Obecna lista warunków w formularzu zostanie zastąpiona zawartością pliku.',
-      confirmLabel: 'Importuj',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const payload = JSON.parse(String(reader.result ?? ''));
-            const terms = Array.isArray(payload.terms) ? payload.terms : Array.isArray(payload) ? payload : [];
-            if (!terms.length) throw new Error('Brak punktów umowy.');
-            updateRentalAgreementTemplate((template) => ({ ...template, terms }));
-            setDocumentSettingsNotice('Zaimportowano warunki umowy. Zapisz ustawienia, aby utrwalić zmianę.');
-          } catch (error) {
-            console.error('Rental agreement terms import failed', error);
-            setDocumentSettingsNotice('Nie udało się zaimportować warunków umowy.');
-          }
-        };
-        reader.readAsText(file);
-      }
-    });
-  };
-
-  const importRentalAgreementTemplate = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setConfirmDialog({
-      title: 'Import szablonu umowy',
-      message: 'Zaimportować szablon umowy? Obecna konfiguracja szablonu w formularzu zostanie zastąpiona zawartością pliku.',
-      confirmLabel: 'Importuj',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const payload = JSON.parse(String(reader.result ?? ''));
-            const template = payload.template ?? payload;
-            updateRentalAgreementTemplate(template);
-            setDocumentSettingsNotice('Zaimportowano konfigurację szablonu. Zapisz ustawienia, aby utrwalić zmianę.');
-          } catch (error) {
-            console.error('Rental agreement template import failed', error);
-            setDocumentSettingsNotice('Nie udało się zaimportować konfiguracji szablonu.');
-          }
-        };
-        reader.readAsText(file);
-      }
-    });
   };
 
   const saveDocumentSettingsState = async () => {
@@ -999,8 +739,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       numbering: { section: 'documents', documentPanel: 'numbering' },
       documentNumbering: { section: 'documents', documentPanel: 'numbering' },
       documentCompany: { section: 'company' },
-      designer: { section: 'documents', documentPanel: 'designer' },
-      documentDesigner: { section: 'documents', documentPanel: 'designer' },
+      designer: { section: 'documents', documentPanel: 'agreement' },
+      documentDesigner: { section: 'documents', documentPanel: 'agreement' },
       archive: { section: 'documents', documentPanel: 'agreement' },
       pdfArchive: { section: 'documents', documentPanel: 'agreement' },
       interface: { section: 'interface' },
@@ -1390,310 +1130,31 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     onReset={() => resetOrganizerCategoryItems()}
   />;
 
-  const documentTemplateRows = [
-    ['rentals', 'Wypożyczenie'],
-    ['returns', 'Zwrot'],
-    ['service', 'Zlecenie serwisowe'],
-    ['estimates', 'Kosztorys serwisowy'],
-    ['tableExport', 'Eksport tabel PDF']
-  ];
   const documentNumberingRows = [
     { key: 'rentals', label: 'Wypożyczenia', value: rentalNumbering, onChange: (_key, field, value) => updateRentalNumbering(field, value), preview: formatRentalNumber(rentalNumbering, 1, new Date('2026-06-03T12:00:00')) },
-    { key: 'returns', label: 'Zwroty', value: documentSettings.numbering.returns, onChange: updateDocumentNumbering, preview: formatDocumentNumber(documentSettings.numbering.returns, 1, new Date('2026-06-03T12:00:00')) },
+    { key: 'returns', label: 'Protokoły zwrotu', value: documentSettings.numbering.returns, onChange: updateDocumentNumbering, formatNote: 'Jak numer wypożyczenia', preview: [documentSettings.numbering.returns.prefix || 'ZW', ...String(formatRentalNumber(rentalNumbering, 1, new Date('2026-06-03T12:00:00'))).split('/').slice(1)].join('/') },
     { key: 'service', label: 'Serwisy', value: documentSettings.numbering.service, onChange: updateDocumentNumbering, preview: formatDocumentNumber(documentSettings.numbering.service, 1, new Date('2026-06-03T12:00:00')) },
-    { key: 'estimates', label: 'Kosztorysy', value: documentSettings.numbering.estimates, onChange: updateDocumentNumbering, preview: formatDocumentNumber(documentSettings.numbering.estimates, 1, new Date('2026-06-03T12:00:00')) },
+    { key: 'estimates', label: 'Kosztorysy', value: documentSettings.numbering.estimates, onChange: updateDocumentNumbering, formatNote: 'Jak numer zlecenia serwisowego', preview: [documentSettings.numbering.estimates.prefix || 'KOS', ...String(formatDocumentNumber(documentSettings.numbering.service, 1, new Date('2026-06-03T12:00:00'))).split('/').slice(1)].join('/') },
     { key: 'projects', label: 'Projekty', value: documentSettings.numbering.projects, onChange: updateDocumentNumbering, preview: formatDocumentNumber(documentSettings.numbering.projects, 1, new Date('2026-06-03T12:00:00')) }
   ];
-  const rentalAgreementTemplate = getRentalAgreementTemplate(documentSettings);
-  const currentTemplateType = getDocumentTemplateTypeById(activeDocumentTemplateType);
-  const currentDocumentTemplate = normalizeSharedDocumentTemplate(documentTemplateLibrary[activeDocumentTemplateType], currentTemplateType.defaultTemplate, activeDocumentTemplateType);
-  const normalizeTemplateLibraryState = (library) => Object.fromEntries(DOCUMENT_TEMPLATE_TYPES.map((type) => [
-    type.id,
-    normalizeSharedDocumentTemplate(library?.[type.id], type.defaultTemplate, type.id)
-  ]));
-  const areTemplateLibrariesEqual = (left, right) => DOCUMENT_TEMPLATE_TYPES.every((type) => {
-    const leftTemplate = normalizeSharedDocumentTemplate(left?.[type.id], type.defaultTemplate, type.id);
-    const rightTemplate = normalizeSharedDocumentTemplate(right?.[type.id], type.defaultTemplate, type.id);
-    return JSON.stringify(leftTemplate) === JSON.stringify(rightTemplate);
-  });
-  const templateDirtyByType = Object.fromEntries(DOCUMENT_TEMPLATE_TYPES.map((type) => [
-    type.id,
-    !areTemplateLibrariesEqual({ [type.id]: documentTemplateLibrary?.[type.id] }, { [type.id]: savedDocumentTemplateLibrary?.[type.id] })
-  ]));
-  const hasUnsavedTemplateChanges = Object.values(templateDirtyByType).some(Boolean);
-  const currentTemplateHasUnsavedChanges = templateDirtyByType[activeDocumentTemplateType] === true;
-  const buildPersistableTemplateLibrary = (
-    library = documentTemplateLibraryRef.current,
-    activeTypeId = activeDocumentTemplateTypeRef.current
-  ) => {
-    const activeType = getDocumentTemplateTypeById(activeTypeId);
-    return normalizeTemplateLibraryState({
-      ...library,
-      [activeTypeId]: normalizeSharedDocumentTemplate(
-        library?.[activeTypeId],
-        activeType.defaultTemplate,
-        activeTypeId
-      )
-    });
-  };
-  const saveDocumentTemplateDrafts = async (noticeMessage = 'Zapisano szablon dokumentu.') => {
-    if (!appSettingsReady) {
-      setDocumentSettingsNotice('Trwa ładowanie ustawień dokumentów. Spróbuj ponownie za chwilę.');
-      return null;
-    }
-    try {
-      const saved = await persistDocumentTemplateLibrary(buildPersistableTemplateLibrary());
-      setDocumentTemplateLibrary(saved);
-      setSavedDocumentTemplateLibrary(saved);
-      documentTemplateLibraryTouchedRef.current = false;
-      setDocumentSettingsNotice(noticeMessage);
-      return saved;
-    } catch (error) {
-      console.error('Document template save failed', error);
-      setDocumentSettingsNotice('Nie udało się zapisać szablonu dokumentu. Spróbuj ponownie.');
-      return null;
-    }
-  };
-  const discardDocumentTemplateDrafts = (noticeMessage = 'Odrzucono niezapisane zmiany.') => {
-    const restored = normalizeTemplateLibraryState(savedDocumentTemplateLibrary);
-    setDocumentTemplateLibrary(restored);
-    setDocumentSettingsNotice(noticeMessage);
-    return restored;
-  };
-  const requestDocumentTemplateExitGuard = (action, { leavingSection = false } = {}) => {
+  // Wzory dokumentów pilnują niezapisanych zmian: przed wyjściem pytamy, czy je porzucić.
+  const requestDocumentTemplateExitGuard = async (action, { leavingSection = false } = {}) => {
     const leavingAgreementView = leavingSection || (activeSection === 'documents' && activeDocumentPanel === 'agreement');
-    if (!leavingAgreementView || !hasUnsavedTemplateChanges) {
+    if (!leavingAgreementView || !printDocsDirty) {
       action();
       return;
     }
-    setPendingTemplateExitAction(() => action);
+    const ok = await askConfirm({ title: 'Masz niezapisane zmiany', message: 'Zmiany we wzorach dokumentów nie zostały zapisane. Wyjść bez zapisywania?', confirmLabel: 'Wyjdź bez zapisu', cancelLabel: 'Zostań', variant: 'danger' });
+    if (!ok) return;
+    setPrintDocsDirty(false);
+    action();
   };
-  const confirmTemplateExitWithSave = async () => {
-    const saved = await saveDocumentTemplateDrafts('Zapisano szablon dokumentu.');
-    if (!saved) return;
-    const pendingAction = pendingTemplateExitAction;
-    setPendingTemplateExitAction(null);
-    pendingAction?.();
-  };
-  const confirmTemplateExitWithDiscard = () => {
-    discardDocumentTemplateDrafts();
-    const pendingAction = pendingTemplateExitAction;
-    setPendingTemplateExitAction(null);
-    pendingAction?.();
-  };
-  const cancelTemplateExit = () => {
-    setPendingTemplateExitAction(null);
-  };
-  const requestReturnToTemplateList = () => {
-    if (!currentTemplateHasUnsavedChanges) {
-      setDocumentTemplateViewMode('list');
-      return;
-    }
-    setPendingTemplateExitAction(() => () => setDocumentTemplateViewMode('list'));
-  };
-  const openTemplateEditor = (typeId) => {
-    setActiveDocumentTemplateType(typeId);
-    setActiveAgreementTab('content');
-    setDocumentTemplateViewMode('edit');
-  };
-  const requestTemplateTypeSwitch = (nextTypeId) => {
-    if (nextTypeId === activeDocumentTemplateType) return;
-    if (currentTemplateHasUnsavedChanges) {
-      setPendingTemplateExitAction(() => () => {
-        setActiveDocumentTemplateType(nextTypeId);
-        setActiveAgreementTab('content');
-      });
-      return;
-    }
-    setActiveDocumentTemplateType(nextTypeId);
-    setActiveAgreementTab('content');
-  };
-  const updateCurrentDocumentTemplate = (updater) => {
-    documentTemplateLibraryTouchedRef.current = true;
-    setDocumentTemplateLibrary((current) => {
-      const base = normalizeSharedDocumentTemplate(current[activeDocumentTemplateType], currentTemplateType.defaultTemplate, activeDocumentTemplateType);
-      const nextTemplate = normalizeSharedDocumentTemplate(typeof updater === 'function' ? updater(base) : updater, currentTemplateType.defaultTemplate, activeDocumentTemplateType);
-      return { ...current, [activeDocumentTemplateType]: nextTemplate };
-    });
-  };
-  useEffect(() => {
-    if (!hasUnsavedTemplateChanges || !appSettingsReady) return undefined;
-    let cancelled = false;
-    const autosaveTimer = window.setTimeout(async () => {
-      try {
-        const saved = await persistDocumentTemplateLibrary(buildPersistableTemplateLibrary());
-        if (cancelled) return;
-        setDocumentTemplateLibrary(saved);
-        setSavedDocumentTemplateLibrary(saved);
-        documentTemplateLibraryTouchedRef.current = false;
-      } catch (error) {
-        if (!cancelled) console.error('Document template autosave failed', error);
-      }
-    }, 1400);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(autosaveTimer);
-    };
-  }, [documentTemplateLibrary, hasUnsavedTemplateChanges, appSettingsReady]);
-  const resetCurrentDocumentTemplate = () => {
-    setDocumentTemplateLibrary((current) => {
-      return { ...current, [activeDocumentTemplateType]: normalizeSharedDocumentTemplate(currentTemplateType.defaultTemplate, currentTemplateType.defaultTemplate, activeDocumentTemplateType) };
-    });
-    setDocumentSettingsNotice('Przywrócono domyślny szablon bieżącego dokumentu. Kliknij „Zapisz szablon”, aby zatwierdzić.');
-  };
-  const resetAllDocumentTemplates = () => {
-    setConfirmDialog({
-      title: 'Przywróć wszystkie szablony',
-      message: 'Przywrócić wszystkie domyślne szablony dokumentów?',
-      confirmLabel: 'Przywróć',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        const defaults = getDefaultDocumentTemplateLibrary();
-        setDocumentTemplateLibrary(defaults);
-        setDocumentSettingsNotice('Przywrócono wszystkie domyślne szablony dokumentów. Kliknij „Zapisz szablon”, aby zatwierdzić.');
-      }
-    });
-  };
-  const exportDocumentTemplatesJson = () => {
-    downloadTextFile(`fixer-document-templates-${getLocalIsoDate()}.json`, JSON.stringify(documentTemplateLibrary, null, 2), 'application/json;charset=utf-8');
-    setDocumentSettingsNotice('Wyeksportowano szablony dokumentów.');
-  };
-  const importDocumentTemplatesJson = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setConfirmDialog({
-      title: 'Import szablonów',
-      message: 'Zaimportować szablony dokumentów z pliku JSON? Obecne lokalne szablony zostaną nadpisane.',
-      confirmLabel: 'Importuj',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const payload = JSON.parse(String(reader.result ?? '{}'));
-            const normalized = normalizeTemplateLibraryState(payload);
-            setDocumentTemplateLibrary(normalized);
-            setDocumentSettingsNotice('Zaimportowano szablony dokumentów. Kliknij „Zapisz szablon”, aby zatwierdzić.');
-          } catch (error) {
-            console.error('Document template import failed', error);
-            setDocumentSettingsNotice('Nie udało się zaimportować szablonów dokumentów.');
-          }
-        };
-        reader.readAsText(file);
-      }
-    });
-  };
-  const duplicateDocumentTemplate = (type) => {
-    const source = normalizeSharedDocumentTemplate(documentTemplateLibrary[type.id], type.defaultTemplate, type.id);
-    setDocumentTemplateLibrary((current) => ({
-      ...current,
-      [type.id]: normalizeSharedDocumentTemplate({
-        ...source,
-        title: `${source.title} (kopia)`
-      }, type.defaultTemplate, type.id)
-    }));
-    setDocumentSettingsNotice(`Utworzono kopię szablonu „${type.label}”.`);
-    setTemplateRowMenuTypeId(null);
-  };
-  const resetDocumentTemplate = (type) => {
-    setTemplateRowMenuTypeId(null);
-    setConfirmDialog({
-      title: 'Przywróć domyślny szablon',
-      message: `Przywrócić domyślną wersję szablonu „${type.label}”?`,
-      confirmLabel: 'Przywróć',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        setDocumentTemplateLibrary((current) => ({
-          ...current,
-          [type.id]: normalizeSharedDocumentTemplate(type.defaultTemplate, type.defaultTemplate, type.id)
-        }));
-        setDocumentSettingsNotice(`Przywrócono domyślny szablon „${type.label}”. Kliknij „Zapisz szablon” w edycji, aby zatwierdzić.`);
-      }
-    });
-  };
-  const openDocumentTemplatePreview = (typeId) => {
-    setActiveDocumentTemplateType(typeId);
-    setAgreementPreviewOpen(true);
-    setTemplateRowMenuTypeId(null);
-  };
-  const rentalAgreementPreviewRental = {
-    rental_number: formatRentalNumber(rentalNumbering, 1, new Date('2026-06-03T12:00:00')),
-    client_id: 'preview-client',
-    clients: {
-      type: 'Firma',
-      name: 'Przykładowy klient Sp. z o.o.',
-      nip: '1234567890',
-      street: 'Testowa',
-      building_number: '12',
-      postal_code: '00-001',
-      city: 'Warszawa',
-      phone: '+48 000 000 000',
-      email: 'kontakt@example.com'
-    },
-    start_date: '2026-06-03',
-    planned_return_date: '2026-06-10',
-    rental_type: 'Płatne',
-    vat_rate: '23',
-    total_price: '246.00',
-    total_deposit: '500',
-    rental_items: [
-      { id: 'preview-1', name_snapshot: 'Kamera Sony PXW-Z190', brand_snapshot: 'Sony', model_snapshot: 'PXW-Z190', serial_snapshot: 'SN-001', barcode_snapshot: '590000000001', inventory_number_snapshot: 'EQ/001', condition_out: 'Dobry', price_day: '100' },
-      { id: 'preview-2', name_snapshot: 'Statyw Manfrotto', brand_snapshot: 'Manfrotto', model_snapshot: '504HD', serial_snapshot: 'SN-002', barcode_snapshot: '590000000002', inventory_number_snapshot: 'EQ/002', condition_out: 'Bardzo dobry', price_day: '100' }
-    ]
-  };
-  const templatePreviewContext = {
-    documentNumber: 'DOC/2026/06/01',
-    issueDate: formatAgreementDate(getLocalIsoDate()),
-    rentalIssueDate: formatAgreementDate('2026-06-03'),
-    plannedReturnDate: formatAgreementDate('2026-06-10'),
-    actualReturnDate: formatAgreementDate('2026-06-10'),
-    ...mapClientToDocumentContext(rentalAgreementPreviewRental.clients),
-    ...buildRentalFinancialContext(rentalAgreementPreviewRental),
-    companyName: companyProfile.legalName || companyProfile.name || 'FIXER WEB',
-    companyAddress: formatCompanyAddress(companyProfile),
-    companyTaxData: formatCompanyTaxData(companyProfile),
-    companyContact: formatCompanyContact(companyProfile),
-    operatorName: 'Operator FIXER WEB',
-    rentalNumber: rentalAgreementPreviewRental.rental_number,
-    rentalTotal: '1230,00 PLN',
-    serviceNumber: 'SER/2026/06/04',
-    deviceName: 'Kamera Sony PXW-Z190',
-    deviceSerialNumber: 'SN-001',
-    faultDescription: 'Brak obrazu po uruchomieniu',
-    diagnosis: 'Uszkodzenie układu zasilania',
-    repairDescription: 'Wymieniono moduł i wykonano testy',
-    serviceStatus: 'Zakończone',
-    serviceCost: '450,00 PLN',
-    notes: 'Brak dodatkowych uwag',
-    documentFooter: companyProfile.documentFooter || '',
-    documentCityClause: companyProfile.documentCity ? ` w ${companyProfile.documentCity}` : '',
-    rentalItems: getRentalBaseItems(rentalAgreementPreviewRental),
-    equipmentRows: buildRentalEquipmentTableRows(
-      getRentalBaseItems(rentalAgreementPreviewRental),
-      getDocumentEquipmentTableColumns(currentTemplateType.id)
-    )
-  };
-  const currentDocumentTemplatePreviewHtml = currentTemplateType.id === 'rentalAgreement'
-    ? buildRentalAgreementDocumentHtml(rentalAgreementPreviewRental, {
-      preview: true,
-      company: companyProfile,
-      sharedTemplate: currentDocumentTemplate
-    })
-    : buildGenericDocumentTemplateHtml(currentTemplateType, currentDocumentTemplate, templatePreviewContext, { preview: true, company: companyProfile });
   const settingsSearchTargets = [
     { section: 'documents', documentPanel: 'agreement', label: 'Szablony dokumentów', keywords: 'dokumenty szablony umowy protokoly raporty wydruki pdf' },
     { section: 'documents', documentPanel: 'numbering', label: 'Numeracja dokumentów', keywords: 'dokumenty numeracja numery format prefix prefiks wypozyczenia serwis projekty' },
     { section: 'company', label: 'Dane firmy i logo', keywords: 'firma logo dane firmowe nip adres telefon konto stopka naglowek' },
     { section: 'dashboard', label: 'Pulpit', keywords: 'pulpit dashboard kafelki ekran startowy widocznosc' },
     { section: 'interface', label: 'Motyw i kolory', keywords: 'motyw ciemny jasny kolory wyglad tabele linie' },
-    { section: 'documents', documentPanel: 'designer', label: 'Projektant dokumentów', keywords: 'dokumenty projektant kreator edytor szablon a4 layout' },
     { section: 'integrations', integrationPanel: 'calendar', label: 'Kalendarz', keywords: 'kalendarz zrodla kolory filtr roboczy wydarzenia' },
     { section: 'system', systemPanel: 'backup', label: 'Kopia zapasowa', keywords: 'backup kopie bezpieczenstwa pelna kopia json' },
     { section: 'system', systemPanel: 'restore', label: 'Przywracanie kopii', keywords: 'restore przywroc import backup przywracanie' },
@@ -1721,15 +1182,11 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const openDocumentPanel = (panelId) => {
     if (isDocumentsMode) {
       const leavingTemplates = documentsMainSection === 'templates' && panelId !== 'templates';
-      if (leavingTemplates && hasUnsavedTemplateChanges) {
-        requestDocumentTemplateExitGuard(() => {
-          setDocumentsMainSection(panelId);
-          setDocumentTemplateViewMode('list');
-        }, { leavingSection: true });
+      if (leavingTemplates) {
+        requestDocumentTemplateExitGuard(() => setDocumentsMainSection(panelId), { leavingSection: true });
         return;
       }
       setDocumentsMainSection(panelId);
-      if (panelId !== 'templates') setDocumentTemplateViewMode('list');
       return;
     }
     requestDocumentTemplateExitGuard(() => setActiveDocumentPanel(panelId), { leavingSection: panelId !== 'agreement' });
@@ -1738,22 +1195,16 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     templates: 'agreement',
     numbering: 'numbering',
     company: 'company',
-    designer: 'designer',
     archive: 'agreement'
   };
   const effectiveDocumentPanel = isDocumentsMode ? (documentsSectionToPanel[documentsMainSection] ?? 'agreement') : activeDocumentPanel;
 
-  useEffect(() => {
-    if (!isDocumentsMode) return;
-    if (effectiveDocumentPanel === 'designer') setDocumentsDesignerFullscreen(true);
-  }, [isDocumentsMode, effectiveDocumentPanel]);
 
   const openSettingsSearchTarget = (target) => {
     requestDocumentTemplateExitGuard(() => {
       setActiveSection(target.section);
       if (target.sub) setActiveSubs((current) => ({ ...current, [target.section]: target.sub }));
       if (target.documentPanel) setActiveDocumentPanel(target.documentPanel);
-      if (target.agreementTab) setActiveAgreementTab(target.agreementTab);
       if (target.integrationPanel) setActiveIntegrationPanel(target.integrationPanel);
       if (target.systemPanel) setActiveSystemPanel(target.systemPanel);
     }, { leavingSection: target.section !== 'documents' || target.documentPanel !== 'agreement' });
@@ -1784,7 +1235,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         <div>
           <p className="eyebrow">Moduł biznesowy</p>
           <h2>Dokumenty</h2>
-          <p className="muted">Szablony, numeracja, dane firmy, projektant A4 i archiwum PDF.</p>
+          <p className="muted">Wzory dokumentów, numeracja i dane firmy na wydrukach.</p>
         </div>
       </div>
     </div>}
@@ -2067,289 +1518,19 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
                 return <div className={`settings-numbering-row ${prefixEmpty || formatEmpty ? 'invalid' : ''}`} key={row.key}>
                   <strong>{row.label}</strong>
                   <div><AppInput aria-label={`Prefiks: ${row.label}`} value={row.value.prefix} onChange={(event) => row.onChange(row.key, 'prefix', event.target.value)} />{prefixEmpty && <small className="settings-field-error">Wymagany.</small>}</div>
-                  <div><AppSelect aria-label={`Format: ${row.label}`} value={row.value.format} onChange={(event) => row.onChange(row.key, 'format', event.target.value)}>{RENTAL_NUMBER_FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label}</option>)}</AppSelect>{formatEmpty && <small className="settings-field-error">Wymagany.</small>}</div>
-                  <AppInput aria-label={`Cyfry: ${row.label}`} type="number" min="1" value={row.value.padding ?? 3} onChange={(event) => row.onChange(row.key, 'padding', event.target.value)} />
+                  {row.formatNote
+                    ? <span className="settings-numbering-note">{row.formatNote}</span>
+                    : <div><AppSelect aria-label={`Format: ${row.label}`} value={row.value.format} onChange={(event) => row.onChange(row.key, 'format', event.target.value)}>{RENTAL_NUMBER_FORMATS.map((format) => <option key={format.value} value={format.value}>{format.label.replace('WYP', String(row.value.prefix || 'PREFIKS').toUpperCase())}</option>)}</AppSelect>{formatEmpty && <small className="settings-field-error">Wymagany.</small>}</div>}
+                  {row.formatNote ? <span className="settings-numbering-note">—</span> : <AppInput aria-label={`Cyfry: ${row.label}`} type="number" min="1" value={row.value.padding ?? 3} onChange={(event) => row.onChange(row.key, 'padding', event.target.value)} />}
                   <code className="settings-numbering-preview">{row.preview}</code>
                 </div>;
               })}
             </div>
           </section>}
 
-          {effectiveDocumentPanel === 'agreement' && <section className={`settings-config-card documents-config-card documents-templates-card ${documentTemplateViewMode === 'edit' ? 'documents-templates-card--edit' : 'documents-templates-card--list'}`}>
-            {documentTemplateViewMode === 'list' ? <>
-              <div className="settings-config-card-header">
-                <div>
-                  <p className="eyebrow">Szablony dokumentów</p>
-                  <h3>Lista szablonów</h3>
-                  <p className="muted">Wybierz szablon, aby go edytować, podejrzeć lub przywrócić domyślną wersję.</p>
-                </div>
-                <div className="documents-template-header-actions">
-                  <AppButton variant="secondary" size="sm" onClick={resetAllDocumentTemplates}><RotateCcw size={13} />Przywróć wszystkie domyślne</AppButton>
-                  <div className="documents-template-header-menu" ref={templateHeaderToolsRef}>
-                    <AppButton
-                      variant="secondary"
-                      size="sm"
-                      title="Import i eksport szablonów"
-                      aria-label="Import i eksport szablonów"
-                      aria-expanded={templateHeaderToolsOpen}
-                      aria-haspopup="menu"
-                      onClick={() => {
-                        setTemplateRowMenuTypeId(null);
-                        setTemplateHeaderToolsOpen((current) => !current);
-                      }}
-                    ><Download size={13} />Import/Eksport</AppButton>
-                    {templateHeaderToolsOpen && <div className="documents-template-header-menu-panel" role="menu" aria-label="Import i eksport szablonów">
-                      <button type="button" role="menuitem" className="documents-template-row-menu-item" title="Eksport JSON" aria-label="Eksport JSON" onClick={() => { exportDocumentTemplatesJson(); setTemplateHeaderToolsOpen(false); }}><Download size={14} /><span>Eksport JSON</span></button>
-                      <button type="button" role="menuitem" className="documents-template-row-menu-item" title="Import JSON" aria-label="Import JSON" onClick={() => { documentTemplateImportInputRef.current?.click(); setTemplateHeaderToolsOpen(false); }}><FolderOpen size={14} /><span>Import JSON</span></button>
-                    </div>}
-                    <input ref={documentTemplateImportInputRef} type="file" accept="application/json,.json" onChange={importDocumentTemplatesJson} className="backup-file-input" />
-                  </div>
-                </div>
-              </div>
-              <div className="data-table-shell documents-template-catalog">
-                <table className="data-table documents-template-table">
-                  <colgroup>
-                    <col className="documents-template-col-lp" />
-                    <col className="documents-template-col-name" />
-                    <col className="documents-template-col-type" />
-                    <col className="documents-template-col-modified" />
-                    <col className="documents-template-col-actions" />
-                  </colgroup>
-                  <thead><tr><th>LP</th><th>Nazwa</th><th>Zmiany</th><th>Akcje</th></tr></thead>
-                  <tbody>
-                    {DOCUMENT_TEMPLATE_TYPES.map((type, index) => {
-                      const isDirty = templateDirtyByType[type.id];
-                      return <tr key={type.id}>
-                        <td className="documents-template-cell-lp">{index + 1}</td>
-                        <td>{type.label}</td>
-                        <td>{isDirty ? 'Niezapisane zmiany' : '—'}</td>
-                        <td className="documents-template-row-actions">
-                          <DocumentTemplateRowActions
-                            type={type}
-                            menuOpen={templateRowMenuTypeId === type.id}
-                            onToggleMenu={() => {
-                              setTemplateHeaderToolsOpen(false);
-                              setTemplateRowMenuTypeId((current) => current === type.id ? null : type.id);
-                            }}
-                            onEdit={() => openTemplateEditor(type.id)}
-                            onPreview={() => openDocumentTemplatePreview(type.id)}
-                            onDuplicate={() => duplicateDocumentTemplate(type)}
-                            onResetDefault={() => resetDocumentTemplate(type)}
-                          />
-                        </td>
-                      </tr>;
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </> : <>
-              <div className="settings-config-card-header">
-                <div>
-                  <p className="eyebrow">Edycja szablonu</p>
-                  <h3>{currentTemplateType.label}</h3>
-                  <p className="muted">{currentTemplateType.description}</p>
-                  {currentTemplateHasUnsavedChanges && <p className="document-template-unsaved-indicator">● Niezapisane zmiany</p>}
-                </div>
-                <div className="settings-action-row">
-                  <AppButton variant="secondary" size="sm" onClick={requestReturnToTemplateList}><ChevronLeft size={14} />Wróć do listy</AppButton>
-                  <AppButton variant="secondary" size="sm" onClick={resetCurrentDocumentTemplate}><RotateCcw size={13} />Przywróć domyślny</AppButton>
-                  <AppButton variant="primary" size="sm" onClick={() => saveDocumentTemplateDrafts('Zapisano szablon dokumentu.')} disabled={!appSettingsReady || !currentTemplateHasUnsavedChanges}><Save size={13} />Zapisz szablon</AppButton>
-                </div>
-              </div>
+          {effectiveDocumentPanel === 'agreement' && <DocumentTemplatesPanel onDirtyChange={setPrintDocsDirty} onOpenCompany={() => (isDocumentsMode ? openDocumentPanel('company') : handleSectionChange('company'))} />}
 
-              <div className="document-template-editor-layout">
-                <div className="document-template-editor-toolbar">
-                  <label className="firm-field document-template-type-picker">
-                    Typ dokumentu
-                    <AppSelect value={activeDocumentTemplateType} onChange={(event) => requestTemplateTypeSwitch(event.target.value)}>
-                      {DOCUMENT_TEMPLATE_TYPES.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
-                    </AppSelect>
-                  </label>
-                </div>
-
-                <div className="agreement-subtabs">
-                  {[
-                    ['content', 'Treść'],
-                    ['sections', 'Sekcje'],
-                    ['columns', 'Kolumny tabel'],
-                    ['variables', 'Zmienne'],
-                    ['preview', 'Podgląd']
-                  ].map(([id, label]) => <button key={id} type="button" className={`agreement-subtab ${activeAgreementTab === id ? 'active' : ''}`} onClick={() => setActiveAgreementTab(id)}>{label}</button>)}
-                </div>
-
-                <div className="document-template-editor-scroll">
-                  {activeAgreementTab === 'content' && <div className="document-section-content compact-document-form">
-                    <div className="settings-form-section">
-                      <label className="firm-field">Tytuł dokumentu<AppInput value={currentDocumentTemplate.title} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, title: event.target.value }))} /></label>
-                      <label className="firm-field">Nagłówek<AppTextarea value={currentDocumentTemplate.headerText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, headerText: event.target.value }))} rows={3} /></label>
-                      <label className="firm-field">Tekst wstępny<AppTextarea value={currentDocumentTemplate.introText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, introText: event.target.value }))} rows={3} /></label>
-                      <label className="firm-field">Sekcja „Wydający”<AppTextarea value={currentDocumentTemplate.issuerText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, issuerText: event.target.value }))} rows={4} /></label>
-                      <label className="firm-field">Sekcja „Biorący”<AppTextarea value={currentDocumentTemplate.borrowerText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, borrowerText: event.target.value }))} rows={4} /></label>
-                      <label className="firm-field">Treść warunków<AppTextarea value={currentDocumentTemplate.termsText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, termsText: event.target.value }))} rows={6} /></label>
-                      <label className="firm-field">Stopka<AppTextarea value={currentDocumentTemplate.footerText} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, footerText: event.target.value }))} rows={3} /></label>
-                      <div className="settings-field-grid two-columns">
-                        <label className="firm-field">Podpis lewy<AppInput value={currentDocumentTemplate.signatureIssuer} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, signatureIssuer: event.target.value }))} /></label>
-                        <label className="firm-field">Podpis prawy<AppInput value={currentDocumentTemplate.signatureBorrower} onChange={(event) => updateCurrentDocumentTemplate((template) => ({ ...template, signatureBorrower: event.target.value }))} /></label>
-                      </div>
-                    </div>
-                  </div>}
-
-                  {activeAgreementTab === 'sections' && <div className="document-section-content">
-                    <div className="document-column-list compact-column-list">
-                      {(currentDocumentTemplate.sectionOrder ?? DEFAULT_SHARED_TEMPLATE_SECTION_ORDER).map((sectionId, index) => {
-                        const labels = {
-                          header: 'Nagłówek',
-                          intro: 'Wstęp',
-                          issuer: 'Wydający',
-                          borrower: 'Biorący',
-                          period: 'Okres',
-                          equipment: 'Tabela pozycji',
-                          terms: 'Warunki',
-                          signatures: 'Podpisy',
-                          footer: 'Stopka'
-                        };
-                        const active = currentDocumentTemplate.sectionVisibility?.[sectionId] !== false;
-                        return <div key={sectionId} className="document-column-row compact">
-                          <label className="settings-check"><input type="checkbox" checked={active} onChange={() => updateCurrentDocumentTemplate((template) => ({ ...template, sectionVisibility: { ...template.sectionVisibility, [sectionId]: !active } }))} /><span>{labels[sectionId] ?? sectionId}</span></label>
-                          <div className="dictionary-row-actions dictionary-icon-actions">
-                            <button type="button" className="dictionary-icon-button" onClick={() => updateCurrentDocumentTemplate((template) => {
-                              const order = [...template.sectionOrder];
-                              const source = order.indexOf(sectionId);
-                              const target = source - 1;
-                              if (source < 0 || target < 0) return template;
-                              const [moved] = order.splice(source, 1);
-                              order.splice(target, 0, moved);
-                              return { ...template, sectionOrder: order };
-                            })} disabled={index === 0} aria-label="Przenieś wyżej"><ArrowUp size={14} /></button>
-                            <button type="button" className="dictionary-icon-button" onClick={() => updateCurrentDocumentTemplate((template) => {
-                              const order = [...template.sectionOrder];
-                              const source = order.indexOf(sectionId);
-                              const target = source + 1;
-                              if (source < 0 || target >= order.length) return template;
-                              const [moved] = order.splice(source, 1);
-                              order.splice(target, 0, moved);
-                              return { ...template, sectionOrder: order };
-                            })} disabled={index === (currentDocumentTemplate.sectionOrder ?? DEFAULT_SHARED_TEMPLATE_SECTION_ORDER).length - 1} aria-label="Przenieś niżej"><ArrowDown size={14} /></button>
-                          </div>
-                        </div>;
-                      })}
-                    </div>
-                  </div>}
-
-                  {activeAgreementTab === 'columns' && <div className="document-section-content">
-                    <div className="documents-subheader">
-                      <strong>Kolumny tabeli</strong>
-                    </div>
-                    <div className="document-column-list compact-column-list">
-                      {(currentDocumentTemplate.columns ?? []).map((column, index) => <div key={column.key} className="document-column-row compact">
-                        <label className="settings-check"><input type="checkbox" checked={column.enabled !== false} onChange={() => updateCurrentDocumentTemplate((template) => ({ ...template, columns: template.columns.map((item) => item.key === column.key ? { ...item, enabled: item.enabled === false } : item) }))} /><span>{column.label}</span></label>
-                        <div className="dictionary-row-actions dictionary-icon-actions">
-                          <button type="button" className="dictionary-icon-button" onClick={() => updateCurrentDocumentTemplate((template) => {
-                            const list = [...template.columns];
-                            const source = list.findIndex((item) => item.key === column.key);
-                            const target = source - 1;
-                            if (source < 0 || target < 0) return template;
-                            const [moved] = list.splice(source, 1);
-                            list.splice(target, 0, moved);
-                            return { ...template, columns: list };
-                          })} disabled={index === 0} aria-label="Przenieś wyżej"><ArrowUp size={14} /></button>
-                          <button type="button" className="dictionary-icon-button" onClick={() => updateCurrentDocumentTemplate((template) => {
-                            const list = [...template.columns];
-                            const source = list.findIndex((item) => item.key === column.key);
-                            const target = source + 1;
-                            if (source < 0 || target >= list.length) return template;
-                            const [moved] = list.splice(source, 1);
-                            list.splice(target, 0, moved);
-                            return { ...template, columns: list };
-                          })} disabled={index === currentDocumentTemplate.columns.length - 1} aria-label="Przenieś niżej"><ArrowDown size={14} /></button>
-                        </div>
-                      </div>)}
-                    </div>
-                  </div>}
-
-                  {activeAgreementTab === 'variables' && <div className="document-section-content">
-                    <div className="documents-subheader">
-                      <strong>Dostępne zmienne</strong>
-                      {copiedTemplateVariable && <span className="muted">Skopiowano: {copiedTemplateVariable}</span>}
-                    </div>
-                    <div className="document-column-list compact-column-list">
-                      {currentTemplateType.variables.map((variable) => <button key={variable.key} type="button" className="backup-action-button template-variable-button" onClick={() => copyAgreementVariable(variable.key)}>
-                        <span><strong>{variable.key}</strong><small>{variable.description}</small></span>
-                      </button>)}
-                    </div>
-                  </div>}
-
-                  {activeAgreementTab === 'preview' && <div className="document-section-content document-preview-tab">
-                    <div className="documents-card-header-row">
-                      <div><strong>Podgląd i eksport</strong><p className="muted">Podgląd A4 w osobnym oknie z zoomem i pełną skalą.</p></div>
-                      <div className="settings-action-row">
-                        <AppButton variant="secondary" size="sm" onClick={() => setAgreementPreviewOpen(true)}><FileText size={14} />Podgląd</AppButton>
-                        <AppButton variant="secondary" size="sm" onClick={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Szablony dokumentów' }); }}><FileText size={14} />Generuj PDF</AppButton>
-                        <AppButton variant="secondary" size="sm" onClick={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Szablony dokumentów' }); }}><Printer size={14} />Drukuj</AppButton>
-                        <AppButton variant="primary" size="sm" onClick={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Szablony dokumentów' }); }}><Download size={14} />Pobierz</AppButton>
-                      </div>
-                    </div>
-                  </div>}
-                </div>
-              </div>
-            </>}
-
-            {agreementPreviewOpen && <DocumentPreviewModal
-              title={`Podgląd: ${currentTemplateType.label}`}
-              html={currentDocumentTemplatePreviewHtml}
-              onClose={() => setAgreementPreviewOpen(false)}
-              onGeneratePdf={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Podgląd szablonu' }); }}
-              onPrint={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Podgląd szablonu' }); }}
-              onDownload={() => { printHtmlInIframe(currentDocumentTemplatePreviewHtml); addPdfArchiveRow({ type: currentTemplateType.label, number: templatePreviewContext.documentNumber, relation: 'Podgląd szablonu' }); }}
-            />}
-          </section>}
-
-          {effectiveDocumentPanel === 'designer' && <section className="settings-config-card documents-config-card documents-designer-launch-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">Projektant dokumentów</p><h3>Projektant A4</h3><p className="muted">Pełnoekranowy edytor z kartką A4 na środku, biblioteką elementów i panelem właściwości. Dokument jest zawsze głównym obszarem pracy.</p></div>
-              <AppButton variant="primary" size="sm" onClick={() => setDocumentsDesignerFullscreen(true)}><FileText size={14} />Otwórz projektant</AppButton>
-            </div>
-          </section>}
-
-          {effectiveDocumentPanel === 'archive' && <section className="settings-config-card documents-config-card">
-            <div className="settings-config-card-header">
-              <div><p className="eyebrow">Dokumenty</p><h3>Archiwum PDF</h3><p className="muted">Historia wygenerowanych dokumentów PDF z modułu Dokumenty.</p></div>
-            </div>
-            <div className="data-table-shell">
-              <table className="data-table">
-                <thead><tr><th>LP</th><th>Typ dokumentu</th><th>Numer</th><th>Data utworzenia</th><th>Powiązanie</th><th>Utworzył</th><th>Akcje</th></tr></thead>
-                <tbody>
-                  {pdfArchiveRows.length === 0 && <tr><td colSpan="7">Archiwum jest puste. Dodawanie wpisów następuje przy generowaniu PDF w module Dokumenty.</td></tr>}
-                  {pdfArchiveRows.map((row, index) => <tr key={row.id}>
-                    <td>{index + 1}</td>
-                    <td>{row.type}</td>
-                    <td>{row.number}</td>
-                    <td>{new Date(row.createdAt).toLocaleString('pl-PL')}</td>
-                    <td>{row.relation}</td>
-                    <td>{row.createdBy}</td>
-                    <td>
-                      <div className="settings-action-row">
-                        <AppButton variant="secondary" size="sm" onClick={() => setDocumentSettingsNotice('Podgląd PDF dla wpisów archiwalnych będzie dostępny po podłączeniu trwałego pliku.')}>Podgląd PDF</AppButton>
-                        <AppButton variant="secondary" size="sm" onClick={() => setDocumentSettingsNotice('Pobieranie PDF dla wpisów archiwalnych będzie dostępne po podłączeniu trwałego pliku.')}>Pobierz PDF</AppButton>
-                        <AppButton variant="danger" size="sm" onClick={() => deletePdfArchiveRow(row.id)}>Usuń</AppButton>
-                      </div>
-                    </td>
-                  </tr>)}
-                </tbody>
-              </table>
-            </div>
-          </section>}
         </div>
-        {documentsDesignerFullscreen && <div className="documents-designer-fullscreen">
-          <DocumentDesignerPanel
-            fullscreen
-            onClose={() => setDocumentsDesignerFullscreen(false)}
-            companyProfile={companyProfile}
-            previewContext={templatePreviewContext}
-            onNotice={setDocumentSettingsNotice}
-            onGeneratePdf={addPdfArchiveRow}
-          />
-        </div>}
       </div></DocumentsSettingsPanel>}
 
       {activeSection === 'system' && <SystemSettingsPanel><div className="settings-flat-sections">
@@ -2458,18 +1639,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
 
       </SettingsSectionShell>
     </div>
-    {pendingTemplateExitAction && <ModalFrame
-      className="confirm-dialog"
-      title="Masz niezapisane zmiany."
-      onClose={cancelTemplateExit}
-      footer={<>
-        <ButtonSecondary size="sm" onClick={cancelTemplateExit}>Anuluj</ButtonSecondary>
-        <ButtonSecondary size="sm" onClick={confirmTemplateExitWithDiscard}>Odrzuć</ButtonSecondary>
-        <ButtonPrimary size="sm" onClick={confirmTemplateExitWithSave}>Zapisz</ButtonPrimary>
-      </>}
-    >
-      <p className="confirm-dialog-message">Przed opuszczeniem widoku zapisz zmiany albo je odrzuć.</p>
-    </ModalFrame>}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div>;
 }

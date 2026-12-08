@@ -84,15 +84,19 @@
 }
 
 /* Standard znacznika (checkbox) w całym programie: kwadrat 16 px, zaokrąglenie xs, po zaznaczeniu granatowe tło i biały ptaszek.
-   :where = zerowa waga, więc wyjątki (np. listy zadań w notatkach) nadal mogą go nadpisać. */
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)){appearance:none;-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;display:inline-grid;place-content:center;vertical-align:middle;flex:0 0 auto;border:1.5px solid var(--fw-color-border-strong);border-radius:var(--fw-round-xs);background:var(--fw-color-section);cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input))::before{content:"";width:4px;height:8px;margin-top:-2px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s ease}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):hover{border-color:var(--fw-color-border-hover);background:var(--fw-color-hover)}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):checked{border-color:var(--fw-color-button-primary,var(--fw-color-primary));background:var(--fw-color-button-primary,var(--fw-color-primary))}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):checked::before{transform:rotate(45deg) scale(1)}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):focus-visible{outline:2px solid var(--fw-color-primary-border);outline-offset:2px}
-:where(.app-shell input[type="checkbox"]:not(.ProseMirror input)):disabled{opacity:.5;cursor:not-allowed}
+   :not(#fw-checkbox) podnosi ważność reguły, żeby ogólne style pól (input{…}, motywy) jej nie nadpisywały.
+   Listy zadań w notatkach (.ProseMirror) mają własny wygląd. */
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox){appearance:none;-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;display:inline-grid;place-content:center;vertical-align:middle;flex:0 0 auto;border:1.5px solid var(--fw-color-border-strong);border-radius:var(--fw-round-xs);background:var(--fw-color-section);cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox)::before{content:"";width:4px;height:8px;margin-top:-2px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s ease}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):hover{border-color:var(--fw-color-border-hover);background:var(--fw-color-hover)}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):checked{border-color:var(--fw-color-button-primary,var(--fw-color-primary));background:var(--fw-color-button-primary,var(--fw-color-primary))}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):checked::before{transform:rotate(45deg) scale(1)}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):focus-visible{outline:2px solid var(--fw-color-primary-border);outline-offset:2px}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):disabled{opacity:.5;cursor:not-allowed}
 /* Tabele (zaznaczanie wierszy): ten sam ptaszek zamiast kwadracika w środku */
 .app-shell .selection-cell input[type="checkbox"]{width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px!important;max-height:16px;border-width:1.5px}
 .app-shell .selection-cell input[type="checkbox"]::before{width:4px;height:8px;margin-top:-2px;border-radius:0;background:none;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0)}
 .app-shell .selection-cell input[type="checkbox"]:checked::before{transform:rotate(45deg) scale(1)}
+/* Menu „Dokumenty” w stopce okna otwiera się do góry. */
+.documents-menu.is-up .export-menu-list{top:auto;bottom:calc(100% + var(--fw-gap-1));left:auto;right:0;min-width:220px}
+.export-menu-list button:disabled{opacity:.45;cursor:not-allowed;background:transparent}

@@ -12,6 +12,7 @@ import { isEquipmentSetComponent } from '../equipment/equipmentHelpers.jsx';
 import { ClientChoiceCard, ClientPickerModal, EquipmentPickerModal } from '../rentals/RentalPickers.jsx';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { formatServiceMoney, generateServiceNumber } from './serviceHelpers.js';
+import { DocumentsMenu } from '../../shared/DocumentsMenu.jsx';
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { demoUser } from '../../shared/users.js';
 import { humanizeError } from '../../shared/validation.js';
@@ -337,8 +338,11 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         <span><small>Status</small><StatusPill value={form.status} /></span>
         <span><small>Kosztorys</small><strong>{formatServiceMoney(calculatedTotal)}</strong></span>
       </div>}
-      {!isPhone && isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'acceptance')}><FileText size={15} />Przyjęcie</ButtonSecondary>}
-      {!isPhone && isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'release')}><FileText size={15} />Wydanie</ButtonSecondary>}
+      {!isPhone && isSaved && onDocument && <DocumentsMenu up items={[
+        { key: 'acceptance', label: 'Przyjęcie do serwisu', onClick: () => onDocument(currentRecord(), 'acceptance') },
+        { key: 'release', label: 'Wydanie z serwisu', onClick: () => onDocument(currentRecord(), 'release') },
+        { key: 'estimate', label: 'Kosztorys', onClick: () => onDocument(currentRecord(), 'estimate') }
+      ]} />}
       {isSaved && !isClosed && onRelease && <ButtonSecondary onClick={() => onRelease(currentRecord())}><CheckCircle2 size={15} />{isPhone ? 'Wydaj' : 'Wydaj klientowi'}</ButtonSecondary>}
       {!isPhone && <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>}
       <ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary>
@@ -461,6 +465,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
           <div className="service-estimate-summary">
             <FormField label="Status kosztorysu"><AppSelect value={form.estimate_status} onChange={(event) => update('estimate_status', event.target.value)}>{SERVICE_ESTIMATE_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
             <div className="service-estimate-total"><small>Razem</small><strong>{formatServiceMoney(calculatedTotal)}</strong></div>
+            {!isPhone && isSaved && onDocument && <AppButton variant="secondary" onClick={() => onDocument(currentRecord(), 'estimate')}><FileText size={15} />Drukuj kosztorys</AppButton>}
           </div>
         </section>
       </div>}
