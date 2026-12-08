@@ -43,6 +43,14 @@ function insertMissingKeys(ordered, missing, definitionOrder) {
   return result;
 }
 
+// „1 pozycja”, „3 pozycje”, „5 pozycji” — licznik pod każdą listą.
+export function formatRowCount(count) {
+  const n = Math.abs(count) % 100;
+  const last = n % 10;
+  const word = count === 1 ? 'pozycja' : (last >= 2 && last <= 4 && (n < 12 || n > 14)) ? 'pozycje' : 'pozycji';
+  return `${count} ${word}`;
+}
+
 export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true, mobileCards = true }) {
   const isPhone = useIsPhone();
   const columnsSignature = columns.map((column) => column.key).join('|');
@@ -53,7 +61,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
     columnAlignments: {},
     sortKey: null,
     sortDir: 'asc',
-    lpVisible: showLpColumn
+    lpShown: false
   }), [columnsSignature, showLpColumn]);
   const rawInitialPreference = getLocalTablePreference(storageKey, defaultPreference);
   const initialPreference = {
@@ -75,7 +83,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
   const [selectionAnchorKey, setSelectionAnchorKey] = useState(null);
   const [bulkBusy, setBulkBusy] = useState(false);
   const [expandedRowKeys, setExpandedRowKeys] = useState(() => new Set());
-  const [lpVisible, setLpVisible] = useState(showLpColumn && initialPreference.lpVisible !== false);
+  const [lpVisible, setLpVisible] = useState(showLpColumn && initialPreference.lpShown === true);
   const columnSubmenuCloseTimerRef = useRef(null);
   // Refs always reflect the latest state so event-handler closures (drag, resize)
   // never read stale values when calling persistTablePreference.
@@ -91,7 +99,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
   sortKeyRef.current = sortKey;
   const sortDirRef = useRef(initialPreference.sortDir ?? 'asc');
   sortDirRef.current = sortDir;
-  const lpVisibleRef = useRef(initialPreference.lpVisible !== false);
+  const lpVisibleRef = useRef(initialPreference.lpShown === true);
   lpVisibleRef.current = lpVisible;
 
   const persistTablePreference = (nextPreference) => {
@@ -102,7 +110,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       columnAlignments: nextPreference.columnAlignments ?? columnAlignmentsRef.current,
       sortKey: Object.prototype.hasOwnProperty.call(nextPreference, 'sortKey') ? nextPreference.sortKey : sortKeyRef.current,
       sortDir: nextPreference.sortDir ?? sortDirRef.current,
-      lpVisible: Object.prototype.hasOwnProperty.call(nextPreference, 'lpVisible') ? nextPreference.lpVisible : lpVisibleRef.current
+      lpShown: Object.prototype.hasOwnProperty.call(nextPreference, 'lpShown') ? nextPreference.lpShown : lpVisibleRef.current
     });
   };
 
@@ -132,7 +140,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       setColumnAlignments(data.columnAlignments ?? {});
       setSortKey(data.sortKey ?? null);
       setSortDir(data.sortDir ?? 'asc');
-      setLpVisible(showLpColumn && data.lpVisible !== false);
+      setLpVisible(showLpColumn && data.lpShown === true);
     });
     return () => { active = false; };
   }, [storageKey, defaultPreference]);
@@ -468,15 +476,15 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
     setColumnAlignments({});
     setSortKey(null);
     setSortDir('asc');
-    setLpVisible(true);
-    persistTablePreference({ visibleColumns: keys, columnOrder: keys, columnWidths: {}, columnAlignments: {}, sortKey: null, sortDir: 'asc', lpVisible: true });
+    setLpVisible(false);
+    persistTablePreference({ visibleColumns: keys, columnOrder: keys, columnWidths: {}, columnAlignments: {}, sortKey: null, sortDir: 'asc', lpShown: false });
     setContextMenu(null);
   };
 
   const toggleLpColumn = () => {
     const next = !lpVisible;
     setLpVisible(next);
-    persistTablePreference({ lpVisible: next });
+    persistTablePreference({ lpShown: next });
   };
 
   const openColumnMenu = (event, columnKey = null) => {
@@ -580,6 +588,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
           {metas.length > 0 && <span className="data-card-meta">{metas.map((value, metaIndex) => <span key={metaIndex}>{value}</span>)}</span>}
         </button>;
       })}
+      {!loading && sortedRows.length > 0 && <div className="data-table-count">{formatRowCount(sortedRows.length)}</div>}
     </div>;
   }
 
@@ -629,6 +638,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
           })}</tbody>
         </AppTable>
       </div>
+      {!nested && !loading && sortedRows.length > 0 && <div className="data-table-count">{formatRowCount(sortedRows.length)}</div>}
 
       {rowContextMenu && <div className="row-context-menu" style={{ left: rowContextMenu.x, top: rowContextMenu.y }} onClick={(event) => event.stopPropagation()}>
         <div className="context-menu-title">Operacje</div>

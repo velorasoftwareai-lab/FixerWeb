@@ -167,7 +167,7 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
     <div className="module-page">
       <section className="panel hero-panel">
         <div className="module-actions">
-          <AppButton variant="primary" className="module-action-button" onClick={() => openClientEditor(null, 'data')}><Plus size={18} />Dodaj klienta</AppButton>
+          <AppButton variant="primary" className="module-action-button" onClick={() => openClientEditor(null, 'data')}><Plus size={18} />Nowy klient</AppButton>
           <ExportMenu onCsv={() => exportTableToCsv(CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} onPdf={() => exportTableToPdf('Baza klientów', CLIENTS_TABLE_KEY, CLIENTS_TABLE_COLUMNS, filteredRows)} disabled={!filteredRows.length} />
         </div>
         {notice && <div className="notice">{notice}</div>}

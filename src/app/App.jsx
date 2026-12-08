@@ -10,6 +10,7 @@ import { InactiveAccountScreen, ModuleKeepAlive } from './AppChrome.jsx';
 import { LoginScreen } from './LoginScreen.jsx';
 import { Sidebar } from './Sidebar.jsx';
 import { Topbar, normalizeColorThemeMode } from './Topbar.jsx';
+import { useNavCounts } from './navCounts.js';
 import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, modules, normalizeModuleNavigation } from './navigation.js';
 import { createUiThemeCssVariables, getAllUiThemePresets, getInitialUiAppearance, getUiThemePresetColorMode, normalizeUiThemeTokens, saveActiveUiTheme, syncActiveUiThemeToColorTheme } from './uiTheme.js';
 import { CalendarModule } from '../features/calendar/CalendarModule.jsx';
@@ -39,7 +40,6 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('fixer-sidebar') === 'collapsed');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
-  const [dashboardEditMode, setDashboardEditMode] = useState(false);
   const [colorTheme, setColorTheme] = useState(() => getInitialUiAppearance().colorTheme);
   const [tableVerticalLines, setTableVerticalLines] = useState(() => Boolean(readUiPreference('tableVerticalLines', false)));
   const [moduleIntent, setModuleIntent] = useState(null);
@@ -125,7 +125,7 @@ export function App() {
     ? {
       id: session.user.id,
       name: userAccess.profile?.full_name?.trim() || session.user.email || 'Użytkownik',
-      role: 'Użytkownik',
+      role: userAccess.profile?.role === 'admin' ? 'Administrator' : 'Użytkownik',
       email: session.user.email ?? '',
       profile: userAccess.profile,
       permissions: userAccess.permissions,
@@ -634,6 +634,14 @@ export function App() {
     setLogoutConfirmOpen(true);
   };
 
+  const navCounts = useNavCounts({ enabled: isAuthenticated && accessReady, allowedModuleIds, refreshKey: activeModule });
+  const moduleBadges = {
+    rentals: { count: navCounts.rentals, tone: 'danger', title: 'po terminie' },
+    service: { count: navCounts.service, tone: 'danger', title: 'po terminie' },
+    projects: { count: navCounts.projects, tone: 'danger', title: 'zadania po terminie' },
+    chat: { count: chatUnreadTotal, pulse: true, title: 'nieprzeczytane' }
+  };
+
   const openGlobalSearchResult = (result) => {
     if (!result?.module) return;
     navigateToModule(result.module, result.intent ?? null);
@@ -696,7 +704,9 @@ export function App() {
         }}
         onLogout={requestLogout}
         user={currentUser}
-        moduleBadges={{ chat: chatUnreadTotal }}
+        moduleBadges={moduleBadges}
+        colorTheme={colorTheme}
+        onChangeColorTheme={handleColorThemeCollection}
       />
       {mobileNavOpen && <button type="button" className="mobile-nav-backdrop" aria-label="Zamknij menu" onClick={() => setMobileNavOpen(false)} />}
       <main className="main-area">
@@ -706,17 +716,13 @@ export function App() {
           globalSearch={globalSearch}
           setGlobalSearch={setGlobalSearch}
           onOpenGlobalResult={openGlobalSearchResult}
-          dashboardEditMode={dashboardEditMode}
-          onToggleDashboardEdit={() => setDashboardEditMode((current) => !current)}
-          colorTheme={colorTheme}
-          onChangeColorTheme={handleColorThemeCollection}
           onNavigate={navigateToModule}
           allowedModuleIds={allowedModuleIds}
         />
         <section className="page-content">
           {!visibleModules.length && <EmptyState title="Brak przypisanych modułów." />}
           <ModuleKeepAlive moduleId="dashboard" activeModule={activeModule} mounted={allowedModuleIds.has('dashboard') && visitedModuleIds.has('dashboard')}>
-            <Dashboard isActive={activeModule === 'dashboard'} onNavigate={navigateToModule} editMode={dashboardEditMode} />
+            <Dashboard isActive={activeModule === 'dashboard'} onNavigate={navigateToModule} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="clients" activeModule={activeModule} mounted={allowedModuleIds.has('clients') && visitedModuleIds.has('clients')}>
             <ClientsModule isActive={activeModule === 'clients'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} onNavigate={navigateToModule} />

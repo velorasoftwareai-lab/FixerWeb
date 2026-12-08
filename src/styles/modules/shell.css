@@ -100,3 +100,51 @@
 /* Menu „Dokumenty” w stopce okna otwiera się do góry. */
 .documents-menu.is-up .export-menu-list{top:auto;bottom:calc(100% + var(--fw-gap-1));left:auto;right:0;min-width:220px}
 .export-menu-list button:disabled{opacity:.45;cursor:not-allowed;background:transparent}
+
+/* Menu boczne w grupach (Praca / Organizacja) i liczniki „po terminie” */
+.app-shell .sidebar .nav-list{gap:2px}
+.app-shell .sidebar .nav-group-label{margin:var(--fw-gap-3) 0 var(--fw-gap-1);padding:0 var(--fw-gap-3);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
+.app-shell .sidebar .nav-group-divider{height:1px;margin:var(--fw-gap-2) var(--fw-gap-2);background:var(--fw-color-border)}
+.app-shell .sidebar .nav-item-count.is-danger{background:var(--fw-color-danger);border-color:transparent;color:var(--fw-color-on-primary)}
+
+/* Karta użytkownika = przycisk menu konta (motyw, ustawienia, wylogowanie) */
+.app-shell .user-menu{position:relative}
+.app-shell .user-card-button{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.app-shell .user-card-button:hover,.app-shell .user-card-button.is-open{border-color:var(--fw-color-border-strong)}
+.app-shell .user-card-text{flex:1 1 auto;min-width:0}
+.app-shell .user-card-text strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .user-card-chevron{flex:0 0 auto;color:var(--fw-color-text-muted)}
+.app-shell .user-menu-popover{position:absolute;left:0;bottom:calc(100% + var(--fw-gap-2));z-index:130;width:max(100%,240px);display:flex;flex-direction:column;gap:2px;padding:var(--fw-gap-2);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+.app-shell .user-menu-label{padding:var(--fw-gap-1) var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
+.app-shell .user-menu-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fw-gap-1);margin-bottom:var(--fw-gap-1)}
+.app-shell .user-menu-themes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--fw-gap-2) var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-xs);cursor:pointer}
+.app-shell .user-menu-themes button:hover{background:var(--fw-color-hover)}
+.app-shell .user-menu-themes button.is-active{border-color:var(--fw-color-primary);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);font-weight:600}
+.app-shell .user-menu-item{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.app-shell .user-menu-item:hover{background:var(--fw-color-hover)}
+.app-shell .user-menu-item.is-danger:hover{background:var(--fw-color-danger-bg);color:var(--fw-color-danger)}
+.app-shell.sidebar-collapsed .user-card-button{justify-content:center}
+
+/* Pulpit: „Dostosuj pulpit” na dole */
+.app-shell .dashboard-customize-row{display:flex;justify-content:flex-end;margin-top:var(--fw-gap-2)}
+
+/* Filtry nad listami (komputer): widać wyszukiwarkę i przycisk „Filtry”.
+   Pozostałe pola rozwijają się po kliknięciu albo same, gdy któreś jest ustawione (option:checked inna niż pierwsza).
+   Na telefonie zasady są w responsive-phone.css. */
+@media (min-width: 641px){
+  .app-shell .client-filter-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--fw-gap-2)}
+  .app-shell .client-filter-bar > label:nth-child(2){order:0;flex:1 1 320px;max-width:none;font-size:0;gap:0}
+  .app-shell .client-filter-bar > label:nth-child(2) .app-input{width:100%;font-size:var(--fw-text-sm)}
+  .app-shell .client-filter-bar.client-filter-bar > label.filter-bar-toggle{order:1;display:inline-flex;position:relative;align-items:center;align-self:stretch;gap:var(--fw-gap-1);min-height:0;padding:0 var(--fw-gap-3);cursor:pointer;white-space:nowrap}
+  .app-shell .client-filter-bar > .filter-bar-toggle input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .app-shell .client-filter-bar > *:not(:nth-child(2)):not(.filter-bar-toggle){order:2;display:none}
+  .app-shell .client-filter-bar:is(:has(.filter-bar-toggle input:checked),:has(> label:not(.phone-view-select) select option:checked:not(:first-child))) > *:not(:nth-child(2)):not(.filter-bar-toggle):not(.phone-view-select){display:grid}
+  .app-shell .client-filter-bar:is(:has(.filter-bar-toggle input:checked),:has(> label:not(.phone-view-select) select option:checked:not(:first-child))) > .filter-clear-button{display:inline-flex}
+  .app-shell .client-filter-bar > .filter-bar-toggle:has(input:checked){background:var(--fw-color-primary-soft);color:var(--fw-color-primary);border-color:var(--fw-color-primary)}
+  .app-shell .client-filter-bar > .filter-bar-toggle.has-active-filter::after{content:none}
+  .app-shell .client-filter-bar:has(> label:not(.phone-view-select) select option:checked:not(:first-child)) > .filter-bar-toggle::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary)}
+}
+
+/* Licznik pozycji pod listą */
+.app-shell .data-table-count{padding:var(--fw-gap-2) var(--fw-gap-1) 0;font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.app-shell .data-cards .data-table-count{text-align:center}
