@@ -1839,3 +1839,25 @@ body.resizing-project-task-inspector *{
 .app-shell .project-details-header .project-board-heading .project-board-progress-bar{display:block;width:180px;overflow:hidden}
 .app-shell .project-details-header .project-board-heading .project-board-progress-bar > span{display:block;margin:0}
 .app-shell .project-details-header .project-board-heading .project-board-progress{display:flex}
+
+/* Tablica według statusów (Sekcje | Statusy) */
+.project-board-mode-switch{margin-left:auto;flex:0 0 auto;align-self:center}
+.project-board-mode-switch button{display:inline-flex;align-items:center;gap:6px}
+.project-board-mode-switch button svg{width:14px;height:14px;flex:0 0 auto}
+.project-status-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(240px,1fr);gap:var(--fw-gap-3);align-items:start;overflow-x:auto;padding-bottom:var(--fw-gap-2)}
+.project-status-column{display:flex;flex-direction:column;min-width:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg);background:var(--fw-color-section)}
+.project-status-column.is-drag-target{border-color:var(--fw-color-primary-border);background:var(--fw-color-primary-soft)}
+.project-status-column-head{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:var(--fw-gap-2) var(--fw-gap-3);border-bottom:1px solid var(--fw-color-border)}
+.project-status-column-head em{color:var(--fw-color-text-muted);font-size:var(--fw-text-sm);font-style:normal}
+.project-status-column-head .project-detail-section-action{margin-left:auto}
+.project-status-column-list{display:flex;flex-direction:column;gap:var(--fw-gap-2);min-height:72px;padding:var(--fw-gap-2)}
+.project-status-card{display:flex;flex-direction:column;gap:var(--fw-gap-1);padding:var(--fw-gap-2) var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);cursor:grab}
+.project-status-card:hover{border-color:var(--fw-color-primary-border)}
+.project-status-card.is-selected{box-shadow:inset 0 0 0 1px var(--fw-color-primary-border)}
+.project-status-card.is-dragging{opacity:.55}
+.project-status-card.is-done strong{color:var(--fw-color-text-muted);text-decoration:line-through}
+.project-status-card-main{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;background:transparent;color:var(--fw-color-text);text-align:left;cursor:pointer}
+.project-status-card-main strong{font-size:var(--fw-text-sm);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.project-status-card-section{color:var(--fw-color-text-muted);font-size:var(--fw-text-xs)}
+.project-status-card-foot{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:24px;color:var(--fw-color-text-muted);font-size:var(--fw-text-xs)}
+.project-status-card-foot > span:first-child{margin-right:auto}

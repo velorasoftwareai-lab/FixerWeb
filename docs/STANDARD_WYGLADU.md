@@ -156,3 +156,11 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Zlecenie serwisowe na telefonie: nagłówek = klient + Status + Planowany termin; zakładki Zlecenie/Postępy/Kosztorys; reszta pól w „Szczegóły zlecenia”.
 - Siatka pól w oknach (`service-card-grid`) na telefonie: krótkie pola parami, długie (span, textarea, data z godziną) na całą szerokość.
 - Na telefonie nie ma widocznych pasków przewijania.
+
+## 6h. Praca zespołowa (Zadania i projekty — wzorzec)
+- Jeden widok naraz: lista → projekt (tablica) → zadanie w oknie (`project-task-window`, Esc/klik w tło zamyka). Bez bocznych paneli na komputerze.
+- Eksport zawsze jednym przyciskiem `ExportMenu` („Eksport ▾”: CSV, PDF), ukrytym na telefonie.
+- Osoby pokazujemy tylko przez `UserAvatar` (kółko z inicjałami w kolorze użytkownika) i wybieramy przez `AssigneeSelect` (`src/shared/team.jsx`). Pola osoby są ukryte, gdy baza nie ma migracji 053 (`checkAssigneeSupport`).
+- Komentarze piszemy w `MentionTextarea` (@ podpowiada osoby), wyświetlamy przez `MentionText`. Wzmianka i przypisanie dają powiadomienie w dzwonku (`src/app/notifications.js`).
+- Przełącznik układu („Sekcje | Statusy”) to `work-type-switch`, jak w Notatkach. Tablica statusów: kolumny `StatusPill`, przeciąganie zmienia status. Na telefonie tylko sekcje.
+- Priorytet pokazujemy tylko, gdy nie jest „Normalny”; typ (zadanie/projekt) ikoną, nie kolorowym paskiem.
