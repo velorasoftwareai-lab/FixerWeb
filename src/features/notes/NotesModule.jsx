@@ -8,7 +8,7 @@ import { NOTES_TABLE_KEY } from '../../app/storageKeys.js';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { NOTES_AUTOSAVE_DELAY_MS, NOTES_DETAILS_COLLAPSED_KEY, NOTES_DETAILS_SELECTED_KEY, NOTES_DETAILS_WIDTH_KEY, clampNotesDetailsWidth, getSavedNotesDetailsCollapsed, getSavedNotesDetailsWidth } from './notesLayout.js';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
@@ -96,7 +96,7 @@ export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, o
   const persistNote = async ({ autosave = false, overrides = {} } = {}) => {
     if (!note) return null;
     if (!String(formRef.current.title ?? '').trim()) {
-      if (!autosave) alert('Tytuł notatki jest wymagany.');
+      if (!autosave) showMessage('Tytuł notatki jest wymagany.');
       setSaveStatus('error');
       return null;
     }

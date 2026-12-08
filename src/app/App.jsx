@@ -22,7 +22,7 @@ import { RentalsModule } from '../features/rentals/RentalsModule.jsx';
 import { ServiceModule } from '../features/service/ServiceModule.jsx';
 import { SettingsModule } from '../features/settings/SettingsModule.jsx';
 import { calculateChatUnreadCounts, playChatNotificationSound, previewChatMessageText } from '../shared/chatHelpers.js';
-import { ConfirmDialog } from '../shared/dialogs.jsx';
+import { ConfirmDialog, GlobalDialogHost } from '../shared/dialogs.jsx';
 import { createEmptyUserAccess } from '../shared/records.js';
 import { getStatusColors, saveStatusColors } from '../shared/statusColors.jsx';
 import { readUiPreference } from '../shared/storage.js';
@@ -655,6 +655,7 @@ export function App() {
   if (isSupabaseConfigured && userAccess.profile?.is_active === false && !userAccess.fallback) {
     return <>
       <InactiveAccountScreen onLogout={requestLogout} />
+      <GlobalDialogHost />
       {logoutConfirmOpen && <ConfirmDialog title="Wylogowanie" message="Czy na pewno chcesz się wylogować?" confirmLabel="Wyloguj" cancelLabel="Anuluj" variant="danger" onConfirm={handleLogout} onCancel={() => setLogoutConfirmOpen(false)} />}
     </>;
   }
@@ -799,6 +800,7 @@ export function App() {
           {toast.detail.includes(': ') ? <span><b>{toast.detail.slice(0, toast.detail.indexOf(': ') + 1)}</b> {toast.detail.slice(toast.detail.indexOf(': ') + 2)}</span> : <span>{toast.detail}</span>}
         </button>)}
       </div>}
+      <GlobalDialogHost />
       {logoutConfirmOpen && <ConfirmDialog title="Wylogowanie" message="Czy na pewno chcesz się wylogować?" confirmLabel="Wyloguj" cancelLabel="Anuluj" variant="danger" onConfirm={handleLogout} onCancel={() => setLogoutConfirmOpen(false)} />}
     </div>
   );

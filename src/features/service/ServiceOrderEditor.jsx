@@ -16,6 +16,7 @@ import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { demoUser } from '../../shared/users.js';
 import { humanizeError } from '../../shared/validation.js';
 import { useIsPhone } from '../../shared/useMediaQuery.js';
+import { askConfirm } from '../../shared/dialogs.jsx';
 
 export function formatServiceDateTime(value) {
   if (!value) return '—';
@@ -268,7 +269,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
   };
 
   const removeProgress = async (entry) => {
-    if (!confirm('Usunąć wpis postępu?')) return;
+    if (!(await askConfirm({ title: 'Usunąć wpis postępu?', confirmLabel: 'Usuń' }))) return;
     const { error, local } = await deleteServiceOrderProgress(entry.id ?? entry.localId, entry);
     if (error) {
       setProgressNotice(`Nie udało się usunąć wpisu w Supabase: ${error.message}`);

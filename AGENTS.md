@@ -17,6 +17,8 @@
 ## Wygląd: jeden standard dla wszystkich modułów
 
 - Kliknięcie w kafelek powiązanego rekordu (klient, sprzęt) otwiera jego kartotekę; zmiana tylko przyciskiem „Zmień” (STANDARD_WYGLADU.md, 6b).
+- Zachowanie elementów (okna przesuwane, Esc, askConfirm/showMessage zamiast alert/confirm, ClientChoiceCard, kwadratowe znaczniki, przyciski z napisem): tabela w STANDARD_WYGLADU.md, sekcja 8 — używaj wspólnych komponentów, nie pisz własnych.
+- Przed zgłoszeniem „gotowe”: zrzuty każdego zmienionego okna (komputer + telefon, oba motywy) i poprawione błędy.
 - Zasady: `docs/STANDARD_WYGLADU.md`, podgląd na żywo: Ustawienia → Wzornik wyglądu. Wartości tylko z `src/design-system/tokens.css`.
 - Przyciski tylko `AppButton` (rozmiary sm 30 / md 36 / lg 44 px), pola `FormField` + `AppInput`/`AppSelect`, statusy `StatusPill`, komunikaty `AppNotice`, kafelki `AppActionTile`.
 - Rozmiar tekstu tylko `var(--fw-text-…)` (12, 13, 14, 16, 20, 24 px), zaokrąglenia `var(--fw-round-…)`, kolory `var(--fw-color-…)`. Żadnych własnych px, #hex ani nowych klas przycisków w modułach.

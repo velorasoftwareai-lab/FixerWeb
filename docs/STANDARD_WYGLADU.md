@@ -164,3 +164,28 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Komentarze piszemy w `MentionTextarea` (@ podpowiada osoby), wyświetlamy przez `MentionText`. Wzmianka i przypisanie dają powiadomienie w dzwonku (`src/app/notifications.js`).
 - Przełącznik układu („Sekcje | Statusy”) to `work-type-switch`, jak w Notatkach. Tablica statusów: kolumny `StatusPill`, przeciąganie zmienia status. Na telefonie tylko sekcje.
 - Priorytet pokazujemy tylko, gdy nie jest „Normalny”; typ (zadanie/projekt) ikoną, nie kolorowym paskiem.
+
+## 8. Zachowanie elementów (obowiązkowe, pilnowane przez `npm run verify:design`)
+
+Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa wspólnych komponentów** — nie pisze własnych odpowiedników.
+
+| Element | Jak ma działać | Wspólny komponent |
+|---|---|---|
+| Kartoteka / okno rekordu (klient, sprzęt, serwis, wypożyczenie, projekt) | Przesuwane za nagłówek, rozmiar zmieniany w prawym dolnym rogu, pozycja i rozmiar zapamiętane. Nagłówek: mały napis nad tytułem (np. „PROJEKT”), duży tytuł, „×” po prawej. Esc zamyka. Przyciski na dole po prawej: Anuluj/Zamknij + główny (granatowy) ostatni. | `ResizableModalFrame` (`src/shared/floatingModal.jsx`) |
+| Okno z własnym nagłówkiem panelu (zadanie) | Tak samo jak kartoteka. | `FloatingPanelWindow` |
+| Małe okno pytania / formularz (nowa sekcja, potwierdzenie) | Przesuwane za nagłówek, Esc zamyka, przyciski na dole po prawej. | `ModalFrame`, `ConfirmDialog` |
+| Pytanie „czy na pewno?” i komunikat | Zawsze okno programu, nigdy systemowe `alert()`/`confirm()` przeglądarki. | `askConfirm()`, `showMessage()` (`src/shared/dialogs.jsx`) |
+| Powiązany klient w oknie | Kafelek: klik = kartoteka klienta, „Zmień” = wybór innego, opcjonalnie „×” = odpięcie. | `ClientChoiceCard` |
+| Znacznik (checkbox) i odhaczanie zadania | Kwadrat 16 px, zaokrąglenie xs, zaznaczony = granatowe tło + biały ptaszek. Nigdy kółka. | styl globalny w `shell.css`, `TaskDoneToggle` |
+| Akcje w oknie (usuń, oznacz jako zakończone) | Przycisk z ikoną **i napisem** (`AppButton` secondary, usuń z klasą `danger-action`), nie same ikonki. | `AppButton` |
+| Zakładki w oknie | `AppTabs` z klasą `record-tabs` (jak Serwis, Magazyn, Klienci, Projekt). | `AppTabs` |
+| Zakładki widoku listy | `module-view-tabs`; na telefonie zamieniane na „Widok” w panelu Filtry. | `PhoneViewSelect`, `FilterToggle` |
+| Eksport | Jeden przycisk „Eksport ▾” (CSV, PDF), ukryty na telefonie. | `ExportMenu` |
+| Osoby | Kółko z inicjałami w kolorze użytkownika; wybór z listy zespołu. | `UserAvatar`, `AssigneeSelect` |
+| Status | Kolorowy znacznik statusu, ten sam kolor w całym programie. | `StatusPill` |
+| Daty na ekranie | Zawsze dd.mm.rrrr (nie 2026-12-10). | `formatDashboardDate`, `formatServiceDateTime` |
+| Telefon (≤ 640 px) | Okna pełnoekranowe i nieruchome, bez Anuluj/Zamknij, tylko podstawowe pola. | `phone-hide`, `phone-only`, `useIsPhone` |
+
+Automatyczne sprawdzenie (`npm run verify:design`, część `npm run check`) blokuje: własne okna z klasą `modal-backdrop`/`modal-card` poza wspólnymi komponentami, `alert()`/`confirm()` przeglądarki i własne przyciski „Zmień” poza `ClientChoiceCard`.
+
+Przed oddaniem zmiany: zrzuty **każdego** zmienionego okna na komputerze i telefonie, w jasnym i ciemnym motywie; błędy poprawić przed zgłoszeniem „gotowe”.

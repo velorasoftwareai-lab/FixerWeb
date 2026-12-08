@@ -7,6 +7,7 @@ import { DOCUMENT_TEMPLATE_TYPES, buildServiceIntakeTableRows, buildServiceRepor
 import { formatAgreementDate, formatDocumentTableCell } from '../rentals/rentalAgreement.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { downloadTextFile, printHtmlInIframe } from '../../shared/exportTable.js';
+import { askConfirm } from '../../shared/dialogs.jsx';
 
 export function isDesignerInlineTextEditable(element) {
   return element?.kind === 'text';
@@ -524,9 +525,9 @@ export function DocumentDesignerPanel({ companyProfile, previewContext, onNotice
     setActiveTemplateId(clone.id);
   };
 
-  const deleteTemplate = () => {
+  const deleteTemplate = async () => {
     if (!activeTemplate) return;
-    if (!window.confirm(`Usunąć szablon „${activeTemplate.name}”?`)) return;
+    if (!(await askConfirm({ title: `Usunąć szablon „${activeTemplate.name}”?`, confirmLabel: 'Usuń' }))) return;
     applyDesignerState((current) => {
       const remaining = current.templates.filter((template) => template.id !== activeTemplate.id);
       return { ...current, templates: remaining.length ? remaining : getDefaultDocumentDesignerState().templates };
@@ -646,10 +647,10 @@ export function DocumentDesignerPanel({ companyProfile, previewContext, onNotice
     setSelectedElementId(clone.id);
   };
 
-  const deleteElement = () => {
+  const deleteElement = async () => {
     if (!selectedElement || !activeTemplate) return;
     const elementLabel = getDesignerLibraryItem(selectedElement.libraryId).label;
-    if (!window.confirm(`Usunąć element „${elementLabel}”?`)) return;
+    if (!(await askConfirm({ title: `Usunąć element „${elementLabel}”?`, confirmLabel: 'Usuń' }))) return;
     commitPropertyEditSession();
     updateActiveTemplate((template) => ({ ...template, elements: template.elements.filter((element) => element.id !== selectedElement.id) }));
     setSelectedElementId('');

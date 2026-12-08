@@ -39,7 +39,7 @@ import { StyleGuidePanel } from './StyleGuidePanel.jsx';
 import { DEFAULT_COMPANY_PROFILE, getCompanyProfile, isEmptyCompanyProfile, persistCompanyProfile, saveCompanyProfile } from './companyProfile.js';
 import { CompanySettingsPanel, DictionariesSettingsPanel, DocumentsSettingsPanel, IntegrationsSettingsPanel, InterfaceSettingsPanel, SettingsNavigation, SettingsSearch, SettingsSectionShell, SystemSettingsPanel } from './settingsLayout.jsx';
 import { formatCompanyAddress, formatCompanyContact, formatCompanyTaxData } from '../../shared/companyFormatting.js';
-import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { askConfirm, ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
 import { downloadTextFile, printHtmlInIframe } from '../../shared/exportTable.js';
 import { getStoredJson } from '../../shared/storage.js';
 import { demoUser } from '../../shared/users.js';
@@ -936,12 +936,12 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      alert('Wybierz plik graficzny logo, np. PNG, JPG albo SVG.');
+      showMessage('Wybierz plik graficzny logo, np. PNG, JPG albo SVG.');
       event.target.value = '';
       return;
     }
     if (file.size > 1500 * 1024) {
-      alert('Logo jest za duże. Wybierz plik do 1,5 MB.');
+      showMessage('Logo jest za duże. Wybierz plik do 1,5 MB.');
       event.target.value = '';
       return;
     }
@@ -1234,10 +1234,10 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   };
 
   const resetTypes = async () => {
-    if (!confirm('Przywrócić domyślną listę?')) return;
+    if (!(await askConfirm({ title: 'Przywrócić domyślną listę?', confirmLabel: 'Przywróć', variant: 'primary' }))) return;
     const { error, local } = await resetClientTypesRecords(DEFAULT_CLIENT_TYPES);
     if (error) {
-      alert('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
+      showMessage('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
       return;
     }
     await loadTypes();
@@ -1263,7 +1263,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     }}
     onDelete={async (item) => {
       if (clientTypes.length <= 1) throw new Error('Musi zostać przynajmniej jeden status klienta.');
-      if (!confirm(`Usunąć pozycję: ${item.name}? Jeśli była używana w starych rekordach, lepiej zostawić ją na liście.`)) return;
+      if (!(await askConfirm({ title: `Usunąć pozycję: ${item.name}?`, message: 'Jeśli była używana w starych rekordach, lepiej zostawić ją na liście.', confirmLabel: 'Usuń' }))) return;
       const { error } = await deleteClientTypeRecord(item.id);
       if (error) throw new Error('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
       await loadTypes();
