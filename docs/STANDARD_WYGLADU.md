@@ -179,6 +179,7 @@ Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa w
 | Element | Jak ma działać | Wspólny komponent |
 |---|---|---|
 | Kartoteka / okno rekordu (klient, sprzęt, serwis, wypożyczenie, projekt) | Przesuwane za nagłówek, rozmiar zmieniany w prawym dolnym rogu, pozycja i rozmiar zapamiętane. Nagłówek: mały napis nad tytułem (np. „PROJEKT”), duży tytuł, „×” po prawej. Esc zamyka. Przyciski na dole po prawej: Anuluj/Zamknij + główny (granatowy) ostatni. | `ResizableModalFrame` (`src/shared/floatingModal.jsx`) |
+| Okno otwarte z innego okna (kartoteka klienta z wypożyczenia, wybór sprzętu, zwrot) | Okna się nie nakładają: poprzednie okno chowa się, nowe ma w nagłówku „‹ <tytuł poprzedniego>”, który je zamyka i wraca. Wstecz w przeglądarce działa tak samo. Okno-dziecko renderować **obok** okna-rodzica (nie zamiast niego). | stos okien w `ResizableModalFrame` (`useWindowStack`) |
 | Okno z własnym nagłówkiem panelu (zadanie) | Tak samo jak kartoteka. | `FloatingPanelWindow` |
 | Małe okno pytania / formularz (nowa sekcja, potwierdzenie) | Przesuwane za nagłówek, Esc zamyka, przyciski na dole po prawej. | `ModalFrame`, `ConfirmDialog` |
 | Pytanie „czy na pewno?” i komunikat | Zawsze okno programu, nigdy systemowe `alert()`/`confirm()` przeglądarki. | `askConfirm()`, `showMessage()` (`src/shared/dialogs.jsx`) |

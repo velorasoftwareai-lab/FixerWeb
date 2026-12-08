@@ -84,3 +84,17 @@
   /* Czat mieści się między nagłówkiem a dolnym paskiem (pole wiadomości zawsze widoczne) */
   .app-shell .chat-module{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 160px);min-height:320px}
 }
+
+/* Stos okien: okno-rodzic schowane, w nagłówku nowego okna „‹ <rodzic>” */
+.app-shell .modal-backdrop.is-window-stacked{display:none}
+.app-shell .window-back-button{
+  display:inline-flex;align-items:center;gap:2px;max-width:min(420px,100%);
+  margin:0 0 var(--fw-gap-1) -6px;padding:2px 8px 2px 2px;
+  border:0;border-radius:var(--fw-round-md);background:transparent;
+  color:var(--fw-color-primary);font-size:var(--fw-text-sm);font-weight:600;line-height:1.4;cursor:pointer;
+}
+.app-shell .window-back-button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .window-back-button:hover{background:var(--fw-color-primary-soft)}
+.app-shell .window-back-button + .ds-eyebrow,.app-shell .window-back-button + h2{margin-top:0}
+.app-shell .draggable-modal-header > div:has(> .window-back-button){flex:1 1 auto;min-width:0}
+.app-shell .window-back-button{max-width:420px}
