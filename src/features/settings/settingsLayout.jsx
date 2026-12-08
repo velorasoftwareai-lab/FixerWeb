@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { AppInput, AppTabs, AppSearchInput } from '../../design-system';
 
 export function SettingsSearch({ value, onChange, results = [], onOpenResult }) {
@@ -28,7 +28,8 @@ export function SettingsNavigation({ sections, activeSection, onSelect, search =
           <li>
             <button type="button" className={`settings-sidebar-item ${activeSection === section.id ? 'active' : ''}`} onClick={() => onSelect(section.id)}>
               <Icon size={16} />
-              <span>{section.label}</span>
+              <span className="settings-sidebar-item-text"><span>{section.label}</span>{section.description && <small className="phone-only">{section.description}</small>}</span>
+              <ChevronRight size={16} className="phone-only settings-sidebar-item-chevron" aria-hidden="true" />
             </button>
           </li>
         </React.Fragment>;
@@ -38,8 +39,9 @@ export function SettingsNavigation({ sections, activeSection, onSelect, search =
   </nav>;
 }
 
-export function SettingsSectionShell({ title, description, actions = null, subSections = [], activeSub, onSubChange, children }) {
+export function SettingsSectionShell({ title, description, actions = null, subSections = [], activeSub, onSubChange, onBack = null, children }) {
   return <section className="panel settings-content settings-main-panel settings-section-shell">
+    {onBack && <button type="button" className="window-back-button settings-phone-back phone-only" onClick={onBack}><ChevronLeft size={16} aria-hidden="true" /><span>Ustawienia</span></button>}
     {title && <header className="settings-section-head">
       <div>
         <h2>{title}</h2>

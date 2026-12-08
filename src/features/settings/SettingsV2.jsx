@@ -80,6 +80,9 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : [])
     ];
   const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'company');
+  // Telefon: najpierw lista sekcji, po wybraniu jedna sekcja na cały ekran z „‹ Ustawienia”.
+  const [phoneSectionOpen, setPhoneSectionOpen] = useState(false);
+  useEffect(() => { if (!isActive) setPhoneSectionOpen(false); }, [isActive]);
   const [activeSubs, setActiveSubs] = useState({});
   const subSectionsMap = {
     company: [],
@@ -102,7 +105,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       setActiveSection('documents');
       return;
     }
-    requestDocumentTemplateExitGuard(() => setActiveSection(sectionId), { leavingSection: sectionId !== 'documents' });
+    requestDocumentTemplateExitGuard(() => { setActiveSection(sectionId); setPhoneSectionOpen(true); }, { leavingSection: sectionId !== 'documents' });
   };
   const [activeDocumentPanel, setActiveDocumentPanel] = useState('agreement');
   const [documentsMainSection, setDocumentsMainSection] = useState('templates');
@@ -732,6 +735,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     const target = sectionMap[dashboardIntent.section] ?? sectionMap[dashboardIntent.settingsSection];
     if (target?.section) {
       setActiveSection(target.section);
+      setPhoneSectionOpen(true);
       if (target.sub) setActiveSubs((current) => ({ ...current, [target.section]: target.sub }));
       if (target.documentPanel) setActiveDocumentPanel(target.documentPanel);
       if (target.integrationPanel) setActiveIntegrationPanel(target.integrationPanel);
@@ -1174,6 +1178,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const openSettingsSearchTarget = (target) => {
     requestDocumentTemplateExitGuard(() => {
       setActiveSection(target.section);
+      setPhoneSectionOpen(true);
       if (target.sub) setActiveSubs((current) => ({ ...current, [target.section]: target.sub }));
       if (target.documentPanel) setActiveDocumentPanel(target.documentPanel);
       if (target.integrationPanel) setActiveIntegrationPanel(target.integrationPanel);
@@ -1199,7 +1204,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     integrations: <AppButton variant="secondary" size="sm" onClick={resetCalendarSourceSettings}><RotateCcw size={14} />Przywróć domyślne</AppButton>
   };
 
-  return <div className={`settings-v2-layout ${isDocumentsMode ? '' : 'settings-v3'}`}>
+  return <div className={`settings-v2-layout ${isDocumentsMode ? '' : 'settings-v3'}${phoneSectionOpen ? ' phone-section-open' : ''}`}>
     {isDocumentsMode && <div className="settings-v2-header">
       <div className="settings-v2-context">
         <div>
@@ -1216,6 +1221,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         title={isDocumentsMode ? null : currentSection?.label}
         description={isDocumentsMode ? null : currentSection?.description}
         actions={isDocumentsMode ? null : sectionActions[activeSection]}
+        onBack={isDocumentsMode ? null : () => requestDocumentTemplateExitGuard(() => setPhoneSectionOpen(false), { leavingSection: activeSection !== 'documents' })}
         subSections={currentSubSections} activeSub={activeSubsInSection} onSubChange={(subId) => setActiveSubs((prev) => ({ ...prev, [activeSection]: subId }))}>
 
       {activeSection === 'company' && <CompanySettingsPanel><div className="settings-company-v3">
