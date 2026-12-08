@@ -1,0 +1,86 @@
+/*
+ * Nawigacja (wariant B): przycisk „Szukaj wszędzie” (Ctrl+K), „+ Nowy”, okno wyszukiwania,
+ * dolny pasek telefonu i okrągły przycisk „+”.
+ */
+
+/* Górny pasek: przycisk wyszukiwania wygląda jak pole */
+.app-shell .topbar-search-button{display:flex;align-items:center;gap:var(--fw-gap-2);flex:0 1 380px;min-width:0;height:var(--fw-control-md);padding:0 var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);color:var(--fw-color-text-muted);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.app-shell .topbar-search-button:hover{border-color:var(--fw-color-border-strong);color:var(--fw-color-text)}
+.app-shell .topbar-search-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .topbar-search-kbd{flex:0 0 auto;padding:1px var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);background:var(--fw-color-hover);color:var(--fw-color-text-muted);font-family:inherit;font-size:var(--fw-text-xs)}
+.app-shell .topbar-new{display:inline-flex}
+.app-shell .new-item-menu .new-item-menu-list{left:auto;right:0;min-width:240px}
+
+/* Okno „Szukaj wszędzie” */
+.app-shell .search-palette{width:min(640px,calc(100vw - 32px));max-width:none}
+.app-shell .search-palette .ds-modal-content{display:flex;flex-direction:column;gap:var(--fw-gap-2);padding-top:0}
+.app-shell .search-palette-field{display:flex;align-items:center;gap:var(--fw-gap-2);padding:0 var(--fw-gap-3);border:1px solid var(--fw-color-primary);border-radius:var(--fw-round-md);background:var(--fw-color-surface);color:var(--fw-color-text-muted)}
+.app-shell .search-palette-field .app-input,.app-shell .search-palette-field .app-input:hover{flex:1 1 auto;border:0 !important;outline:none;box-shadow:none;background:transparent;height:var(--fw-control-lg);padding:0;font-size:var(--fw-text-md)}
+.app-shell .search-palette-field .app-input:focus{outline:none;box-shadow:none}
+.app-shell .search-palette-list{max-height:min(60vh,520px);overflow-y:auto;display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.app-shell .search-palette-section{display:flex;flex-direction:column;gap:2px}
+.app-shell .search-palette-section-label{padding:var(--fw-gap-1) var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
+.app-shell .search-palette-item{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-lg);padding:var(--fw-gap-1) var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);text-align:left;cursor:pointer}
+.app-shell .search-palette-item.is-active{background:var(--fw-color-primary-soft)}
+.app-shell .search-palette-icon{display:inline-flex;align-items:center;justify-content:center;width:var(--fw-control-sm);height:var(--fw-control-sm);flex:0 0 auto;border-radius:var(--fw-round-sm);background:var(--fw-color-hover);color:var(--fw-color-primary)}
+.app-shell .search-palette-item-main{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+.app-shell .search-palette-item-main strong{font-size:var(--fw-text-sm);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .search-palette-item-main small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .search-palette-item .status-pill,.app-shell .search-palette-item [class*="status"]{white-space:nowrap;flex:0 0 auto}
+.app-shell .search-palette-enter{flex:0 0 auto;color:var(--fw-color-text-muted)}
+.app-shell .search-palette-state{padding:var(--fw-gap-4) var(--fw-gap-2);text-align:center;color:var(--fw-color-text-muted);font-size:var(--fw-text-sm)}
+.app-shell .search-palette-hint{padding-top:var(--fw-gap-1);border-top:1px solid var(--fw-color-border);font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+
+/* Dolny pasek telefonu — ukryty na większych ekranach */
+.phone-tab-bar{display:none}
+
+@media (max-width: 1024px){
+  .app-shell .topbar-search-button{flex:0 1 260px}
+}
+
+@media (max-width: 640px){
+  /* Jeden rząd nagłówka: tytuł, lupa, dzwonek. Menu jest w „Więcej” na dole. */
+  .app-shell .topbar{flex-wrap:nowrap;align-items:center;min-height:0;padding:calc(env(safe-area-inset-top) + var(--fw-gap-2)) var(--fw-gap-3) var(--fw-gap-2)}
+  .app-shell .topbar .mobile-nav-toggle{display:none}
+  .app-shell .topbar-title{flex:1 1 auto;min-width:0}
+  .app-shell .topbar-title h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .app-shell .topbar-actions{flex:0 0 auto}
+  .app-shell .topbar-search-button{flex:0 0 auto;width:var(--fw-control-lg);height:var(--fw-control-lg);padding:0;justify-content:center;color:var(--fw-color-text)}
+  .app-shell .topbar-search-text,.app-shell .topbar-search-kbd{display:none}
+  .app-shell .topbar .notifications-trigger{width:var(--fw-control-lg);min-width:var(--fw-control-lg);height:var(--fw-control-lg)}
+
+  .app-shell .search-palette{width:auto}
+
+  .phone-tab-bar{position:fixed;left:0;right:0;bottom:0;z-index:100;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:var(--fw-gap-1) var(--fw-gap-1) calc(env(safe-area-inset-bottom) + var(--fw-gap-1));border-top:1px solid var(--fw-color-border);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+  .phone-tab-bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:var(--fw-gap-1) 0;border:0;border-radius:var(--fw-round-md);background:transparent;color:var(--fw-color-text-muted);font-size:var(--fw-text-xs);cursor:pointer}
+  .phone-tab-bar button.is-active{color:var(--fw-color-primary);font-weight:600}
+  .phone-tab-bar button.is-active .phone-tab-icon{background:var(--fw-color-primary-soft)}
+  .phone-tab-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:var(--fw-round-pill)}
+  .phone-tab-label{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .phone-tab-count{position:absolute;top:-2px;right:4px;min-width:18px;height:18px;padding:0 5px;display:inline-grid;place-items:center;border-radius:var(--fw-round-pill);background:var(--fw-color-primary);color:var(--fw-color-on-primary);font-size:var(--fw-text-xs);font-weight:700;line-height:1}
+  .phone-tab-count.is-danger{background:var(--fw-color-danger)}
+
+  /* Miejsce na dolny pasek */
+  .app-shell .page-content,.app-shell.compact .page-content{padding-bottom:calc(env(safe-area-inset-bottom) + 84px)}
+  /* Menu „Więcej” wysuwa się nad dolnym paskiem */
+  .app-shell .sidebar{bottom:calc(env(safe-area-inset-bottom) + 61px);height:auto}
+  .app-shell .mobile-nav-backdrop{bottom:calc(env(safe-area-inset-bottom) + 61px)}
+
+  /* Okrągły „+” zamiast szerokiego przycisku na górze listy */
+  .app-shell .module-actions > .app-button-primary:first-child{position:fixed;right:var(--fw-gap-4);bottom:calc(env(safe-area-inset-bottom) + 76px);z-index:95;width:56px;min-width:56px;height:56px;min-height:56px;padding:0;flex:none;justify-content:center;border-radius:var(--fw-round-pill);font-size:0;gap:0;box-shadow:var(--fw-shadow-modal)}
+  .app-shell .module-actions > .app-button-primary:first-child svg{width:26px;height:26px}
+  .app-shell .module-actions > .app-button-secondary{display:none}
+  /* Panel z przyciskami bez ramki, gdy został w nim tylko „+” */
+  .app-shell .module-page > .panel:has(> .module-actions):not(:has(.notice)):not(:has(.notes-view-switch)),
+  .app-shell .projects-list-pane > .panel:has(> .module-actions):not(:has(.notice)):not(:has(.notes-view-switch)){padding:0;margin:0;border:0;background:transparent;box-shadow:none;min-height:0}
+  .app-shell .module-page > .panel:has(> .module-actions):not(:has(.notice)):not(:has(.notes-view-switch)) > .module-actions,
+  .app-shell .projects-list-pane > .panel:has(> .module-actions):not(:has(.notice)):not(:has(.notes-view-switch)) > .module-actions{margin:0;min-height:0;height:0}
+  /* W otwartej notatce / projekcie (jeden ekran) „+” znika */
+  .app-shell .notes-note-open .module-actions > .app-button-primary:first-child,
+  .app-shell .projects-stacked:not(.projects-stack-list) .module-actions > .app-button-primary:first-child{display:none}
+}
+@media (max-width: 640px){
+  .app-shell.mobile-nav-open .module-actions > .app-button-primary:first-child{display:none}
+  /* Czat mieści się między nagłówkiem a dolnym paskiem (pole wiadomości zawsze widoczne) */
+  .app-shell .chat-module{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 160px);min-height:320px}
+}

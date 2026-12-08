@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { Menu, Search, Sun, Moon, SunMoon } from 'lucide-react';
 import { NotificationsBell } from './AppChrome.jsx';
-import { searchGlobalRecords } from '../services/globalSearchService';
-import { StatusPill } from '../shared/statusColors.jsx';
+import { NewItemMenu } from './NewItemMenu.jsx';
 
 export const COLOR_THEME_SEQUENCE = ['light', 'soft-dark', 'dark'];
 export const COLOR_THEME_LABELS = {
@@ -36,93 +35,8 @@ export function getColorThemeIcon(mode) {
   return Moon;
 }
 
-export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch, onOpenGlobalResult, onNavigate, allowedModuleIds = null }) {
-  const [searchGroups, setSearchGroups] = useState([]);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const searchRef = useRef(null);
-  const trimmedSearch = globalSearch.trim();
-  const flatResults = searchGroups.flatMap((group) => group.results.map((result) => ({ ...result, groupLabel: group.label })));
-
-  useEffect(() => {
-    if (trimmedSearch.length < 2) {
-      setSearchGroups([]);
-      setSearchLoading(false);
-      setActiveIndex(0);
-      return undefined;
-    }
-
-    let active = true;
-    setSearchLoading(true);
-    const timer = window.setTimeout(() => {
-      searchGlobalRecords(trimmedSearch, { allowedModuleIds }).then((groups) => {
-        if (!active) return;
-        setSearchGroups(groups.filter((group) => group.results.length));
-        setActiveIndex(0);
-      }).catch((error) => {
-        if (!active) return;
-        console.warn('Global search failed', error);
-        setSearchGroups([]);
-      }).finally(() => {
-        if (active) setSearchLoading(false);
-      });
-    }, 250);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [trimmedSearch, allowedModuleIds]);
-
-  useEffect(() => {
-    const handleOutside = (event) => {
-      if (searchRef.current?.contains(event.target)) return;
-      setSearchOpen(false);
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  const openResult = (result = flatResults[activeIndex]) => {
-    if (!result) return;
-    onOpenGlobalResult?.(result);
-    setSearchOpen(false);
-    setSearchGroups([]);
-    setActiveIndex(0);
-  };
-
-  const handleSearchKeyDown = (event) => {
-    if (event.key === 'Escape') {
-      setSearchOpen(false);
-      setActiveIndex(0);
-      return;
-    }
-    if (trimmedSearch.length < 2) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setSearchOpen(true);
-      if (!flatResults.length) return;
-      setActiveIndex((current) => Math.min(flatResults.length - 1, current + 1));
-      return;
-    }
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setSearchOpen(true);
-      if (!flatResults.length) return;
-      setActiveIndex((current) => Math.max(0, current - 1));
-      return;
-    }
-    if (event.key === 'Enter') {
-      if (flatResults.length) {
-        event.preventDefault();
-        openResult();
-      }
-    }
-  };
-
-  let renderedIndex = 0;
-
+export function Topbar({ onOpenMobileNav, module, onOpenSearch, onNavigate, allowedModuleIds = null }) {
+  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   return (
     <header className="topbar">
       <div className="topbar-title">
@@ -130,47 +44,12 @@ export function Topbar({ onOpenMobileNav, module, globalSearch, setGlobalSearch,
         <h1>{module.label}</h1>
       </div>
       <div className="topbar-actions">
-        <div className="global-search-wrapper" ref={searchRef}>
-          <div className={`global-search ${searchOpen && trimmedSearch.length >= 2 ? 'active' : ''}`}>
-            <Search size={18} />
-            <input
-              type="search"
-              name="fixer-global-search"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              data-1p-ignore="true"
-              data-lpignore="true"
-              data-form-type="other"
-              className="app-search-input"
-              value={globalSearch}
-              onChange={(event) => { setGlobalSearch(event.target.value); setSearchOpen(true); }}
-              onFocus={() => setSearchOpen(true)}
-              onKeyDown={handleSearchKeyDown}
-              placeholder="Szukaj globalnie: klient, sprzęt, serwis, wypożyczenie..."
-              aria-label="Szukaj globalnie"
-              aria-expanded={searchOpen && trimmedSearch.length >= 2}
-            />
-          </div>
-          {searchOpen && trimmedSearch.length >= 2 && <div className="global-search-dropdown">
-            {searchLoading && <div className="global-search-state">Szukam...</div>}
-            {!searchLoading && !flatResults.length && <div className="global-search-state">Brak wyników</div>}
-            {!searchLoading && searchGroups.map((group) => <div className="global-search-group" key={group.module}>
-              <div className="global-search-group-title">{group.label}</div>
-              {group.results.map((result) => {
-                const currentIndex = renderedIndex++;
-                const active = currentIndex === activeIndex;
-                return <button key={result.id} type="button" className={`global-search-result ${active ? 'active' : ''}`} onMouseEnter={() => setActiveIndex(currentIndex)} onMouseDown={(event) => { event.preventDefault(); openResult(result); }}>
-                  <span className="global-search-type">{result.recordType}</span>
-                  <span className="global-search-title">{result.title}</span>
-                  {result.status && <StatusPill value={result.status} />}
-                  <small>{result.description || '—'}</small>
-                </button>;
-              })}
-            </div>)}
-          </div>}
-        </div>
+        <button type="button" className="topbar-search-button" onClick={onOpenSearch} aria-label="Szukaj wszędzie" title="Szukaj wszędzie">
+          <Search size={17} aria-hidden="true" />
+          <span className="topbar-search-text">Szukaj wszędzie…</span>
+          <kbd className="topbar-search-kbd">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
+        <span className="topbar-new phone-hide"><NewItemMenu onNavigate={onNavigate} allowedModuleIds={allowedModuleIds} /></span>
         <NotificationsBell onNavigate={onNavigate} />
       </div>
     </header>
