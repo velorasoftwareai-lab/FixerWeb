@@ -474,13 +474,13 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
       footer={<>
         <div className="rental-card-footer-summary">
           <span><small>Pozycje</small><strong>{rentalSummary.items}</strong></span>
-          {!settlementOptional && <span><small>Netto</small><strong>{formatTermsAmount(financialTotals.totalNet) || '0,00'}</strong></span>}
+          {!settlementOptional && <span className="phone-hide"><small>Netto</small><strong>{formatTermsAmount(financialTotals.totalNet) || '0,00'}</strong></span>}
           {!settlementOptional && <span><small>Brutto</small><strong>{formatTermsAmount(financialTotals.totalGross) || '0,00'} zł</strong></span>}
           {settlementOptional && <span><small>Rozliczenie</small><strong>{form.rental_type}</strong></span>}
         </div>
-        {rental?.id && onRegisterReturn && rental.status !== 'returned' && getRentalBaseItems(rental).length > 0 && <ButtonSecondary onClick={() => onRegisterReturn(rental)}><CheckCircle2 size={16} />Zarejestruj zwrot</ButtonSecondary>}
-        {rental?.id && <ButtonSecondary onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}
-        <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>
+        {rental?.id && onRegisterReturn && rental.status !== 'returned' && getRentalBaseItems(rental).length > 0 && <ButtonSecondary onClick={() => onRegisterReturn(rental)}><CheckCircle2 size={16} /><span className="phone-hide">Zarejestruj zwrot</span><span className="phone-only">Zwrot</span></ButtonSecondary>}
+        {rental?.id && <ButtonSecondary className="phone-hide" onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}
+        <ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>
         <ButtonPrimary onClick={submit}><Save size={17} />Zapisz</ButtonPrimary>
       </>}
     >
@@ -491,7 +491,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
             <ClientChoiceCard client={selectedClient} onOpen={() => setClientCardOpen(true)} onChange={() => setClientPickerOpen(true)} />
           </div>
           <div className="rental-card-head-grid">
-            <FormField label="Numer"><AppInput value={form.rental_number} onChange={(event) => update('rental_number', event.target.value)} placeholder="automatycznie" /></FormField>
+            <FormField className="phone-hide" label="Numer"><AppInput value={form.rental_number} onChange={(event) => update('rental_number', event.target.value)} placeholder="automatycznie" /></FormField>
             <FormField label="Typ wypożyczenia">
               <AppSelect value={form.rental_type} onChange={(event) => update('rental_type', event.target.value)}>
                 {safeRentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}

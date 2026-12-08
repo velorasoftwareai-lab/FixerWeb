@@ -15,6 +15,7 @@ import { formatServiceMoney, generateServiceNumber } from './serviceHelpers.js';
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { demoUser } from '../../shared/users.js';
 import { humanizeError } from '../../shared/validation.js';
+import { useIsPhone } from '../../shared/useMediaQuery.js';
 
 export function formatServiceDateTime(value) {
   if (!value) return '—';
@@ -46,6 +47,8 @@ export function buildServiceEstimateItems(order) {
 
 export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', onClose, onSave, onDocument, onRelease }) {
   const [activeTab, setActiveTab] = useState('basic');
+  // Telefon: tylko podstawowe pola i przyciski. Pełny zestaw zostaje na komputerze.
+  const isPhone = useIsPhone();
   const [form, setForm] = useState(() => ({
     service_number: order?.service_number || generateServiceNumber(existingRows),
     claim_type: order?.claim_type || 'Pogwarancyjna',
@@ -313,7 +316,9 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     { id: 'estimate', label: 'Kosztorys', count: form.estimate_items.length },
     { id: 'external', label: 'Serwis zewnętrzny', count: form.external_service ? 1 : 0, dot: true },
     { id: 'notes', label: 'Notatki i załączniki', count: form.attachments.length }
-  ];
+  ].filter((tab) => !isPhone || ['basic', 'progress', 'estimate'].includes(tab.id));
+  const visibleTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : 'basic';
+  const desk = (node) => (isPhone ? null : node);
   const field = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppInput type={props.type || 'text'} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
   const area = (key, label, props = {}) => <FormField className={props.span ? `sc-span-${props.span}` : ''} label={label} required={props.required}><AppTextarea rows={props.rows || 3} value={form[key] ?? ''} onChange={(event) => update(key, event.target.value)} placeholder={props.placeholder} /></FormField>;
 
@@ -327,14 +332,14 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     description={deviceSummary || 'Uzupełnij klienta, urządzenie i opis usterki.'}
     onClose={onClose}
     footer={<>
-      <div className="service-card-footer-summary">
+      {!isPhone && <div className="service-card-footer-summary">
         <span><small>Status</small><StatusPill value={form.status} /></span>
         <span><small>Kosztorys</small><strong>{formatServiceMoney(calculatedTotal)}</strong></span>
-      </div>
-      {isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'acceptance')}><FileText size={15} />Przyjęcie</ButtonSecondary>}
-      {isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'release')}><FileText size={15} />Wydanie</ButtonSecondary>}
-      {isSaved && !isClosed && onRelease && <ButtonSecondary onClick={() => onRelease(currentRecord())}><CheckCircle2 size={15} />Wydaj klientowi</ButtonSecondary>}
-      <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>
+      </div>}
+      {!isPhone && isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'acceptance')}><FileText size={15} />Przyjęcie</ButtonSecondary>}
+      {!isPhone && isSaved && onDocument && <ButtonSecondary onClick={() => onDocument(currentRecord(), 'release')}><FileText size={15} />Wydanie</ButtonSecondary>}
+      {isSaved && !isClosed && onRelease && <ButtonSecondary onClick={() => onRelease(currentRecord())}><CheckCircle2 size={15} />{isPhone ? 'Wydaj' : 'Wydaj klientowi'}</ButtonSecondary>}
+      {!isPhone && <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>}
       <ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary>
     </>}
   >
@@ -342,6 +347,10 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     <div className="service-card-head">
       <div className="service-card-client"><ClientChoiceCard client={selectedClient} onOpen={() => setClientCardOpen(true)} onChange={() => setClientPickerOpen(true)} className="service-client-chip" /></div>
       <div className="service-card-head-grid">
+        {isPhone ? <>
+        <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
+        {field('planned_date', 'Planowany termin', { type: 'date' })}
+        </> : <>
         {field('service_number', 'Numer zlecenia')}
         <FormField label="Typ zgłoszenia"><AppSelect value={form.claim_type} onChange={(event) => update('claim_type', event.target.value)}><option>Gwarancyjna</option><option>Pogwarancyjna</option></AppSelect></FormField>
         <FormField label="Status"><AppSelect value={form.status} onChange={(event) => update('status', event.target.value)}>{serviceStatuses.map((status) => <option key={status} value={status}>{status}</option>)}</AppSelect></FormField>
@@ -350,13 +359,24 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         {field('planned_date', 'Planowany termin', { type: 'date' })}
         {field('completed_date', 'Data wydania', { type: 'date' })}
         <FormField label="Stan przy przyjęciu"><AppSelect value={form.intake_condition} onChange={(event) => update('intake_condition', event.target.value)}>{conditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
+        </>}
       </div>
     </div>
     <AppTabs className="record-tabs rentals-view-tabs service-card-tabs" aria-label="Sekcje zlecenia serwisowego">
-      {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && !tab.dot && <span className="tab-count">{tab.count}</span>}{tab.count > 0 && tab.dot && <span className="tab-dot" aria-label="uzupełnione" />}</button>)}
+      {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={visibleTab === tab.id} className={visibleTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}{tab.count > 0 && !tab.dot && <span className="tab-count">{tab.count}</span>}{tab.count > 0 && tab.dot && <span className="tab-dot" aria-label="uzupełnione" />}</button>)}
     </AppTabs>
     <div className="service-card-body">
-      {activeTab === 'basic' && <div className="service-card-form">
+      {visibleTab === 'basic' && <div className="service-card-form">
+        {isPhone && <section className="service-card-section">
+          <h3 className="service-card-section-title">Szczegóły zlecenia</h3>
+          <div className="service-card-grid sc-phone-pairs">
+        <FormField label="Priorytet"><AppSelect value={form.priority} onChange={(event) => update('priority', event.target.value)}>{servicePriorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}</AppSelect></FormField>
+        <FormField label="Typ zgłoszenia"><AppSelect value={form.claim_type} onChange={(event) => update('claim_type', event.target.value)}><option>Gwarancyjna</option><option>Pogwarancyjna</option></AppSelect></FormField>
+        {field('accepted_date', 'Data przyjęcia', { type: 'date' })}
+        {field('completed_date', 'Data wydania', { type: 'date' })}
+        <FormField label="Stan przy przyjęciu"><AppSelect value={form.intake_condition} onChange={(event) => update('intake_condition', event.target.value)}>{conditions.map((condition) => <option key={condition} value={condition}>{condition}</option>)}</AppSelect></FormField>
+          </div>
+        </section>}
         <section className="service-card-section">
           <div className="service-card-section-head">
             <h3 className="service-card-section-title">Urządzenie klienta</h3>
@@ -367,13 +387,13 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
               {form.equipment_id && <AppButton variant="ghost" size="sm" onClick={clearEquipmentLink} aria-label="Odłącz od magazynu" title="Odłącz od magazynu"><Unlink size={14} /></AppButton>}
             </div>
           </div>
-          <div className="service-card-grid">
+          <div className="service-card-grid sc-phone-pairs">
             {field('customer_device_name', 'Nazwa urządzenia', { span: 2, required: true, placeholder: 'np. Kamera Sony PXW-Z190' })}
             {field('customer_device_brand', 'Marka')}
             {field('customer_device_model', 'Model')}
-            <FormField label="Kategoria"><AppSelect value={form.customer_device_category} onChange={(event) => update('customer_device_category', event.target.value)}><option value="">Wybierz</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></FormField>
+            {desk(<FormField label="Kategoria"><AppSelect value={form.customer_device_category} onChange={(event) => update('customer_device_category', event.target.value)}><option value="">Wybierz</option>{categories.map((category) => <option key={category} value={category}>{category}</option>)}</AppSelect></FormField>)}
             {field('customer_device_serial', 'Numer seryjny', { span: 2 })}
-            {field('customer_device_code', 'Kod / numer')}
+            {desk(field('customer_device_code', 'Kod / numer'))}
           </div>
         </section>
         <section className="service-card-section">
@@ -381,13 +401,13 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
           <div className="service-card-grid">
             {area('fault_description', 'Opis usterki (zgłoszenie klienta)', { span: 2, required: true, rows: 4, placeholder: 'Co zgłasza klient?' })}
             {area('diagnosis', 'Diagnoza serwisu', { span: 2, rows: 4, placeholder: 'Co ustalił serwis?' })}
-            {area('intake_accessories', 'Akcesoria przyjęte z urządzeniem', { span: 2, rows: 2, placeholder: 'np. zasilacz, futerał, karta pamięci' })}
-            {area('intake_visual_notes', 'Stan wizualny / uwagi', { span: 2, rows: 2, placeholder: 'np. rysy na obudowie, brak zaślepki' })}
+            {desk(area('intake_accessories', 'Akcesoria przyjęte z urządzeniem', { span: 2, rows: 2, placeholder: 'np. zasilacz, futerał, karta pamięci' }))}
+            {desk(area('intake_visual_notes', 'Stan wizualny / uwagi', { span: 2, rows: 2, placeholder: 'np. rysy na obudowie, brak zaślepki' }))}
           </div>
         </section>
       </div>}
 
-      {activeTab === 'progress' && <div className="service-card-form">
+      {visibleTab === 'progress' && <div className="service-card-form">
         {progressNotice && <AppNotice variant="warning">{progressNotice}</AppNotice>}
         <section className="service-card-section">
           <div className="service-progress-compose">
@@ -422,7 +442,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         </section>
       </div>}
 
-      {activeTab === 'estimate' && <div className="service-card-form">
+      {visibleTab === 'estimate' && <div className="service-card-form">
         <section className="service-card-section">
           <div className="service-estimate-table" role="table" aria-label="Pozycje kosztorysu">
             <div className="service-estimate-row is-head" role="row"><span role="columnheader">Pozycja</span><span role="columnheader">Kwota</span><span /></div>
@@ -444,7 +464,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         </section>
       </div>}
 
-      {activeTab === 'external' && <div className="service-card-form">
+      {visibleTab === 'external' && <div className="service-card-form">
         <section className="service-card-section">
           <h3 className="service-card-section-title">Naprawa w serwisie zewnętrznym</h3>
           <div className="service-card-grid">
@@ -458,7 +478,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         </section>
       </div>}
 
-      {activeTab === 'notes' && <div className="service-card-form">
+      {visibleTab === 'notes' && <div className="service-card-form">
         <section className="service-card-section">
           <div className="service-card-grid">
             {area('work_performed', 'Wykonane czynności (trafia na dokument wydania)', { span: 2, rows: 6 })}

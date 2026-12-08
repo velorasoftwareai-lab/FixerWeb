@@ -148,3 +148,11 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - Zakładki widoku listy (Aktywne / Po terminie / Zakończone…) mają klasę `module-view-tabs`. Na telefonie są ukryte, a ten sam wybór jest polem `PhoneViewSelect` w pasku filtrów (zaraz po polu Szukaj). Przy pasku zostaje jeden rząd: szukaj + „Filtry”. `FilterToggle active` pokazuje kropkę, gdy wybrany jest inny widok niż domyślny.
 - Na telefonie i tablecie (≤1024 px) nie ma bocznych paneli szczegółów ani zwijanych pasków. Klik w pozycję otwiera ją na pełnym ekranie, na górze przycisk powrotu „‹ Nazwa listy”. Wzór: Notatki (`notes-fullscreen-layout`) i Zadania i projekty (`projects-stacked`: lista → projekt → zadanie).
 - Status na karcie zawsze w jednej linii.
+
+## 6g. Telefon: kompaktowe okna (tylko podstawy)
+- Telefon pokazuje podstawowe pola i akcje. Pełny zestaw zostaje na komputerze. Dane ukrytych pól się nie zmieniają.
+- W stopce okna na telefonie nie ma „Anuluj/Zamknij” (zamyka X w nagłówku): taki przycisk dostaje `phone-hide`. Pusta stopka sama znika. Przyciski stopki stoją w jednym rzędzie, krótkie etykiety (`phone-only` / `phone-hide` na fragmentach tekstu, np. „Zwrot”, „Wydaj”, „Dane”).
+- Dokumenty (PDF, umowy) i podsumowania w stopce: tylko komputer.
+- Zlecenie serwisowe na telefonie: nagłówek = klient + Status + Planowany termin; zakładki Zlecenie/Postępy/Kosztorys; reszta pól w „Szczegóły zlecenia”.
+- Siatka pól w oknach (`service-card-grid`) na telefonie: krótkie pola parami, długie (span, textarea, data z godziną) na całą szerokość.
+- Na telefonie nie ma widocznych pasków przewijania.

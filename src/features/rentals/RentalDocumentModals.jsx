@@ -72,7 +72,7 @@ export function DocumentPreviewModal({ html, title = 'Podgląd dokumentu', onClo
     title={title}
     onClose={onClose}
     footer={<>
-      <ButtonSecondary onClick={onClose}>Zamknij</ButtonSecondary>
+      <ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>
       <ButtonSecondary onClick={runGeneratePdf}><FileText size={16} />Generuj PDF</ButtonSecondary>
       <ButtonSecondary onClick={runPrint}><Printer size={16} />Drukuj</ButtonSecondary>
       <ButtonPrimary onClick={runDownload}><Download size={16} />Pobierz PDF</ButtonPrimary>
@@ -114,7 +114,7 @@ export function RentalAgreementModal({ rental, onClose }) {
       eyebrow="Dokument"
       title="Umowa wypożyczenia sprzętu"
       onClose={onClose}
-      footer={<ButtonSecondary onClick={onClose}>Zamknij</ButtonSecondary>}
+      footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>}
     >
       <EmptyState title="Ładowanie danych dokumentu" description="Poczekaj na synchronizację ustawień dokumentów z bazą, a następnie otwórz umowę ponownie." />
     </ResizableModalFrame>;
@@ -131,7 +131,7 @@ export function RentalAgreementModal({ rental, onClose }) {
       eyebrow="Dokument"
       title="Umowa wypożyczenia sprzętu"
       onClose={onClose}
-      footer={<ButtonSecondary onClick={onClose}>Zamknij</ButtonSecondary>}
+      footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>}
     >
       <EmptyState title="Nie można przygotować umowy" description="Umowa wymaga wybranego klienta i przynajmniej jednej pozycji sprzętu." />
     </ResizableModalFrame>;

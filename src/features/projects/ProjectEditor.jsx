@@ -363,7 +363,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
 
   return <>
     <ResizableModalFrame className="project-card service-card" storageKey="fixer-project-card" defaultSize={{ width: 900, height: 700 }} minSize={{ width: 640, height: 480 }} eyebrow="Projekt" title={isNew ? 'Nowy projekt' : String(project?.name || 'Projekt bez nazwy')} onClose={onClose}
-      footer={<><ButtonSecondary onClick={onClose} disabled={busy}>Anuluj</ButtonSecondary>{canSaveProject && <ButtonPrimary onClick={handleSave} disabled={busy}><Save size={15} />{isNew ? 'Utwórz projekt' : 'Zapisz'}</ButtonPrimary>}</>}>
+      footer={<><ButtonSecondary className="phone-hide" onClick={onClose} disabled={busy}>Anuluj</ButtonSecondary>{canSaveProject && <ButtonPrimary onClick={handleSave} disabled={busy}><Save size={15} />{isNew ? 'Utwórz projekt' : 'Zapisz'}</ButtonPrimary>}</>}>
       {notice && <div className="notice">{notice}</div>}
       {tabs.length > 1 && <AppTabs className="record-tabs rentals-view-tabs service-card-tabs" aria-label="Sekcje projektu">
         {tabs.map((tab) => <button key={tab.id} type="button" aria-selected={activeTab === tab.id} className={activeTab === tab.id ? 'active' : ''} onClick={() => setActiveTab(tab.id)}>{tab.label}</button>)}

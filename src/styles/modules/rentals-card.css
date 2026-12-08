@@ -78,6 +78,7 @@
   .modal-card.rental-card .rental-card-items-actions > *{flex:1}
   .modal-card.rental-card .rental-card-footer-summary{width:100%;justify-content:space-between}
   .modal-card.rental-card .ds-modal-footer{flex-wrap:wrap}
+  .modal-card.rental-card .ds-modal-footer > button{flex:1 1 0;min-width:0}
   .modal-card.rental-card .app-form-field input,.modal-card.rental-card .app-form-field select{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
 }
 

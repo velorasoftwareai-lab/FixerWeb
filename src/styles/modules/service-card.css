@@ -108,14 +108,24 @@
   .modal-card.service-card .service-card-body{overflow:visible;min-height:auto;padding-right:0}
   .modal-card.service-card .service-card-tabs{overflow-x:auto;flex-wrap:nowrap}
   .modal-card.service-card .service-card-section-head{align-items:flex-start}
-  .modal-card.service-card .ds-modal-footer > button{flex:1 1 calc(50% - var(--fw-gap-2));min-width:0}
-  .modal-card.service-card .ds-modal-footer > button:last-child{flex-basis:100%}
+  .modal-card.service-card .ds-modal-footer{flex-wrap:nowrap}
+  .modal-card.service-card .ds-modal-footer > button{flex:1 1 0;min-width:0}
   .modal-card.service-card .service-card-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .modal-card.service-card .service-card-grid{grid-template-columns:minmax(0,1fr)}
+  /* Telefon: krótkie pola parami (status + priorytet, daty), długie na całą szerokość */
+  .modal-card.service-card .service-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modal-card.service-card .service-card-grid > .sc-span-2,
-  .modal-card.service-card .service-card-grid > .sc-span-4{grid-column:auto}
+  .modal-card.service-card .service-card-grid > .sc-span-3,
+  .modal-card.service-card .service-card-grid > .sc-span-4,
+  .modal-card.service-card .service-card-grid > :has(textarea),
+  .modal-card.service-card .service-card-grid > :has(input[type="datetime-local"]),
+  .modal-card.service-card .service-card-grid > :last-child:nth-child(odd){grid-column:1 / -1}
   .modal-card.service-card .service-progress-compose{grid-template-columns:minmax(0,1fr)}
   .modal-card.service-card .service-estimate-row{grid-template-columns:minmax(0,1fr) 120px 40px}
+  .modal-card.service-card .service-estimate-row.is-head{display:none}
+  .modal-card.service-card .service-estimate-row.is-new{grid-template-columns:minmax(0,1fr) auto}
+  .modal-card.service-card .service-estimate-row.is-new > .app-input{grid-column:1 / -1}
+  .modal-card.service-card .service-estimate-summary{flex-direction:column;align-items:stretch;gap:var(--fw-gap-2)}
+  .modal-card.service-card .service-estimate-total{display:flex;justify-content:space-between;align-items:baseline}
   .modal-card.service-card .service-attachment-add{grid-template-columns:minmax(0,1fr)}
   .modal-card.service-card .service-card-footer-summary{width:100%;justify-content:space-between}
   .modal-card.service-card input.app-input,.modal-card.service-card select.app-input{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
