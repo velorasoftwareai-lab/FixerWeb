@@ -7,7 +7,7 @@ Teraz `main.jsx` tylko uruchamia aplikację, a kod jest podzielony na foldery:
 | --- | --- |
 | `src/app/` | Główny układ: `App.jsx` (stan aplikacji, logowanie, przełączanie modułów), `Topbar.jsx` (wyszukiwarka, motyw, powiadomienia), `Sidebar.jsx`, `LoginScreen.jsx`, `AppChrome.jsx` (dzwonek powiadomień, obsługa błędów), `uiTheme.js` (motywy kolorów), `notifications.js`, `navigation.js` (lista modułów i uprawnienia) |
 | `src/features/<moduł>/` | Ekrany poszczególnych modułów: `dashboard`, `clients`, `equipment`, `rentals`, `service`, `calendar`, `projects`, `notes`, `organizer`, `settings`. Pliki `*Module.jsx` to główny ekran modułu, `*Editor.jsx` to okna edycji, `*Helpers.js` to obliczenia bez wyglądu |
-| `src/documents/` | Dokumenty do druku: szablony (`documentTemplates.js`), projektant układu (`designerLayout.js`), składanie HTML do druku (`documentRender.js`), ustawienia i numeracja |
+| `src/documents/` | Dokumenty do druku: jeden wspólny wzór (`printDocument.js` — nagłówek, strony, sekcje, podpisy, stopka; 6 dokumentów), ich ustawienia (`printDocumentSettings.js`, klucz `print_documents` w app_settings), numeracja (`documentSettings.js`, `numbering.js`) i stare ustawienia zachowane dla zgodności (`documentTemplates.js`) |
 | `src/shared/` | Elementy wspólne dla wielu modułów: `DataTable.jsx`, okna (`dialogs.jsx`, `floatingModal.jsx`), eksport CSV/PDF, walidacja, kolory statusów |
 | `src/services/` | Odczyt i zapis w bazie Supabase (bez zmian) |
 | `src/design-system/` | Standard wyglądu: tokeny (tokens.css), przyciski, pola, okna, kafelki — zasady w `docs/STANDARD_WYGLADU.md` |

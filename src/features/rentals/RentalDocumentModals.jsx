@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Download, FileText, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { ButtonPrimary, ButtonSecondary, EmptyState } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { isAppSettingsHydrated } from '../../services/appSettingsService';
-import { buildRentalAgreementDocumentHtml, prepareServiceDocumentPrintHtml } from '../../documents/documentRender.js';
+import { buildPrintDocumentHtml } from '../../documents/printDocument.js';
+import { getPrintDocumentKind } from '../../documents/printDocumentSettings.js';
 import { canCreateRentalAgreement } from './rentalAgreement.js';
-import { normalizeFileNamePart, printHtmlInIframe } from '../../shared/exportTable.js';
+import { printHtmlInIframe } from '../../shared/exportTable.js';
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 
 export function DocumentPreviewModal({ html, title = 'Podgląd dokumentu', onClose, onPrint = null, onDownload = null, onGeneratePdf = null }) {
@@ -59,9 +60,8 @@ export function DocumentPreviewModal({ html, title = 'Podgląd dokumentu', onClo
         ? 0.75
         : 1;
 
+  // Jeden przycisk: okno drukowania przeglądarki pozwala wydrukować albo zapisać PDF.
   const runPrint = () => (onPrint ?? (() => printHtmlInIframe(html)))();
-  const runDownload = () => (onDownload ?? (() => printHtmlInIframe(html)))();
-  const runGeneratePdf = () => (onGeneratePdf ?? (() => printHtmlInIframe(html)))();
 
   return <ResizableModalFrame
     className="document-preview-modal"
@@ -73,9 +73,7 @@ export function DocumentPreviewModal({ html, title = 'Podgląd dokumentu', onClo
     onClose={onClose}
     footer={<>
       <ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>
-      <ButtonSecondary onClick={runGeneratePdf}><FileText size={16} />Generuj PDF</ButtonSecondary>
-      <ButtonSecondary onClick={runPrint}><Printer size={16} />Drukuj</ButtonSecondary>
-      <ButtonPrimary onClick={runDownload}><Download size={16} />Pobierz PDF</ButtonPrimary>
+      <ButtonPrimary onClick={runPrint}><Printer size={16} />Drukuj / zapisz PDF</ButtonPrimary>
     </>}
   >
     <div className="document-preview-toolbar">
@@ -95,54 +93,36 @@ export function DocumentPreviewModal({ html, title = 'Podgląd dokumentu', onClo
   </ResizableModalFrame>;
 }
 
-export function RentalAgreementModal({ rental, onClose }) {
+// Podgląd i wydruk każdego dokumentu (wspólny wzór z src/documents/printDocument.js).
+export function PrintDocumentModal({ kindId, record, client = null, onClose }) {
   const documentSettingsReady = !isSupabaseConfigured || isAppSettingsHydrated();
-  const previewHtml = useMemo(
-    () => (documentSettingsReady ? buildRentalAgreementDocumentHtml(rental, { preview: true }) : ''),
-    [rental, documentSettingsReady]
+  const kind = getPrintDocumentKind(kindId);
+  const html = useMemo(
+    () => (documentSettingsReady && record ? buildPrintDocumentHtml(kind.id, record, { client }) : ''),
+    [kind.id, record, client, documentSettingsReady]
   );
-  const printHtml = useMemo(
-    () => prepareServiceDocumentPrintHtml(previewHtml, `Umowa_wypozyczenia_${normalizeFileNamePart(rental?.rental_number || 'DOC')}.pdf`),
-    [previewHtml, rental]
-  );
-  if (!documentSettingsReady) {
+  const blocked = !documentSettingsReady
+    ? ['Ładowanie danych dokumentu', 'Poczekaj chwilę, aż ustawienia dokumentów wczytają się z bazy, i otwórz dokument ponownie.']
+    : (kind.group === 'Wypożyczenia' && !canCreateRentalAgreement(record))
+      ? ['Nie można przygotować dokumentu', 'Dokument wymaga wybranego klienta i przynajmniej jednej pozycji sprzętu.']
+      : null;
+  if (blocked) {
     return <ResizableModalFrame
       className="rental-agreement-modal"
       storageKey="fixer-rental-agreement-modal"
       defaultSize={{ width: 640, height: 420 }}
       minSize={{ width: 480, height: 320 }}
       eyebrow="Dokument"
-      title="Umowa wypożyczenia sprzętu"
+      title={kind.label}
       onClose={onClose}
       footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>}
     >
-      <EmptyState title="Ładowanie danych dokumentu" description="Poczekaj na synchronizację ustawień dokumentów z bazą, a następnie otwórz umowę ponownie." />
+      <EmptyState title={blocked[0]} description={blocked[1]} />
     </ResizableModalFrame>;
   }
-  const disabled = !canCreateRentalAgreement(rental);
-  const printDocument = () => printHtmlInIframe(printHtml);
+  return <DocumentPreviewModal html={html} title={kind.label} onClose={onClose} />;
+}
 
-  if (disabled) {
-    return <ResizableModalFrame
-      className="rental-agreement-modal"
-      storageKey="fixer-rental-agreement-modal"
-      defaultSize={{ width: 640, height: 420 }}
-      minSize={{ width: 480, height: 320 }}
-      eyebrow="Dokument"
-      title="Umowa wypożyczenia sprzętu"
-      onClose={onClose}
-      footer={<ButtonSecondary className="phone-hide" onClick={onClose}>Zamknij</ButtonSecondary>}
-    >
-      <EmptyState title="Nie można przygotować umowy" description="Umowa wymaga wybranego klienta i przynajmniej jednej pozycji sprzętu." />
-    </ResizableModalFrame>;
-  }
-
-  return <DocumentPreviewModal
-    html={previewHtml}
-    title="Umowa wypożyczenia sprzętu"
-    onClose={onClose}
-    onPrint={printDocument}
-    onDownload={printDocument}
-    onGeneratePdf={printDocument}
-  />;
+export function RentalAgreementModal({ rental, onClose }) {
+  return <PrintDocumentModal kindId="rentalAgreement" record={rental} onClose={onClose} />;
 }

@@ -263,7 +263,7 @@ export async function updateRentalRecord(id, rental, items = []) {
   return fetchRentalRecord(id);
 }
 
-export async function registerRentalReturn(id, returnedItemIds = [], closeRental = false) {
+export async function registerRentalReturn(id, returnedItemIds = [], closeRental = false, returnDetails = {}) {
   if (!isSupabaseConfigured) {
     return { data: null, error: new Error('Supabase nie jest skonfigurowany') };
   }
@@ -301,6 +301,17 @@ export async function registerRentalReturn(id, returnedItemIds = [], closeRental
       .update({ status: 'returned', returned_at: now, updated_at: now })
       .in('id', targetItemIds);
     if (returnItemsError) return { data: null, error: returnItemsError };
+    // Stan i uwagi z okna zwrotu trafiają do pozycji (potrzebne w protokole zwrotu).
+    for (const itemId of targetItemIds) {
+      const detail = returnDetails?.[itemId];
+      if (!detail) continue;
+      const patch = {};
+      if (String(detail.condition ?? '').trim()) patch.condition_in = String(detail.condition).trim();
+      if (String(detail.notes ?? '').trim()) patch.damage_notes = String(detail.notes).trim();
+      if (!Object.keys(patch).length) continue;
+      const { error: detailError } = await supabase.from('rental_items').update(patch).eq('id', itemId);
+      if (detailError) return { data: null, error: detailError };
+    }
   }
 
   const closed = closeRental && fullyReturned;

@@ -5,7 +5,8 @@ export const APP_SETTING_KEYS = {
   documentSettings: 'document_settings',
   rentalNumbering: 'rental_numbering',
   documentTemplates: 'document_templates',
-  documentDesigner: 'document_designer'
+  documentDesigner: 'document_designer',
+  printDocuments: 'print_documents'
 };
 
 const LOCAL_STORAGE_KEYS = {
@@ -13,7 +14,8 @@ const LOCAL_STORAGE_KEYS = {
   [APP_SETTING_KEYS.documentSettings]: 'fixer-document-settings',
   [APP_SETTING_KEYS.rentalNumbering]: 'fixer-rental-numbering',
   [APP_SETTING_KEYS.documentTemplates]: 'fixer:document-templates',
-  [APP_SETTING_KEYS.documentDesigner]: 'fixer:document-designer'
+  [APP_SETTING_KEYS.documentDesigner]: 'fixer:document-designer',
+  [APP_SETTING_KEYS.printDocuments]: 'fixer:print-documents'
 };
 
 const cache = {};

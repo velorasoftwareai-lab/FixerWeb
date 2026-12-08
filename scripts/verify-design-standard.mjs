@@ -9,7 +9,7 @@
 // 3. Zachowanie (pliki .jsx/.js): okna tylko przez wspólne komponenty
 //    (ModalFrame, ResizableModalFrame, FloatingPanelWindow), pytania i komunikaty
 //    przez askConfirm/showMessage/ConfirmDialog (nie alert/confirm przeglądarki),
-//    kafelek klienta tylko przez ClientChoiceCard.
+//    kafelek klienta tylko przez ClientChoiceCard, wydruki tylko przez wspólny wzór dokumentów.
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -100,6 +100,11 @@ const BEHAVIOUR_RULES = [
     pattern: />\s*Zmień\s*</,
     allow: /^src\/features\/rentals\/RentalPickers\.jsx$/,
     message: 'własny kafelek klienta → użyj ClientChoiceCard (klik = kartoteka, „Zmień” = wybór)'
+  },
+  {
+    pattern: /<!DOCTYPE html>/i,
+    allow: /^src\/(documents\/printDocument\.js|shared\/exportTable\.js)$/,
+    message: 'własny wydruk → dokumenty tylko przez buildPrintDocumentHtml (src/documents/printDocument.js), tabele przez exportTableToPdf'
   }
 ];
 

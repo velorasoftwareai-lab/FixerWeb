@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Barcode, FileText, FolderOpen, Plus, Save, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Barcode, FolderOpen, Plus, Save, Trash2, X } from 'lucide-react';
 import { AppInput, AppSelect, ButtonPrimary, ButtonSecondary, FormField, SectionPanel, EmptyState, AppNotice } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord } from '../../services/clientsService';
@@ -14,6 +14,7 @@ import { RENTAL_SELECTED_EQUIPMENT_COLUMNS, RENTAL_SELECTED_EQUIPMENT_TABLE_KEY 
 import { buildInitialRentalItemPrices, computeRentalFinancialTotals, formatPolishMoneyAmount, getEquipmentDefaultRentalPrice, getRentalBaseItems, getRentalItemEquipmentId, normalizeRentalItemPriceDraft, roundRentalMoney } from './rentalMoney.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { addDaysToIsoDate } from '../../shared/companyFormatting.js';
+import { DocumentsMenu } from '../../shared/DocumentsMenu.jsx';
 import { ResizableModalFrame, getSafeMenuPosition, useRentalItemsSectionHeight } from '../../shared/floatingModal.jsx';
 import { humanizeError } from '../../shared/validation.js';
 
@@ -63,7 +64,7 @@ export function RentalItemPriceInput({ value, onChange, disabled = false }) {
   );
 }
 
-export function RentalEditor({ rental, nextRentalNumber = '', clients, equipmentRows, rentalTypes = getActiveConfigDictionaryNames('rentalTypes'), rentalSettings = getRentalNumberingSettings(), onClose, onSave, onAgreement, onRegisterReturn = null }) {
+export function RentalEditor({ rental, nextRentalNumber = '', clients, equipmentRows, rentalTypes = getActiveConfigDictionaryNames('rentalTypes'), rentalSettings = getRentalNumberingSettings(), onClose, onSave, onDocument, onRegisterReturn = null }) {
   const selectedBaseItems = getRentalBaseItems(rental);
   const initialManualItems = selectedBaseItems
     .filter((item) => !item.equipment_id)
@@ -479,7 +480,11 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
           {settlementOptional && <span><small>Rozliczenie</small><strong>{form.rental_type}</strong></span>}
         </div>
         {rental?.id && onRegisterReturn && rental.status !== 'returned' && getRentalBaseItems(rental).length > 0 && <ButtonSecondary onClick={() => onRegisterReturn(rental)}><CheckCircle2 size={16} /><span className="phone-hide">Zarejestruj zwrot</span><span className="phone-only">Zwrot</span></ButtonSecondary>}
-        {rental?.id && <ButtonSecondary className="phone-hide" onClick={() => onAgreement?.(rental)} disabled={!canCreateRentalAgreement(rental)}><FileText size={16} />Umowa</ButtonSecondary>}
+        {rental?.id && onDocument && <DocumentsMenu up className="phone-hide" disabled={!canCreateRentalAgreement(rental)} items={[
+          { key: 'agreement', label: 'Umowa wypożyczenia', onClick: () => onDocument('rentalAgreement', rental) },
+          { key: 'issue', label: 'Protokół wydania', onClick: () => onDocument('issueProtocol', rental) },
+          { key: 'return', label: 'Protokół zwrotu', disabled: !getRentalBaseItems(rental).some((item) => item.status && item.status !== 'issued'), hint: 'Dostępny po zarejestrowaniu zwrotu', onClick: () => onDocument('returnProtocol', rental) }
+        ]} />}
         <ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>
         <ButtonPrimary onClick={submit}><Save size={17} />Zapisz</ButtonPrimary>
       </>}
