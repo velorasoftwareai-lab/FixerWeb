@@ -86,14 +86,15 @@ function clientBlock(client = {}, fallbackName = '') {
 function documentCss(accent) {
   return `
 ${collectInterFontFaceCss()}
-@page { size: A4; margin: 14mm 15mm 20mm; }
-@page { @bottom-right { content: "Strona " counter(page) " z " counter(pages); vertical-align: top; padding-top: 3mm; font: 7pt/1.35 Inter, Arial, sans-serif; color: #8a93a3; } }
+/* Margines strony 0: przeglądarka nie dokleja wtedy własnego nagłówka i stopki (nazwa pliku, data, adres). */
+@page { size: A4; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: #fff; }
 body { font-family: "Inter Variable", Inter, "Segoe UI", Arial, sans-serif; color: #111827; font-size: 9pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc { --accent: ${accent}; --tint: color-mix(in srgb, var(--accent) 8%, #fff); --line: #d6dbe4; }
 html, body { height: auto; }
-@media screen { body { padding: 14mm 15mm 20mm; } }
+body { padding: 0; }
+.doc { padding: 14mm 15mm 22mm; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; padding-bottom: 4mm; border-bottom: 0.7mm solid var(--accent); }
 .co { min-width: 0; }
 .co img { display: block; max-height: 15mm; max-width: 62mm; object-fit: contain; margin-bottom: 2mm; }
@@ -136,8 +137,8 @@ ol.terms li { margin-bottom: 1mm; break-inside: avoid; }
 .sig div { padding-top: 12mm; }
 .sig div span { display: block; border-top: 1px solid #9aa3b2; padding-top: 1.5mm; text-align: center; font-size: 7.5pt; color: #5b6474; }
 .ft { display: flex; justify-content: space-between; gap: 6mm; padding-top: 2.4mm; border-top: 1px solid #e2e5ea; font-size: 7pt; color: #8a93a3; }
-@media print { .ft { display: none; } }
-@media screen { body { position: relative; min-height: 297mm; box-sizing: border-box; } .ft { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; } }
+@media screen { body { position: relative; min-height: 297mm; } .ft { position: absolute; left: 15mm; right: 15mm; bottom: 8mm; } }
+@media print { .ft { position: fixed; left: 15mm; right: 15mm; bottom: 8mm; } }
 .ft div:last-child { text-align: right; }
 `;
 }
@@ -186,14 +187,9 @@ export function renderPrintDocumentHtml(doc, { config, look, company = getCompan
     look?.showBankAccount !== false && company.bankAccount ? `Konto: ${company.bankAccount}` : ''
   ]);
   const footerRight = compactLines(String(company.documentFooter ?? '').split('\n'));
-  const pageNumbers = look?.showPageNumbers === false ? '@page { @bottom-right { content: none; } }' : '';
-  // Stopka firmy w marginesie strony: nie zajmuje miejsca na treść i nigdy nie tworzy osobnej kartki.
-  const footerPrint = [...footerLeft, ...footerRight].length
-    ? `@page { @bottom-left { content: ${cssString([...footerLeft, ...footerRight].join('\n'))}; white-space: pre-wrap; vertical-align: top; padding-top: 3mm; font: 7pt/1.35 Inter, Arial, sans-serif; color: #8a93a3; } }`
-    : '';
   const docTitle = title || `${config.title} ${doc.number ?? ''}`.trim();
 
-  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>${documentCss(accent)}${pageNumbers}${footerPrint}</style></head><body><div class="doc">
+  return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>${documentCss(accent)}</style></head><body><div class="doc">
 <header class="hd"><div class="co">${logo}<div class="name">${esc(head.name)}</div>${[...head.lines, ...headerExtra].map((line) => `<div class="line">${esc(line)}</div>`).join('')}</div>
 <div class="dt"><div class="kind">${esc(config.title)}</div><div class="no">${esc(dash(doc.number))}</div><div class="date">${esc(doc.date || '')}</div></div></header>
 ${facts.length ? `<div class="facts">${facts.map((fact) => `<div><small>${esc(fact.label)}</small><b>${esc(fact.value)}</b></div>`).join('')}</div>` : ''}
@@ -203,10 +199,6 @@ ${(doc.sections ?? []).map(renderSection).join('\n')}
 <div class="sig"><div><span>${esc(config.signatureLeft)}</span></div><div><span>${esc(config.signatureRight)}</span></div></div>
 <footer class="ft"><div>${footerLeft.map(esc).join('<br>')}</div><div>${footerRight.map(esc).join('<br>')}</div></footer>
 </div></body></html>`;
-}
-
-function cssString(text) {
-  return `"${String(text).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/</g, '\\3C ').replace(/\n/g, '\\A ')}"`;
 }
 
 // ——— Wypożyczenia ———
