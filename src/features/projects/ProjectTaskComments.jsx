@@ -9,6 +9,7 @@ import { AppRowContextMenu } from './projectUi.jsx';
 import { formatServiceDateTime } from '../service/ServiceOrderEditor.jsx';
 import { canManageProjectComment, getCommentAuthorAccentColor, normalizeRealtimeTaskCommentFallback, removeTaskCommentRow, resolveRealtimeTaskComment, upsertTaskCommentRows } from '../../shared/comments.js';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { MentionText, MentionTextarea } from '../../shared/team.jsx';
 
 export const PROJECT_TASK_COMMENTS_SYNC_EVENT = 'fixer:project-task-comments-changed';
 
@@ -222,7 +223,7 @@ export function ProjectTaskInlineComments({ task, onChanged, colorTheme = 'dark'
               <ButtonPrimary onClick={() => saveCommentEdit(comment)} disabled={!editingCommentText.trim()}>Zapisz</ButtonPrimary>
             </div>
           </div>
-          : <p>{comment.body}</p>}
+          : <p><MentionText text={comment.body} /></p>}
       </div>;
     })}
     {!loading && !comments.length && <div className="project-detail-empty">Brak komentarzy.</div>}
@@ -231,7 +232,7 @@ export function ProjectTaskInlineComments({ task, onChanged, colorTheme = 'dark'
   const commentComposer = canCreateProjectItems && <div className="project-comments-add">
     <div className="project-comment-field">
       {!isPanelLayout && <span className="project-comment-label">Komentarz</span>}
-      <AppTextarea resizeKey={commentResizeKey} value={newComment} onChange={(event) => setNewComment(event.target.value)} placeholder={isPanelLayout ? 'Napisz komentarz...' : 'Treść komentarza...'} rows={3} onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) addComment(); }} />
+      <MentionTextarea resizeKey={commentResizeKey} value={newComment} onChange={(event) => setNewComment(event.target.value)} placeholder={isPanelLayout ? 'Napisz komentarz… (@ oznacza osobę)' : 'Treść komentarza… (@ oznacza osobę)'} rows={3} onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) addComment(); }} />
       <ButtonPrimary className="project-comment-submit-button" onClick={addComment} disabled={!newComment.trim()}>Skomentuj</ButtonPrimary>
     </div>
   </div>;
@@ -398,7 +399,7 @@ export function SimpleTaskComments({ task, onChanged, collapsed = false, onColla
     {canCreateProjectItems && <div className="project-comments-add">
       <div className="project-comment-field">
         <span className="project-comment-label">Komentarz</span>
-        <AppTextarea resizeKey={commentResizeKey} value={newComment} onChange={(event) => setNewComment(event.target.value)} placeholder="Treść komentarza lub postępu..." rows={3} onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) addComment(); }} />
+        <MentionTextarea resizeKey={commentResizeKey} value={newComment} onChange={(event) => setNewComment(event.target.value)} placeholder="Komentarz lub postęp… (@ oznacza osobę)" rows={3} onKeyDown={(event) => { if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) addComment(); }} />
         <ButtonPrimary className="project-comment-submit-button" onClick={addComment} disabled={!newComment.trim()}>Skomentuj</ButtonPrimary>
       </div>
     </div>}
@@ -422,7 +423,7 @@ export function SimpleTaskComments({ task, onChanged, collapsed = false, onColla
                 <ButtonPrimary onClick={() => saveCommentEdit(comment)} disabled={!editingCommentText.trim()}>Zapisz</ButtonPrimary>
               </div>
             </div>
-            : <p>{comment.body}</p>}
+            : <p><MentionText text={comment.body} /></p>}
         </div>;
       })}
       {!loading && !comments.length && <div className="project-detail-empty">Brak komentarzy.</div>}

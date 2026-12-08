@@ -37,3 +37,40 @@ export function checkAssigneeSupport() {
   }
   return assigneeSupportPromise;
 }
+
+export async function getCurrentUserId() {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Wzmianka „@Imię Nazwisko” albo „@Imię” albo „@login” w treści komentarza.
+export function getMentionTokens(member) {
+  const tokens = new Set();
+  const name = member?.full_name?.trim();
+  if (name) {
+    tokens.add(name.toLowerCase());
+    tokens.add(name.split(/\s+/)[0].toLowerCase());
+  }
+  if (member?.username?.trim()) tokens.add(member.username.trim().toLowerCase());
+  if (member?.email) tokens.add(member.email.split('@')[0].toLowerCase());
+  return [...tokens].filter((token) => token.length >= 2);
+}
+
+export function textMentionsMember(text, member) {
+  const lower = String(text ?? '').toLowerCase();
+  if (!lower.includes('@')) return false;
+  return getMentionTokens(member).some((token) => {
+    let index = lower.indexOf(`@${token}`);
+    while (index !== -1) {
+      const next = lower.charAt(index + token.length + 1);
+      if (!next || !/[\p{L}\p{N}_]/u.test(next)) return true;
+      index = lower.indexOf(`@${token}`, index + 1);
+    }
+    return false;
+  });
+}

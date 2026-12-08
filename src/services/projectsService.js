@@ -707,6 +707,18 @@ export async function fetchTaskComments(taskId) {
   return { data: await prepareTaskComments(data ?? []), error: null, local: false };
 }
 
+export async function fetchRecentTaskComments(sinceIso, limit = 200) {
+  if (!isSupabaseConfigured) return { data: [], error: null, local: true };
+  if (!canUseProjectPermission('projects.view')) return denyProjectPermission('projects.view', false, []);
+  const { data, error } = await supabase
+    .from('project_task_comments')
+    .select('*')
+    .gte('created_at', sinceIso)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return { data: error ? [] : data ?? [], error, local: false };
+}
+
 export async function createTaskComment(taskId, body, type = 'Komentarz', author = '') {
   if (!canUseProjectPermission('projects.create')) return denyProjectPermission('projects.create', !isSupabaseConfigured);
   if (!taskId) return { data: null, error: new Error('ID zadania jest wymagane.'), local: false };
