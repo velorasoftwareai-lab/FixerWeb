@@ -326,3 +326,21 @@ describe('historia zmian — opisy po polsku', () => {
     ]);
   });
 });
+
+describe('sekrety zapisane w bazie', () => {
+  it('przyjmuje sekret i token z tabeli ai_assistant_state', async () => {
+    delete process.env.MCP_SECRET;
+    delete process.env.CRON_SECRET;
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    const db = seed();
+    const dbSecret = 'z-bazy-0123456789abcdefghijkl';
+    db.tables.ai_assistant_state.push({ key: 'mcp_secret', value: dbSecret }, { key: 'cron_secret', value: 'cron-z-bazy-0123456789' });
+    const req = (path) => new Request(`https://x/functions/v1/fixer-mcp/${path}`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+    expect((await handleRequest(req(dbSecret), db)).status).toBe(200);
+    expect((await handleRequest(req('inny'), db)).status).toBe(404);
+    const noToken = await handleRequest(req('cron/cron-z-bazy-0123456789'), db);
+    expect(await noToken.json()).toEqual({ sent: 0, note: 'Brak tokenu bota Telegram.' });
+    db.tables.ai_assistant_state.push({ key: 'telegram_bot_token', value: 'tok' }, { key: 'reminders_enabled', value: false });
+    expect((await runReminders(db)).note).toBe('Przypomnienia wyłączone.');
+  });
+});

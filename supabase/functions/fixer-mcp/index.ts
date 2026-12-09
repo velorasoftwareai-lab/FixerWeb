@@ -11,7 +11,8 @@
 //   - każda zmiana trafia do tabeli ai_activity_log (stan przed i po),
 //   - ustawienia, użytkownicy, uprawnienia i kopie zapasowe są poza zasięgiem asystenta.
 //
-// Sekrety funkcji: MCP_SECRET, CRON_SECRET, TELEGRAM_BOT_TOKEN (opcjonalnie TELEGRAM_CHAT_ID).
+// Sekrety: MCP_SECRET, CRON_SECRET, TELEGRAM_BOT_TOKEN (opcjonalnie TELEGRAM_CHAT_ID) — jako sekrety funkcji
+// albo w tabeli ai_assistant_state (klucze mcp_secret, cron_secret, telegram_bot_token; tabela niewidoczna w programie).
 // SUPABASE_URL i SUPABASE_SERVICE_ROLE_KEY Supabase podaje funkcji sam.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -218,8 +219,8 @@ async function updateRecord(db, tool, table, id, patch, summary) {
     changedBefore[key] = before[key];
     changedAfter[key] = after[key];
   }
-  const text = typeof summary === 'function' ? summary(before, after) : summary;
-  await logAction(db, { tool, table, id, action: 'update', summary: text, before: changedBefore, after: changedAfter });
+  const summaryText = typeof summary === 'function' ? summary(before, after) : summary;
+  await logAction(db, { tool, table, id, action: 'update', summary: summaryText, before: changedBefore, after: changedAfter });
   return after;
 }
 
@@ -909,8 +910,8 @@ export async function handleRpc(db, message) {
 // Przypomnienia na Telegram
 // ---------------------------------------------------------------------------
 
-async function telegram(method, body) {
-  const token = env('TELEGRAM_BOT_TOKEN');
+async function telegram(db, method, body) {
+  const token = await config(db, 'TELEGRAM_BOT_TOKEN');
   if (!token) throw new Error('Brak sekretu TELEGRAM_BOT_TOKEN.');
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
@@ -927,6 +928,14 @@ async function getState(db, key) {
   return row?.value ?? null;
 }
 
+// Ustawienie: najpierw sekret funkcji, potem tabela ai_assistant_state (klucz małymi literami).
+export async function config(db, name) {
+  const fromEnv = env(name);
+  if (fromEnv) return fromEnv;
+  const value = await getState(db, name.toLowerCase());
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 async function setState(db, key, value) {
   await q(db.from('ai_assistant_state').upsert({ key, value, updated_at: new Date().toISOString() }));
 }
@@ -937,11 +946,11 @@ async function telegramChatId(db) {
   if (fromEnv) return fromEnv;
   const saved = await getState(db, 'telegram_chat_id');
   if (saved) return String(saved);
-  const updates = await telegram('getUpdates', { limit: 20 });
+  const updates = await telegram(db, 'getUpdates', { limit: 20 });
   const chat = updates.map((u) => u.message?.chat).find((c) => c?.type === 'private');
   if (!chat) return null;
   await setState(db, 'telegram_chat_id', String(chat.id));
-  await telegram('sendMessage', { chat_id: chat.id, text: 'Fixer: połączono. Tutaj będą przychodzić przypomnienia i poranne podsumowanie.' });
+  await telegram(db, 'sendMessage', { chat_id: chat.id, text: 'Fixer: połączono. Tutaj będą przychodzić przypomnienia i poranne podsumowanie.' });
   return String(chat.id);
 }
 
@@ -968,6 +977,9 @@ export function formatSummary(s) {
 }
 
 export async function runReminders(db, now = new Date()) {
+  // Wyłączenie przypomnień: w tabeli ai_assistant_state klucz reminders_enabled = false.
+  if ((await getState(db, 'reminders_enabled')) === false) return { sent: 0, note: 'Przypomnienia wyłączone.' };
+  if (!(await config(db, 'TELEGRAM_BOT_TOKEN'))) return { sent: 0, note: 'Brak tokenu bota Telegram.' };
   const chatId = await telegramChatId(db);
   if (!chatId) return { sent: 0, note: 'Brak czatu: napisz cokolwiek do bota w Telegramie.' };
   let sent = 0;
@@ -977,7 +989,7 @@ export async function runReminders(db, now = new Date()) {
   const summaryKey = `daily_summary_${today}`;
   if (hour >= summaryHour && hour < summaryHour + 3 && !(await getState(db, summaryKey))) {
     await setState(db, summaryKey, now.toISOString());
-    await telegram('sendMessage', { chat_id: chatId, text: formatSummary(await daySummary(db, today)), parse_mode: 'HTML' });
+    await telegram(db, 'sendMessage', { chat_id: chatId, text: formatSummary(await daySummary(db, today)), parse_mode: 'HTML' });
     sent += 1;
   }
   // Pojedyncze przypomnienia z zadań (organizer i projekty) z ostatnich 24 godzin.
@@ -992,7 +1004,7 @@ export async function runReminders(db, now = new Date()) {
     const key = `reminder_${t.id}_${t.reminder_at}`;
     if (await getState(db, key)) continue;
     await setState(db, key, nowIso);
-    await telegram('sendMessage', { chat_id: chatId, text: `⏰ <b>Przypomnienie</b>\n${escapeHtml(t.title)}${t.due_date ? `\nTermin: ${t.due_date}` : ''}`, parse_mode: 'HTML' });
+    await telegram(db, 'sendMessage', { chat_id: chatId, text: `⏰ <b>Przypomnienie</b>\n${escapeHtml(t.title)}${t.due_date ? `\nTermin: ${t.due_date}` : ''}`, parse_mode: 'HTML' });
     sent += 1;
   }
   return { sent };
@@ -1027,10 +1039,12 @@ export async function handleRequest(req, db = null) {
   const rest = at >= 0 ? parts.slice(at + 1) : parts;
 
   // Przypomnienia: /fixer-mcp/cron/<CRON_SECRET>
+  const database = db ?? createDb();
   if (rest[0] === 'cron') {
-    if (!safeEqual(rest[1] ?? '', env('CRON_SECRET'))) return json({ error: 'not found' }, 404);
+    const cronSecret = await config(database, 'CRON_SECRET');
+    if (cronSecret.length < 16 || !safeEqual(rest[1] ?? '', cronSecret)) return json({ error: 'not found' }, 404);
     try {
-      return json(await runReminders(db ?? createDb()));
+      return json(await runReminders(database));
     } catch (err) {
       console.error('[fixer-mcp] reminders', err);
       return json({ error: String(err?.message ?? err) }, 500);
@@ -1038,7 +1052,7 @@ export async function handleRequest(req, db = null) {
   }
 
   // Asystent: /fixer-mcp/<MCP_SECRET>
-  const secret = env('MCP_SECRET');
+  const secret = await config(database, 'MCP_SECRET');
   if (secret.length < 24 || !safeEqual(rest[0] ?? '', secret)) return json({ error: 'not found' }, 404);
   if (req.method === 'GET' || req.method === 'DELETE') return json(rpcError(null, -32000, 'Method not allowed'), 405);
   if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -1049,7 +1063,6 @@ export async function handleRequest(req, db = null) {
   } catch {
     return json(rpcError(null, -32700, 'Parse error'), 400);
   }
-  const database = db ?? createDb();
   if (Array.isArray(payload)) {
     const out = (await Promise.all(payload.map((m) => handleRpc(database, m)))).filter(Boolean);
     return out.length ? json(out) : new Response(null, { status: 202, headers: corsHeaders });
