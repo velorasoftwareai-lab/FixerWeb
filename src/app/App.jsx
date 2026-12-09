@@ -796,10 +796,10 @@ export function App() {
             <EquipmentModule isActive={activeModule === 'equipment'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} onNavigate={navigateToModule} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="rentals" activeModule={activeModule} mounted={allowedModuleIds.has('rentals') && visitedModuleIds.has('rentals')}>
-            <RentalsModule isActive={activeModule === 'rentals'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} />
+            <RentalsModule isActive={activeModule === 'rentals'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} onNavigate={navigateToModule} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="service" activeModule={activeModule} mounted={allowedModuleIds.has('service') && visitedModuleIds.has('service')}>
-            <ServiceModule isActive={activeModule === 'service'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} currentUserName={currentUser?.name} />
+            <ServiceModule isActive={activeModule === 'service'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} currentUserName={currentUser?.name} onNavigate={navigateToModule} />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="calendar" activeModule={activeModule} mounted={allowedModuleIds.has('calendar') && visitedModuleIds.has('calendar')}>
             <CalendarModule isActive={activeModule === 'calendar'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} onNavigate={navigateToModule} />

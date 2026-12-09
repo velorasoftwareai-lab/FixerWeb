@@ -182,6 +182,18 @@ zapis z kartoteki przez `saveClientRecord` (`src/features/clients/clientSave.js`
 - **Okna**: duże okno otwarte z innego okna chowa rodzica i ma „‹ <tytuł rodzica>” (stos w `ResizableModalFrame`). Okno-dziecko renderować obok okna-rodzica, nie zamiast niego.
 - **Pulpit**: 4 kafelki akcji, jedna lista „Na dziś” (Po terminie / Dziś / Do wydania klientom), „W skrócie”, zwroty w 7 dni. Bez ustawień widoczności.
 
+## 6k. Menu prawego kliku (wariant B, 2026-12-09)
+
+- Jedno menu dla całego programu: `ContextMenu` (`src/shared/ContextMenu.jsx`). W tabelach buduje je `DataTable` — moduł podaje tylko `getRowMenuTitle`, `getRowCopyFields` i `customRowActions`.
+- **Nagłówek = nazwa rekordu** (klient, numer wypożyczenia/zlecenia, nazwa sprzętu/zadania) + jedna linia opisu (status, termin, miasto). Nigdy „Operacje”.
+- **Zaznaczony element:** wiersz/karta/wydarzenie, na którym kliknięto, jest podświetlony, dopóki menu jest otwarte (`target`).
+- **Kolejność zawsze ta sama:** Otwórz → szybkie akcje modułu → Historia → Drukuj ▸ → Kopiuj ▸ → Duplikuj → Usuń (czerwone, na dole, oddzielone linią).
+- **Podmenu** (▸) zamiast długiej listy: dokumenty (`group: 'print'` w `customRowActions`), kopiowanie pól, zmiana statusu/stanu/osoby/terminu/priorytetu, przedłużenie terminu. Aktualna wartość w podmenu ma ✓.
+- Pozycja widoczna tylko wtedy, gdy da się ją wykonać (`visible`). Bez podwójnych „Otwórz” i „Edytuj” robiących to samo.
+- Zwarte: pozycje 28 px, tekst 13 px, szerokość do 280 px.
+- Szybkie akcje zadań i projektów: `src/features/projects/workMenu.js` (lista, tabele w oknie projektu, karty na tablicy).
+- Telefon: bez zmian (karty, menu nie jest potrzebne do podstawowej pracy).
+
 ## 8. Zachowanie elementów (obowiązkowe, pilnowane przez `npm run verify:design`)
 
 Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa wspólnych komponentów** — nie pisze własnych odpowiedników.
@@ -198,7 +210,7 @@ Każdy element zachowuje się tak samo w każdym module. Nowa funkcja **używa w
 | Akcje w oknie (usuń, oznacz jako zakończone) | Przycisk z ikoną **i napisem** (`AppButton` secondary, usuń z klasą `danger-action`), nie same ikonki. | `AppButton` |
 | Zakładki w oknie | `AppTabs` z klasą `record-tabs` (jak Serwis, Magazyn, Klienci, Projekt). | `AppTabs` |
 | Zakładki widoku listy | `module-view-tabs`; na telefonie zamieniane na „Widok” w panelu Filtry. | `PhoneViewSelect`, `FilterToggle` |
-| Menu prawego kliku (tabele, czat, projekty) | Jedno wspólne menu: mały tytuł, pozycje z ikoną, linia przed „Usuń” (czerwone). Zamyka się klikiem obok, Esc, przewinięciem. | `ContextMenu` (`src/shared/ContextMenu.jsx`) |
+| Menu prawego kliku (tabele, czat, projekty, kalendarz, pulpit, notatki) | Jedno wspólne menu: nagłówek z nazwą rekordu, podświetlony element, stała kolejność, podmenu ▸, „Usuń” czerwone na dole. Zamyka się klikiem obok, Esc, przewinięciem. Szczegóły: 6k. | `ContextMenu` (`src/shared/ContextMenu.jsx`) |
 | Eksport | Jeden przycisk „Eksport ▾” (CSV, PDF), ukryty na telefonie. | `ExportMenu` |
 | Dokumenty do druku | Jeden przycisk „Dokumenty ▾” w stopce okna rekordu, podgląd z „Drukuj / zapisz PDF”; wygląd tylko ze wspólnego wzoru (6i). | `DocumentsMenu`, `PrintDocumentModal`, `buildPrintDocumentHtml` |
 | Osoby | Kółko z inicjałami w kolorze użytkownika; wybór z listy zespołu. | `UserAvatar`, `AssigneeSelect` |

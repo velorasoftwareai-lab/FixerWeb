@@ -13,6 +13,7 @@ import { ProjectTaskEditor, generateNextProjectNumber } from './ProjectTaskEdito
 import { ProjectColorPicker, ProjectSectionContextMenu, ProjectSectionRenameModal, getDefaultProjectSectionAccentColor, resolveProjectAccentColor } from './projectUi.jsx';
 import { ClientChoiceCard, ClientPickerModal } from '../rentals/RentalPickers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
+import { buildWorkRowActions } from './workMenu.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { HistorySection } from '../../shared/HistorySection.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
@@ -341,9 +342,21 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
     created_display: t.created_at ? formatDashboardDate(t.created_at) : '—'
   }));
 
-  const taskCustomActions = [
-    { key: 'done', label: 'Oznacz jako zrobione', icon: CheckCheck, visible: (row) => canEditProjectItems && !isCompletedStatus(row.status), onClick: (row) => setTaskStatus(row._task, WORK_DONE_STATUS) }
-  ];
+  const patchTask = async (task, patch) => {
+    if (!canEditProjectItems) { setNotice('Brak uprawnienia projects.edit.'); return; }
+    if (patch.status !== undefined) { await setTaskStatus(task, patch.status); return; }
+    await updateProjectTask(task.id ?? task.localId, { ...task, ...patch });
+    await loadTasks();
+  };
+  const taskCustomActions = buildWorkRowActions({
+    getItem: (row) => row._task ?? row,
+    priorities: workPriorities,
+    members: team.members ?? [],
+    assigneeSupported: Boolean(team.supported),
+    canEdit: canEditProjectItems,
+    onPatchRow: (row, patch) => patchTask(row._task ?? row, patch)
+  });
+  const taskMenuTitle = (row) => ({ title: row.title || 'Zadanie', subtitle: [row.status, row.due_date ? `termin ${formatDashboardDate(row.due_date)}` : ''].filter(Boolean).join(' · ') });
 
   const historyTaskColumns = [
     { key: 'title', label: 'Nazwa' },
@@ -437,7 +450,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
                 columns={makeTaskColumns(skey)}
                 rows={makeTaskRows(sectionTasks)}
                 onOpen={openEditTask}
-                onEdit={canEditProjectItems ? openEditTask : null}
+                getRowMenuTitle={taskMenuTitle}
                 onDelete={canDeleteProjectItems ? deleteTask : null}
                 openLabel="Otwórz zadanie"
                 editLabel="Edytuj zadanie"
@@ -458,7 +471,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
               columns={makeTaskColumns('pt-unsect')}
               rows={makeTaskRows(unsectionedTasks)}
               onOpen={openEditTask}
-              onEdit={canEditProjectItems ? openEditTask : null}
+              getRowMenuTitle={taskMenuTitle}
               onDelete={canDeleteProjectItems ? deleteTask : null}
               openLabel="Otwórz zadanie"
               editLabel="Edytuj zadanie"
@@ -471,7 +484,7 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
         </div>}
         {historyTaskRows.length > 0 && <HistorySection title="Historia zadań" resizeStorageKey="project-tasks" count={historyTaskRows.length} collapsed={historyTasksCollapsed} onToggle={() => setHistoryTasksCollapsed((value) => !value)} className="project-history-section">
           <DataTable storageKey={`pt-hist-${projectId?.slice(0,8) ?? 'new'}`} columns={historyTaskColumns} rows={historyTaskRows} enableSelectionActions={false}
-            onOpen={openEditTask} openLabel="Podgląd zadania"
+            onOpen={openEditTask} openLabel="Podgląd zadania" getRowMenuTitle={taskMenuTitle}
             customRowActions={canEditProjectItems ? [{ key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, onClick: (row) => { const t = row._task; updateProjectTask(t.id ?? t.localId, { ...t, status: WORK_STATUSES[0], archived: false, completed_at: null }).then(loadTasks); } }] : []}
           />
         </HistorySection>}

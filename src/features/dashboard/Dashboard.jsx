@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { CalendarPlus, CheckCheck, Copy, FolderOpen, UserRound } from 'lucide-react';
+import { ContextMenu, copyToClipboard, extendBaseDate, shiftIsoDate } from '../../shared/ContextMenu.jsx';
 import { AlertTriangle, ArrowLeftToLine, ArrowRightFromLine, Briefcase, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, ListPlus, Package, PackageCheck, Wrench } from 'lucide-react';
 import { AppActionTile, AppNotice } from '../../design-system';
-import { fetchRentals } from '../../services/rentalsService';
+import { fetchRentals, updateRentalPlannedReturnDate } from '../../services/rentalsService';
 import { fetchServiceOrders } from '../../services/serviceOrdersService';
-import { fetchOrganizerTasks } from '../../services/organizerService';
+import { fetchOrganizerTasks, updateOrganizerTask } from '../../services/organizerService';
 import { fetchProjects } from '../../services/projectsService';
 import { daysUntilDate, formatDashboardDate, isServiceWaitingForPickup } from './dashboardHelpers.js';
 import { getLocalIsoDate, getRentalOverdueDays } from '../rentals/rentalHelpers.jsx';
@@ -30,6 +32,8 @@ export function Dashboard({ isActive = false, onNavigate }) {
   const [projectRows, setProjectRows] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [notice, setNotice] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [itemMenu, setItemMenu] = useState(null);
 
   useEffect(() => {
     if (!isActive) return undefined;
@@ -47,7 +51,7 @@ export function Dashboard({ isActive = false, onNavigate }) {
     };
     loadDashboard();
     return () => { active = false; };
-  }, [isActive]);
+  }, [isActive, reloadKey]);
 
   const today = getLocalIsoDate();
   const dateOf = (value) => String(value ?? '').slice(0, 10);
@@ -68,10 +72,10 @@ export function Dashboard({ isActive = false, onNavigate }) {
   const overdueProjects = openProjects.filter((project) => project.due_date && dateOf(project.due_date) < today);
   const todayProjects = openProjects.filter((project) => dateOf(project.due_date) === today);
 
-  const rentalItem = (rental, detail, tone) => ({ key: `rental:${rental.id}`, icon: Package, kind: 'Wypożyczenie', title: rental.clients?.name || rental.rental_number || 'Wypożyczenie', sub: rental.rental_number, detail, tone, onClick: () => onNavigate('rentals', { type: 'rentals', filter: 'all', rentalId: rental.id }) });
-  const serviceItem = (order, detail, tone) => ({ key: `service:${order.id}`, icon: Wrench, kind: 'Serwis', title: order.clients?.name || order.customer_device_name || order.service_number, sub: [order.service_number, order.customer_device_name].filter(Boolean).join(' · '), detail, tone, onClick: () => onNavigate('service', { type: 'service', serviceOrderId: order.id }) });
-  const taskItem = (task, detail, tone) => ({ key: `task:${task.id ?? task.localId}`, icon: ClipboardList, kind: 'Zadanie', title: task.title || 'Zadanie bez tytułu', sub: 'Zadanie', detail, tone, onClick: () => onNavigate('projects', { type: 'projects', taskId: task.id ?? task.localId }) });
-  const projectItem = (project, detail, tone) => ({ key: `project:${project.id ?? project.localId}`, icon: Briefcase, kind: 'Projekt', title: project.name || 'Projekt bez nazwy', sub: 'Projekt', detail, tone, onClick: () => onNavigate('projects', { type: 'projects', projectId: project.id ?? project.localId }) });
+  const rentalItem = (rental, detail, tone) => ({ type: 'rental', record: rental, key: `rental:${rental.id}`, icon: Package, kind: 'Wypożyczenie', title: rental.clients?.name || rental.rental_number || 'Wypożyczenie', sub: rental.rental_number, detail, tone, onClick: () => onNavigate('rentals', { type: 'rentals', filter: 'all', rentalId: rental.id }) });
+  const serviceItem = (order, detail, tone) => ({ type: 'service', record: order, key: `service:${order.id}`, icon: Wrench, kind: 'Serwis', title: order.clients?.name || order.customer_device_name || order.service_number, sub: [order.service_number, order.customer_device_name].filter(Boolean).join(' · '), detail, tone, onClick: () => onNavigate('service', { type: 'service', serviceOrderId: order.id }) });
+  const taskItem = (task, detail, tone) => ({ type: 'task', record: task, key: `task:${task.id ?? task.localId}`, icon: ClipboardList, kind: 'Zadanie', title: task.title || 'Zadanie bez tytułu', sub: 'Zadanie', detail, tone, onClick: () => onNavigate('projects', { type: 'projects', taskId: task.id ?? task.localId }) });
+  const projectItem = (project, detail, tone) => ({ type: 'project', record: project, key: `project:${project.id ?? project.localId}`, icon: Briefcase, kind: 'Projekt', title: project.name || 'Projekt bez nazwy', sub: 'Projekt', detail, tone, onClick: () => onNavigate('projects', { type: 'projects', projectId: project.id ?? project.localId }) });
   const overdueDays = (value) => Math.max(1, -(daysUntilDate(value) ?? -1));
 
   const groups = [
@@ -106,9 +110,44 @@ export function Dashboard({ isActive = false, onNavigate }) {
     { id: 'tasks', label: 'Otwarte zadania', value: openTasks.length, icon: ClipboardList, onClick: () => onNavigate('projects', { type: 'projects', filter: 'tasks' }) }
   ];
 
+  // Menu prawego kliku pozycji „Na dziś”: te same szybkie akcje co w modułach (STANDARD_WYGLADU 6k).
+  const extendRental = async (rental, days) => {
+    const { error } = await updateRentalPlannedReturnDate(rental.id, shiftIsoDate(extendBaseDate(rental.planned_return_date), days));
+    if (error) { setNotice('Nie udało się przesunąć terminu zwrotu.'); return; }
+    setReloadKey((value) => value + 1);
+  };
+  const completeTask = async (task) => {
+    const { error } = await updateOrganizerTask(task.id ?? task.localId, { ...task, status: 'Zakończone', archived: true, completed_date: today });
+    if (error) { setNotice('Nie udało się zakończyć zadania.'); return; }
+    setReloadKey((value) => value + 1);
+  };
+  const moveTaskDue = async (task, date) => {
+    const { error } = await updateOrganizerTask(task.id ?? task.localId, { ...task, due_date: date });
+    if (error) { setNotice('Nie udało się zmienić terminu zadania.'); return; }
+    setReloadKey((value) => value + 1);
+  };
+  const buildItemMenu = (item) => {
+    const record = item.record ?? {};
+    const shortDate = (iso) => formatDashboardDate(iso);
+    return {
+      title: item.title,
+      subtitle: [item.sub || item.kind, item.detail].filter(Boolean).join(' · '),
+      items: [
+        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: item.onClick },
+        { key: 'release', label: 'Wydaj klientowi', icon: CheckCircle2, separator: true, visible: item.type === 'service' && isServiceWaitingForPickup(record), onClick: () => onNavigate('service', { type: 'service', serviceOrderId: record.id, action: 'release' }) },
+        { key: 'return', label: 'Zarejestruj zwrot', icon: ArrowLeftToLine, separator: true, visible: item.type === 'rental', onClick: () => onNavigate('rentals', { type: 'rentals', filter: 'all', rentalId: record.id, action: 'return' }) },
+        { key: 'extend', label: 'Przedłuż termin', icon: CalendarPlus, visible: item.type === 'rental', items: [1, 3, 7].map((days) => ({ key: `extend:${days}`, label: `O ${days} ${days === 1 ? 'dzień' : 'dni'} (do ${shortDate(shiftIsoDate(extendBaseDate(record.planned_return_date), days))})`, onClick: () => extendRental(record, days) })) },
+        { key: 'done', label: 'Oznacz jako zrobione', icon: CheckCheck, separator: true, visible: item.type === 'task', onClick: () => completeTask(record) },
+        { key: 'due', label: 'Zmień termin', icon: CalendarClock, visible: item.type === 'task', items: [['Jutro', 1], ['Za tydzień', 7]].map(([label, days]) => ({ key: `due:${days}`, label: `${label} (${shortDate(shiftIsoDate(today, days))})`, onClick: () => moveTaskDue(record, shiftIsoDate(today, days)) })) },
+        { key: 'client', label: 'Pokaż klienta', icon: UserRound, separator: true, visible: Boolean(record.client_id) && ['rental', 'service', 'project'].includes(item.type), onClick: () => onNavigate('clients', { type: 'clients', clientId: record.client_id }) },
+        { key: 'copy', label: 'Kopiuj numer', icon: Copy, visible: Boolean(record.rental_number || record.service_number), onClick: () => copyToClipboard(record.rental_number || record.service_number) }
+      ]
+    };
+  };
+
   const renderItem = (item) => {
     const Icon = item.icon;
-    return <button key={item.key} type="button" className={`dashboard-today-item tone-${item.tone}`} onClick={item.onClick}>
+    return <button key={item.key} type="button" className={`dashboard-today-item tone-${item.tone}`} onClick={item.onClick} onContextMenu={(event) => { event.preventDefault(); setItemMenu({ x: event.clientX, y: event.clientY, target: event.currentTarget, item }); }}>
       <span className="dashboard-today-icon" aria-hidden="true"><Icon size={16} /></span>
       <span className="dashboard-today-main"><strong>{item.title}</strong><small>{item.sub || item.kind}</small></span>
       <span className="dashboard-today-detail">{item.detail}</span>
@@ -163,5 +202,6 @@ export function Dashboard({ isActive = false, onNavigate }) {
         </section>
       </aside>
     </div>
+    {itemMenu && <ContextMenu x={itemMenu.x} y={itemMenu.y} target={itemMenu.target} onClose={() => setItemMenu(null)} {...buildItemMenu(itemMenu.item)} />}
   </div>;
 }

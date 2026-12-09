@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
-import { ChevronDown, ChevronRight, Download, FileText, Plus } from 'lucide-react';
+import { ArrowRightFromLine, CalendarPlus, ChevronDown, ChevronRight, Copy, Download, FileText, FolderOpen, ListPlus, Plus, Trash2, UserRound, Wrench } from 'lucide-react';
+import { ContextMenu, copyToClipboard, extendBaseDate, shiftIsoDate } from '../../shared/ContextMenu.jsx';
 import { AppButton, AppSelect, ButtonPrimary, ButtonSecondary, EmptyState } from '../../design-system';
-import { fetchRentals } from '../../services/rentalsService';
+import { fetchRentals, updateRentalPlannedReturnDate } from '../../services/rentalsService';
 import { fetchServiceOrders } from '../../services/serviceOrdersService';
 import { fetchOrganizerTasks } from '../../services/organizerService';
 import { createCalendarManualEvent, deleteCalendarManualEvent, fetchCalendarManualEvents, updateCalendarManualEvent } from '../../services/calendarService';
@@ -42,6 +43,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   const [editingManualEvent, setEditingManualEvent] = useState(null);
   const [newEventDate, setNewEventDate] = useState(null);
   const [pendingOpenCalendarEventId, setPendingOpenCalendarEventId] = useState(null);
+  const [calendarMenu, setCalendarMenu] = useState(null);
   const statusColors = getStatusColors();
 
   const loadCalendar = async () => {
@@ -200,9 +202,55 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     });
   };
 
+  // Menu prawego kliku: wydarzenie (Otwórz, Przedłuż, Pokaż klienta, Kopiuj) i pusty dzień (nowe wydarzenie / wypożyczenie / zadanie).
+  const openEventMenu = (domEvent, event) => {
+    domEvent.preventDefault();
+    domEvent.stopPropagation();
+    setCalendarMenu({ type: 'event', x: domEvent.clientX, y: domEvent.clientY, target: domEvent.currentTarget, event });
+  };
+  const openDayMenu = (domEvent, day) => {
+    if (domEvent.target.closest?.('.calendar-event, .calendar-long-bar, .calendar-long-name')) return;
+    domEvent.preventDefault();
+    setCalendarMenu({ type: 'day', x: domEvent.clientX, y: domEvent.clientY, target: domEvent.currentTarget, dateKey: toIsoDateValue(day) });
+  };
+  const extendRentalFromCalendar = async (rental, days) => {
+    const nextDate = shiftIsoDate(extendBaseDate(rental.planned_return_date), days);
+    const { error } = await updateRentalPlannedReturnDate(rental.id, nextDate);
+    if (error) { setNotice(humanizeError(error, 'rental')); return; }
+    await loadCalendar();
+  };
+  const formatMenuDate = (iso) => (toCalendarDate(iso) ?? new Date()).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
+  const buildEventMenu = (event) => {
+    const record = event.sourceRecord ?? {};
+    const isRentalReturn = event.source === 'rentals' && String(event.id).startsWith('rentals:return:');
+    const clientId = record.client_id;
+    return {
+      title: event.title,
+      subtitle: [event.typeLabel, event.subtitle, event.statusLabel].filter(Boolean).join(' · '),
+      items: [
+        { key: 'open', label: event.source === 'manual' ? 'Edytuj wydarzenie' : 'Otwórz', icon: FolderOpen, onClick: () => openEvent(event) },
+        { key: 'extend', label: 'Przedłuż termin zwrotu', icon: CalendarPlus, separator: true, visible: isRentalReturn && Boolean(record.id), items: [1, 3, 7].map((days) => ({ key: `extend:${days}`, label: `O ${days} ${days === 1 ? 'dzień' : 'dni'} (do ${formatMenuDate(shiftIsoDate(extendBaseDate(record.planned_return_date), days))})`, onClick: () => extendRentalFromCalendar(record, days) })) },
+        { key: 'client', label: 'Pokaż klienta', icon: UserRound, separator: !isRentalReturn, visible: Boolean(onNavigate && clientId) && ['rentals', 'service', 'projects'].includes(event.source), onClick: () => onNavigate('clients', { type: 'clients', clientId }) },
+        { key: 'copy', label: 'Kopiuj nazwę', icon: Copy, separator: true, onClick: () => copyToClipboard(event.title) },
+        { key: 'delete', label: 'Usuń wydarzenie', icon: Trash2, danger: true, separator: true, visible: event.source === 'manual', onClick: () => removeManualEvent(event.sourceRecord) }
+      ]
+    };
+  };
+  const buildDayMenu = (dateKey) => ({
+    title: (toCalendarDate(dateKey) ?? new Date()).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }),
+    subtitle: 'Wolne miejsce w kalendarzu',
+    items: [
+      { key: 'event', label: 'Nowe wydarzenie w tym dniu', icon: CalendarPlus, onClick: () => setNewEventDate(dateKey) },
+      { key: 'rental', label: 'Nowe wypożyczenie od tego dnia', icon: ArrowRightFromLine, visible: Boolean(onNavigate), onClick: () => onNavigate('rentals', { type: 'rentals', action: 'create', startDate: dateKey }) },
+      { key: 'service', label: 'Nowe zlecenie serwisowe', icon: Wrench, visible: Boolean(onNavigate), onClick: () => onNavigate('service', { type: 'service', action: 'create' }) },
+      { key: 'task', label: 'Nowe zadanie', icon: ListPlus, visible: Boolean(onNavigate), onClick: () => onNavigate('projects', { type: 'projects', action: 'create-task', dueDate: dateKey }) },
+      { key: 'day', label: 'Pokaż ten dzień', icon: FolderOpen, separator: true, visible: view !== 'day', onClick: () => openDay(toCalendarDate(dateKey) ?? new Date()) }
+    ]
+  });
+
   const renderEvent = (event, { key = event.id, className = '', style = {} } = {}) => {
     const color = getCalendarEventColor(event, statusColors, sourceSettings);
-    return <button key={key} type="button" className={`calendar-event calendar-event-${event.source} ${className}`.trim()} style={{ '--event-color': color, ...style }} onClick={() => openEvent(event)} title={`${event.sourceLabel}: ${event.title}`}>
+    return <button key={key} type="button" className={`calendar-event calendar-event-${event.source} ${className}`.trim()} style={{ '--event-color': color, ...style }} onClick={() => openEvent(event)} onContextMenu={(domEvent) => openEventMenu(domEvent, event)} title={`${event.sourceLabel}: ${event.title}`}>
       <span>{event.title}</span>
       <small>{event.typeLabel}</small>
     </button>;
@@ -233,10 +281,10 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
           const to = Math.min(totalDays - 1, dayIndexOf(event.endDateKey || event.dateKey));
           const color = getCalendarEventColor(event, statusColors, sourceSettings);
           return <div className="calendar-long-row" key={event.id}>
-            <button type="button" className="calendar-long-name" onClick={() => openEvent(event)} title={`${event.sourceLabel}: ${event.title}`}><span className="calendar-source-dot" style={{ background: color }} /><span>{event.title}</span></button>
+            <button type="button" className="calendar-long-name" onClick={() => openEvent(event)} onContextMenu={(domEvent) => openEventMenu(domEvent, event)} title={`${event.sourceLabel}: ${event.title}`}><span className="calendar-source-dot" style={{ background: color }} /><span>{event.title}</span></button>
             <div className="calendar-long-track">
               {Array.from({ length: Math.ceil(totalDays / 7) - 1 }, (_, index) => <span key={index} className="calendar-long-week-line" style={{ left: `${((index + 1) * 7 / totalDays) * 100}%` }} />)}
-              <button type="button" className="calendar-long-bar" style={{ '--event-color': color, left: `${(from / totalDays) * 100}%`, width: `${((to - from + 1) / totalDays) * 100}%` }} onClick={() => openEvent(event)} title={`${event.title}: ${formatShort(event.dateKey)} – ${formatShort(event.endDateKey || event.dateKey)}`}>
+              <button type="button" className="calendar-long-bar" style={{ '--event-color': color, left: `${(from / totalDays) * 100}%`, width: `${((to - from + 1) / totalDays) * 100}%` }} onClick={() => openEvent(event)} onContextMenu={(domEvent) => openEventMenu(domEvent, event)} title={`${event.title}: ${formatShort(event.dateKey)} – ${formatShort(event.endDateKey || event.dateKey)}`}>
                 {formatShort(event.dateKey)} – {formatShort(event.endDateKey || event.dateKey)}
               </button>
             </div>
@@ -256,7 +304,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
       const hiddenDayEvents = usesRangeBars ? (gridEventLayout.hiddenByDay[dayIndex] || 0) : 0;
       const outsideMonth = view === 'month' && day.getMonth() !== anchorMonth;
       const gridPosition = usesRangeBars ? { gridColumn: (dayIndex % 7) + 1, gridRow: Math.floor(dayIndex / 7) + 1 } : undefined;
-      return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))}>
+      return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))} onContextMenu={(domEvent) => openDayMenu(domEvent, day)}>
         {view === 'month' ? renderMonthDayHead(day) : <div className="calendar-day-head calendar-week-day-head"><span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { weekday: view === 'day' ? 'long' : 'short' })}</span><span className={`calendar-day-number ${isSameCalendarDay(day, new Date()) ? 'is-today' : ''}`.trim()}>{day.getDate()}</span>{view === 'day' && <span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</span>}</div>}
         <div className="calendar-day-events">{visibleDayEvents.map(renderEvent)}{hiddenDayEvents > 0 && <button type="button" className="calendar-more-events" onClick={() => openDay(day)}>+{hiddenDayEvents} więcej</button>}{!dayEvents.length && <span className="calendar-empty-slot">+ Dodaj</span>}</div>
       </div>;
@@ -353,6 +401,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
       {view === 'agenda' ? renderAgenda() : renderGrid()}
     </section>
     {(editingManualEvent || newEventDate) && <CalendarManualEventEditor event={editingManualEvent} initialDate={newEventDate} onClose={() => { setEditingManualEvent(null); setNewEventDate(null); }} onSave={saveManualEvent} onDelete={removeManualEvent} />}
+    {calendarMenu && <ContextMenu x={calendarMenu.x} y={calendarMenu.y} target={calendarMenu.target} onClose={() => setCalendarMenu(null)} {...(calendarMenu.type === 'event' ? buildEventMenu(calendarMenu.event) : buildDayMenu(calendarMenu.dateKey))} />}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div>;
 }

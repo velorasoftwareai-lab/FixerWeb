@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCheck, ChevronLeft, ChevronRight, MessageSquare, MoreHorizontal, Pencil, Plus, Trash2, Columns3, Rows3, KanbanSquare } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, FolderOpen, MessageSquare, MoreHorizontal, MoveRight, Pencil, Plus, Trash2, Columns3, Rows3, KanbanSquare } from 'lucide-react';
+import { buildWorkQuickItems } from './workMenu.js';
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { UserAvatar, findMember, useTeam } from '../../shared/team.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
@@ -409,7 +410,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     if (!canEditProjectItems && !canCreateProjectItems && !canDeleteProjectItems) return;
     event.preventDefault();
     event.stopPropagation();
-    setTaskContextMenu({ x: event.clientX, y: event.clientY, task });
+    setTaskContextMenu({ x: event.clientX, y: event.clientY, task, target: event.currentTarget ?? null });
   };
 
   const addCommentToTask = (task) => {
@@ -721,6 +722,24 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     </div>;
   };
 
+  // Menu prawego kliku karty: zmiany zapisywane od razu (workMenu.js).
+  const patchPanelTask = async (task, patch) => {
+    if (patch.status !== undefined) { await moveTaskToStatus(getTaskKey(task), patch.status); return; }
+    if (!canEditProjectItems) { setNotice('Brak uprawnienia projects.edit.'); return; }
+    const taskKey = getTaskKey(task);
+    const current = tasks.find((item) => getTaskKey(item) === taskKey) ?? task;
+    const nextTask = { ...current, ...patch };
+    const previousTasks = tasks;
+    setTasks((list) => list.map((item) => getTaskKey(item) === taskKey ? nextTask : item));
+    const result = await updateProjectTask(current.id ?? current.localId, nextTask);
+    if (result.error) {
+      setTasks(previousTasks);
+      setNotice(humanizeError(result.error, 'Nie udało się zapisać zadania'));
+      return;
+    }
+    onTaskChanged?.(result.data ?? nextTask);
+  };
+
   const moveTaskToStatus = async (taskKey, status) => {
     const task = tasks.find((item) => getTaskKey(item) === taskKey);
     if (!task || task.status === status) return;
@@ -921,19 +940,27 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     {taskContextMenu && <AppRowContextMenu
       x={taskContextMenu.x}
       y={taskContextMenu.y}
-      colorTheme={colorTheme}
+      target={taskContextMenu.target}
+      title={String(taskContextMenu.task?.title ?? '').trim() || 'Zadanie'}
+      subtitle={[taskContextMenu.task?.status, taskContextMenu.task?.section_id ? sections.find((section) => String(section.id) === String(taskContextMenu.task.section_id))?.name : '', taskContextMenu.task?.due_date ? `termin ${formatDashboardDate(taskContextMenu.task.due_date)}` : ''].filter(Boolean).join(' · ')}
       onClose={() => setTaskContextMenu(null)}
       items={[
-        canEditProjectItems ? { key: 'edit', label: 'Pokaż szczegóły', icon: <Pencil size={14} />, onClick: () => openEditSectionItem(taskContextMenu.task) } : null,
-        canCreateProjectItems ? { key: 'comment', label: 'Dodaj komentarz', icon: <MessageSquare size={14} />, onClick: () => addCommentToTask(taskContextMenu.task) } : null,
-        canEditProjectItems ? {
-          key: 'toggle-done',
-          label: isCompletedStatus(taskContextMenu.task?.status) ? 'Przywróć do zrobienia' : 'Oznacz jako zakończone',
-          icon: <CheckCheck size={14} />,
-          onClick: () => toggleTaskDone(taskContextMenu.task)
-        } : null,
-        canDeleteProjectItems ? { key: 'delete', label: 'Usuń', icon: <Trash2 size={14} />, className: 'danger-action', onClick: () => deletePanelTask(taskContextMenu.task) } : null
-      ].filter(Boolean)}
+        { key: 'edit', label: 'Pokaż szczegóły', icon: FolderOpen, visible: canEditProjectItems, onClick: () => openEditSectionItem(taskContextMenu.task) },
+        { key: 'comment', label: 'Dodaj komentarz', icon: MessageSquare, visible: canCreateProjectItems, onClick: () => addCommentToTask(taskContextMenu.task) },
+        ...buildWorkQuickItems({
+          item: taskContextMenu.task,
+          canEdit: canEditProjectItems,
+          priorities: workPriorities,
+          members: team.members ?? [],
+          assigneeSupported: Boolean(team.supported),
+          onPatch: (patch) => patchPanelTask(taskContextMenu.task, patch)
+        }).map((item, index) => (index === 0 ? { ...item, separator: true } : item)),
+        { key: 'move', label: 'Przenieś do sekcji', icon: MoveRight, visible: canEditProjectItems && sections.length > 0, items: [
+          ...sections.map((section) => ({ key: `move:${section.id}`, label: section.name || 'Sekcja', active: String(section.id) === String(taskContextMenu.task?.section_id ?? ''), onClick: () => moveProjectTaskToSection(taskContextMenu.task, section.id) })),
+          { key: 'move:none', label: 'Bez sekcji', separator: true, active: !taskContextMenu.task?.section_id, onClick: () => moveProjectTaskToSection(taskContextMenu.task, null) }
+        ] },
+        { key: 'delete', label: 'Usuń', icon: Trash2, danger: true, separator: true, visible: canDeleteProjectItems, onClick: () => deletePanelTask(taskContextMenu.task) }
+      ]}
     />}
   </PanelTag>;
 }

@@ -1,5 +1,5 @@
 import React, { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { AlignCenter, AlignLeft, AlignRight, ChevronRight, Package, Copy, FilePlus2, FolderOpen, GripVertical, History, RotateCcw, Save, Trash2, Columns3 } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ArrowDownNarrowWide, ArrowUpNarrowWide, ChevronRight, EyeOff, Package, Copy, FilePlus2, FolderOpen, GripVertical, History, Printer, RotateCcw, Save, Trash2, Columns3 } from 'lucide-react';
 import { AppButton, AppTable } from '../design-system';
 import { fetchTablePreference, getLocalTablePreference, saveTablePreference } from '../services/tablePreferencesService';
 import { getColumnAlignment, normalizeColumnAlignment } from './exportTable.js';
@@ -7,7 +7,7 @@ import { getSafeMenuPosition } from './floatingModal.jsx';
 import { StatusPill } from './statusColors.jsx';
 import { useIsPhone } from './useMediaQuery.js';
 import { showMessage } from './dialogs.jsx';
-import { ContextMenu } from './ContextMenu.jsx';
+import { ContextMenu, buildCopyMenuItem, copyToClipboard } from './ContextMenu.jsx';
 
 export const TABLE_COLUMN_MIN_WIDTH = 72;
 export const TABLE_COLUMN_MAX_WIDTH = 720;
@@ -52,7 +52,7 @@ export function formatRowCount(count) {
   return `${count} ${word}`;
 }
 
-export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true, mobileCards = true }) {
+export function DataTable({ columns, rows, storageKey, loading = false, onOpen, onRowClick = null, onEdit, onDuplicate, onHistory, onDelete, onBulkDelete, onReorderRows = null, isRowReorderable = null, rowReorderDisabled = false, enableSorting = true, customRowActions = [], isRowLocked = null, isRowExpandable = null, renderExpandedRow = null, canDelete = () => true, openLabel = 'Otwórz', editLabel = 'Edytuj', deleteLabel = 'Usuń', enableSelectionActions = Boolean(onBulkDelete), enableShiftRangeSelection = enableSelectionActions, getRowClassName = null, getRowStyle = null, nested = false, showLpColumn = true, mobileCards = true, getRowMenuTitle = null, getRowCopyFields = null }) {
   const isPhone = useIsPhone();
   const columnsSignature = columns.map((column) => column.key).join('|');
   const defaultPreference = useMemo(() => ({
@@ -502,23 +502,10 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
   const openRowMenu = (event, row) => {
     event.preventDefault();
     setContextMenu(null);
-    setRowContextMenu({ ...getSafeMenuPosition(event, 230, 420), row });
+    setRowContextMenu({ x: event.clientX, y: event.clientY, row, target: event.currentTarget ?? null });
   };
 
-  const copyText = async (text) => {
-    const value = String(text ?? '').trim();
-    if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      const input = document.createElement('textarea');
-      input.value = value;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand('copy');
-      document.body.removeChild(input);
-    }
-  };
+  const copyText = copyToClipboard;
 
   const getRowCopyName = (row) => String(
     row?.name ?? row?.title_display ?? row?.title ?? row?.client_name ?? row?.client ?? ''
@@ -549,6 +536,50 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       const customAction = customRowActions.find((item) => item.key === customKey);
       customAction?.onClick?.(row);
     }
+  };
+
+  // Menu prawego kliku wiersza wg standardu (ContextMenu.jsx): Otwórz → szybkie akcje → Historia → Drukuj ▸ → Kopiuj ▸ → Duplikuj → Usuń.
+  // customRowActions: { key, label, icon, onClick(row), visible(row), group: 'print' (trafia do „Drukuj ▸”), separator, items(row) → podmenu, className }
+  const buildRowMenuProps = (row) => {
+    const heading = typeof getRowMenuTitle === 'function' ? getRowMenuTitle(row) : null;
+    const fallbackTitle = getRowCopyNumber(row) || getRowCopyName(row);
+    const fallbackSubtitle = getRowCopyNumber(row) && getRowCopyName(row) && getRowCopyName(row) !== getRowCopyNumber(row) ? getRowCopyName(row) : '';
+    const title = heading?.title ?? fallbackTitle;
+    const subtitle = heading?.subtitle ?? fallbackSubtitle;
+    const actionVisible = (action) => !action.visible || action.visible(row);
+    const toItem = (action) => ({
+      key: `custom:${action.key}`,
+      label: typeof action.label === 'function' ? action.label(row) : action.label,
+      icon: (action.iconFor ? action.iconFor(row) : action.icon) ?? Package,
+      className: action.className,
+      separator: action.separator,
+      shortcut: action.shortcut,
+      danger: /danger/.test(action.className ?? ''),
+      items: typeof action.items === 'function' ? action.items(row) : undefined,
+      onClick: () => runRowAction(`custom:${action.key}`)
+    });
+    const mainActions = customRowActions.filter((action) => action.group !== 'print' && actionVisible(action)).map(toItem);
+    const printActions = customRowActions.filter((action) => action.group === 'print' && actionVisible(action)).map((action) => ({ ...toItem(action), separator: false }));
+    const sameOpenAndEdit = Boolean(onEdit) && (!onOpen || onOpen === onEdit);
+    const copyFields = typeof getRowCopyFields === 'function'
+      ? getRowCopyFields(row)
+      : [{ key: 'number', label: 'Numer', value: getRowCopyNumber(row) }, { key: 'name', label: 'Nazwę', value: getRowCopyName(row) }];
+    const copyItem = buildCopyMenuItem(copyFields, { icon: Copy });
+    if (copyItem && copyItem.items.length === 1) { copyItem.label = `Kopiuj ${copyItem.items[0].label.toLowerCase()}`; copyItem.onClick = copyItem.items[0].onClick; delete copyItem.items; }
+    return {
+      title,
+      subtitle,
+      items: [
+        { key: 'open', label: openLabel, icon: FolderOpen, shortcut: hasActions ? 'Enter' : undefined, visible: Boolean(onOpen || onEdit), onClick: () => runRowAction('open') },
+        { key: 'edit', label: editLabel, icon: Save, visible: Boolean(onEdit) && !sameOpenAndEdit && onEdit !== onOpen, onClick: () => runRowAction('edit') },
+        ...mainActions.map((item, index) => ({ ...item, separator: index === 0 ? true : item.separator })),
+        { key: 'history', label: 'Historia', icon: History, separator: true, visible: Boolean(onHistory), onClick: () => runRowAction('history') },
+        printActions.length ? { key: 'print', label: 'Drukuj', icon: Printer, separator: !onHistory, items: printActions } : null,
+        copyItem ? { ...copyItem, separator: !onHistory && !printActions.length } : null,
+        { key: 'duplicate', label: 'Duplikuj', icon: FilePlus2, visible: Boolean(onDuplicate), onClick: () => runRowAction('duplicate') },
+        { key: 'delete', label: deleteLabel, icon: Trash2, danger: true, separator: true, visible: Boolean(onDelete && canDelete(row)), onClick: () => runRowAction('delete') }
+      ].filter(Boolean)
+    };
   };
 
   // Telefon: zamiast tabeli lista kart (tytuł, 1–2 linie opisu, status, data/numer).
@@ -641,16 +672,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
       </div>
       {!nested && !loading && sortedRows.length > 0 && <div className="data-table-count">{formatRowCount(sortedRows.length)}</div>}
 
-      {rowContextMenu && <ContextMenu x={rowContextMenu.x} y={rowContextMenu.y} title="Operacje" onClose={() => setRowContextMenu(null)} items={[
-        { key: 'open', label: openLabel, icon: FolderOpen, visible: Boolean(onOpen || onEdit), onClick: () => runRowAction('open') },
-        { key: 'edit', label: editLabel, icon: Save, visible: Boolean(onEdit), onClick: () => runRowAction('edit') },
-        { key: 'duplicate', label: 'Duplikuj', icon: FilePlus2, visible: Boolean(onDuplicate), onClick: () => runRowAction('duplicate') },
-        { key: 'history', label: 'Historia', icon: History, visible: Boolean(onHistory), onClick: () => runRowAction('history') },
-        ...customRowActions.filter((action) => !action.visible || action.visible(rowContextMenu.row)).map((action) => ({ key: `custom:${action.key}`, label: action.label, icon: action.icon ?? Package, className: action.className, danger: /danger/.test(action.className ?? ''), onClick: () => runRowAction(`custom:${action.key}`) })),
-        { key: 'copyName', label: 'Kopiuj nazwę', icon: Copy, separator: true, visible: Boolean(getRowCopyName(rowContextMenu.row)), onClick: () => runRowAction('copyName') },
-        { key: 'copyNumber', label: 'Kopiuj numer', icon: Copy, separator: !getRowCopyName(rowContextMenu.row), visible: Boolean(getRowCopyNumber(rowContextMenu.row)), onClick: () => runRowAction('copyNumber') },
-        { key: 'delete', label: deleteLabel, icon: Trash2, danger: true, separator: true, visible: Boolean(onDelete && canDelete(rowContextMenu.row)), onClick: () => runRowAction('delete') }
-      ]} />}
+      {rowContextMenu && <ContextMenu {...buildRowMenuProps(rowContextMenu.row)} x={rowContextMenu.x} y={rowContextMenu.y} target={rowContextMenu.target} onClose={() => setRowContextMenu(null)} />}
       {contextMenu && <div className="column-context-menu column-menu-desktop" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={(event) => event.stopPropagation()} onMouseEnter={clearColumnSubmenuClose} onMouseLeave={scheduleColumnSubmenuClose}>
         <div className={`column-menu-submenu-row ${contextMenu.submenu === 'alignment' ? `is-open submenu-bridge-${contextMenu.submenuSide ?? 'right'}` : ''}`.trim()} onMouseEnter={(event) => openColumnSubmenu('alignment', event)} onMouseLeave={scheduleColumnSubmenuClose}>
           <button type="button" className={contextMenu.submenu === 'alignment' ? 'active' : ''} onClick={(event) => openColumnSubmenu(contextMenu.submenu === 'alignment' ? null : 'alignment', event)}><AlignLeft size={14} /><span>Wyrównanie</span><ChevronRight size={14} /></button>
@@ -677,6 +699,12 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
             })}
           </div>}
         </div>
+        {enableSorting && selectedContextColumn && <>
+          <div className="context-menu-separator" />
+          <button type="button" className={sortKey === selectedContextColumn.key && sortDir === 'asc' ? 'active' : ''} onClick={() => { applySort(selectedContextColumn.key, 'asc'); setContextMenu(null); }}><ArrowUpNarrowWide size={14} /><span>Sortuj rosnąco</span></button>
+          <button type="button" className={sortKey === selectedContextColumn.key && sortDir === 'desc' ? 'active' : ''} onClick={() => { applySort(selectedContextColumn.key, 'desc'); setContextMenu(null); }}><ArrowDownNarrowWide size={14} /><span>Sortuj malejąco</span></button>
+        </>}
+        {selectedContextColumn && visibleColumns.length > 1 && visibleColumns.includes(selectedContextColumn.key) && <button type="button" onClick={() => { toggleColumn(selectedContextColumn.key); setContextMenu(null); }}><EyeOff size={14} /><span>Ukryj tę kolumnę</span></button>}
         <div className="context-menu-separator" />
         <button type="button" onClick={resetColumns}><RotateCcw size={14} /><span>Resetuj tabelę</span></button>
       </div>}

@@ -86,7 +86,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
     status: rental?.status ?? 'active',
     rental_type: rental?.rental_type ?? safeRentalTypes[0] ?? 'Płatne',
     start_date: rental?.start_date ?? defaultStartDate,
-    planned_return_date: rental?.planned_return_date ?? addDaysToIsoDate(defaultStartDate, rentalSettings.defaultReturnDays),
+    planned_return_date: rental?.planned_return_date ?? addDaysToIsoDate(rental?.start_date ?? defaultStartDate, rentalSettings.defaultReturnDays),
     actual_return_date: rental?.actual_return_date ?? '',
     notes: rental?.notes ?? '',
     total_deposit: rental?.total_deposit ?? '',
@@ -492,6 +492,8 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
               onBulkDelete={removeRentalEquipmentRows}
               openLabel="Podgląd sprzętu"
               deleteLabel="Usuń z dokumentu"
+              getRowMenuTitle={(item) => ({ title: item.name || 'Sprzęt', subtitle: [item.brand, item.model, item.serial ? `nr ser. ${item.serial}` : ''].filter(Boolean).join(' · ') })}
+              getRowCopyFields={(item) => [{ key: 'name', label: 'Nazwę', value: item.name }, { key: 'serial', label: 'Nr seryjny', value: item.serial }]}
             /> : <EmptyState title="Nie dodano jeszcze sprzętu" description="Zeskanuj kod albo kliknij „Dodaj z magazynu”." />}
           </div>
         </section>

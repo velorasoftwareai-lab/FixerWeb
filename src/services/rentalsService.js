@@ -354,6 +354,19 @@ export async function restoreRentalAsActive(id) {
   return fetchRentalRecord(id);
 }
 
+// Szybka zmiana planowanego terminu zwrotu (menu prawego kliku „Przedłuż termin”).
+export async function updateRentalPlannedReturnDate(id, plannedReturnDate) {
+  if (!isSupabaseConfigured) {
+    return { data: null, error: new Error('Supabase nie jest skonfigurowany') };
+  }
+  const { error } = await supabase
+    .from('rentals')
+    .update({ planned_return_date: plannedReturnDate, updated_at: new Date().toISOString() })
+    .eq('id', id);
+  if (error) return { data: null, error };
+  return fetchRentalRecord(id);
+}
+
 export async function deleteRentalRecord(id) {
   if (!isSupabaseConfigured) {
     return { error: new Error('Supabase nie jest skonfigurowany') };

@@ -122,8 +122,8 @@ export function clampProjectSectionMenuPosition(x, y, menuWidth = 232, menuHeigh
 }
 
 // Menu kontekstowe projektów = wspólne menu programu (src/shared/ContextMenu.jsx).
-export function AppRowContextMenu({ x, y, title, items = [], onClose }) {
-  return <ContextMenu x={x} y={y} title={title} onClose={onClose} items={items} />;
+export function AppRowContextMenu({ x, y, title, subtitle = '', target = null, items = [], onClose }) {
+  return <ContextMenu x={x} y={y} title={title} subtitle={subtitle} target={target} onClose={onClose} items={items} />;
 }
 
 export function ProjectSectionRenameModal({ section, onClose, onSave }) {

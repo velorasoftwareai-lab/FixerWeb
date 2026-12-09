@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
-import { Download, FileText, Plus } from 'lucide-react';
+import { ArrowRightFromLine, Download, FileText, Plus, Wrench } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppSearchInput, AppTabs } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createClientRecord, deleteClientRecord, fetchClients, updateClientRecord } from '../../services/clientsService';
@@ -200,7 +200,20 @@ export function ClientsModule({ isActive = false, dashboardIntent, onConsumeDash
           <AppButton variant="secondary" className="filter-clear-button" onClick={clearClientFilters}>Wyczyść</AppButton>
           {rows.length > 0 && filteredRows.length < rows.length && <span className="filter-count">{filteredRows.length} z {rows.length}</span>}
         </div>
-        <DataTable storageKey={CLIENTS_TABLE_KEY} loading={loading} columns={CLIENTS_TABLE_COLUMNS} rows={filteredRows} onRowClick={(client) => openClientEditor(client, 'data')} onOpen={(client) => openClientEditor(client, 'data')} onHistory={(client) => openClientEditor(client, 'history')} onDuplicate={duplicateClient} onDelete={handleDelete} onBulkDelete={handleBulkDelete} />
+        <DataTable storageKey={CLIENTS_TABLE_KEY} loading={loading} columns={CLIENTS_TABLE_COLUMNS} rows={filteredRows} onRowClick={(client) => openClientEditor(client, 'data')} onOpen={(client) => openClientEditor(client, 'data')} onHistory={(client) => openClientEditor(client, 'history')} onDuplicate={duplicateClient} onDelete={handleDelete} onBulkDelete={handleBulkDelete}
+          openLabel="Otwórz kartotekę"
+          getRowMenuTitle={(client) => ({ title: client.name || 'Klient', subtitle: [client.client_kind, client.city].filter(Boolean).join(' · ') })}
+          getRowCopyFields={(client) => [
+            { key: 'phone', label: 'Telefon', value: client.phone },
+            { key: 'email', label: 'E-mail', value: client.email },
+            { key: 'nip', label: 'NIP', value: client.nip },
+            { key: 'address', label: 'Adres', value: [client.street, [client.postal_code, client.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') },
+            { key: 'name', label: 'Nazwę', value: client.name }
+          ]}
+          customRowActions={onNavigate ? [
+            { key: 'newRental', label: 'Nowe wypożyczenie', icon: ArrowRightFromLine, visible: (client) => Boolean(client.id), onClick: (client) => onNavigate('rentals', { type: 'rentals', action: 'create', clientId: client.id }) },
+            { key: 'newService', label: 'Nowe zlecenie serwisowe', icon: Wrench, visible: (client) => Boolean(client.id), onClick: (client) => onNavigate('service', { type: 'service', action: 'create', clientId: client.id }) }
+          ] : []} />
       </section>
       {editorOpen && <ClientEditor client={editingClient} initialTab={editorInitialTab} onClose={() => setEditorOpen(false)} onSave={handleSave} onNavigate={(moduleId, intent) => { setEditorOpen(false); onNavigate?.(moduleId, intent); }} />}
       {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}

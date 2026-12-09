@@ -141,14 +141,16 @@
 
 /* Wspólne menu kontekstowe (src/shared/ContextMenu.jsx) — ten sam wygląd wszędzie, oba motywy */
 .app-shell .app-context-menu{
-  position:fixed;z-index:1100;display:flex;flex-direction:column;gap:1px;min-width:200px;max-width:300px;
+  position:fixed;z-index:1100;display:flex;flex-direction:column;gap:1px;min-width:200px;width:max-content;max-width:280px;
   max-height:calc(100vh - 24px);overflow:auto;padding:var(--fw-gap-1);
   background:var(--fw-color-surface);border:1px solid var(--fw-color-border-strong);border-radius:var(--fw-round-lg);
   box-shadow:var(--fw-shadow-menu);color:var(--fw-color-text);
 }
-.app-shell .app-context-menu .context-menu-title{padding:6px var(--fw-gap-2) 4px;font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
+.app-shell .app-context-menu .context-menu-title{display:flex;flex-direction:column;gap:1px;padding:5px var(--fw-gap-2) 6px;margin-bottom:3px;border-bottom:1px solid var(--fw-color-border);font-size:var(--fw-text-sm);letter-spacing:0;text-transform:none;color:var(--fw-color-text);max-width:100%}
+.app-shell .app-context-menu .context-menu-title strong{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-shell .app-context-menu .context-menu-title span{font-size:var(--fw-text-xs);font-weight:400;color:var(--fw-color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .app-shell .app-context-menu > button{
-  display:flex;align-items:center;gap:var(--fw-gap-2);width:100%;min-height:32px;padding:0 var(--fw-gap-2);
+  display:flex;align-items:center;gap:var(--fw-gap-2);width:100%;min-height:28px;padding:0 var(--fw-gap-2);
   border:0;border-radius:var(--fw-round-md);background:transparent;color:var(--fw-color-text);
   font-size:var(--fw-text-sm);text-align:left;cursor:pointer;
 }
@@ -158,3 +160,16 @@
 .app-shell .app-context-menu > button.danger-action,.app-shell .app-context-menu > button.danger-action svg{color:var(--fw-color-danger-text)}
 .app-shell .app-context-menu > button.danger-action:hover{background:var(--fw-color-danger-bg)}
 .app-shell .app-context-menu .context-menu-separator{height:1px;margin:4px 2px;background:var(--fw-color-border)}
+
+.app-shell .app-context-menu > button .context-menu-label{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-shell .app-context-menu > button .context-menu-icon-gap{flex:0 0 14px}
+.app-shell .app-context-menu > button .context-menu-shortcut{margin-left:var(--fw-gap-3);font:inherit;font-size:var(--fw-text-xs);color:var(--fw-color-text-muted);background:none;border:0;padding:0}
+.app-shell .app-context-menu > button .context-menu-chevron{margin-left:auto}
+.app-shell .app-context-menu > button.is-open{background:var(--fw-color-hover)}
+.app-shell .app-context-menu > button.is-active .context-menu-label{font-weight:600}
+.app-shell .app-context-menu > button.is-active svg,.app-shell .app-context-menu > button .context-menu-check{color:var(--fw-color-primary)}
+.app-shell .app-context-submenu{z-index:1101;min-width:170px}
+/* Element, na którym otwarto menu prawego kliku (ContextMenu target) */
+.app-shell .table-shell tbody tr.context-menu-target,.app-shell .table-shell tbody tr.context-menu-target:hover{background:var(--fw-color-selection);box-shadow:inset 3px 0 0 var(--fw-color-selection-bar)}
+.app-shell .table-shell tbody tr.context-menu-target > td{background:var(--fw-color-selection)}
+.app-shell .context-menu-target:not(tr){outline:2px solid var(--fw-color-primary);outline-offset:-2px}
