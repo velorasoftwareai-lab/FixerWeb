@@ -262,6 +262,7 @@ function normalizeProject(project) {
     archived: Boolean(project.archived),
     notes: String(project.notes ?? '').trim(),
     accent_color: normalizeAccentColor(project?.accent_color),
+    ...(project.owner_id !== undefined ? { owner_id: project.owner_id || null } : {}),
     ...(project.sort_order !== undefined && project.sort_order !== null && Number.isFinite(sortOrder) ? { sort_order: sortOrder } : {})
   };
 }
@@ -346,6 +347,7 @@ function normalizeProjectTask(task) {
     reminder_at: task.reminder_at || null,
     completed_at: task.completed_at || null,
     archived: Boolean(task.archived),
+    ...(task.assignee_id !== undefined ? { assignee_id: task.assignee_id || null } : {}),
     ...(task.sort_order !== undefined && Number.isFinite(sortOrder) ? { sort_order: sortOrder } : {})
   };
 }
@@ -703,6 +705,18 @@ export async function fetchTaskComments(taskId) {
     .order('created_at', { ascending: false });
   if (error) return { data: [], error, local: false };
   return { data: await prepareTaskComments(data ?? []), error: null, local: false };
+}
+
+export async function fetchRecentTaskComments(sinceIso, limit = 200) {
+  if (!isSupabaseConfigured) return { data: [], error: null, local: true };
+  if (!canUseProjectPermission('projects.view')) return denyProjectPermission('projects.view', false, []);
+  const { data, error } = await supabase
+    .from('project_task_comments')
+    .select('*')
+    .gte('created_at', sinceIso)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return { data: error ? [] : data ?? [], error, local: false };
 }
 
 export async function createTaskComment(taskId, body, type = 'Komentarz', author = '') {

@@ -59,7 +59,7 @@
 .app-shell .primary-button:hover:not(:disabled),
 .app-shell .backup-action-button.primary:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 84%, #000 16%);
-  background: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 91%, #fff 9%);
+  background: color-mix(in srgb, var(--fw-color-button-primary, var(--fw-color-primary)) 91%, var(--fw-color-surface) 9%);
   color: #fff;
   filter: none;
 }
@@ -136,4 +136,170 @@
   height: var(--fw-control-height-lg);
   padding-inline: var(--fw-control-padding-x);
   white-space: nowrap;
+}
+
+/*
+ * STANDARD ROZMIARÓW PRZYCISKÓW (docs/STANDARD_WYGLADU.md)
+ * Każdy przycisk w programie ma jeden z trzech rozmiarów:
+ *   sm 30 px — w tabelach, paskach narzędzi, przy wierszach
+ *   md 36 px — standard (akcje modułu, formularze, stopki okien)
+ *   lg 44 px — duże akcje (kafelki, ekrany dotykowe)
+ * Przyciski z samą ikoną są kwadratowe: 30×30 (sm) albo 36×36 (md).
+ * Nowe przyciski: tylko <AppButton size="sm|md|lg"> albo <AppIconButton>.
+ */
+.app-shell .app-button,
+.app-shell .ds-button,
+.app-shell .primary-button,
+.app-shell .secondary-button,
+.app-shell .module-action-button,
+.app-shell .backup-action-button,
+.app-shell .file-button,
+.app-shell .filter-clear-button {
+  min-height: var(--fw-control-md);
+  height: auto;
+  padding-block: 0;
+  padding-inline: var(--fw-control-padding-x);
+  border-radius: var(--fw-round-md);
+  font-family: var(--fw-font-family);
+  font-size: var(--fw-text-base);
+  font-weight: var(--fw-weight-medium);
+  line-height: 1.2;
+}
+
+.app-shell .app-button-sm,
+.app-shell .compact-table-button,
+.app-shell .ghost-mini-button,
+.app-shell .inline-notice-button,
+.app-shell .history-toggle-button {
+  min-height: var(--fw-control-sm);
+  height: auto;
+  padding-block: 0;
+  padding-inline: var(--fw-gap-3);
+  border-radius: var(--fw-round-sm);
+  font-family: var(--fw-font-family);
+  font-size: var(--fw-text-sm);
+  font-weight: var(--fw-weight-medium);
+  line-height: 1.2;
+}
+
+.app-shell .app-button-lg {
+  min-height: var(--fw-control-lg);
+  padding-inline: var(--fw-gap-5);
+  border-radius: var(--fw-round-md);
+  font-size: var(--fw-text-md);
+  font-weight: var(--fw-weight-semibold);
+}
+
+.app-shell .app-button-primary,
+.app-shell .ds-button-primary,
+.app-shell .primary-button {
+  font-weight: var(--fw-weight-semibold);
+}
+
+.app-shell .ds-icon-button,
+.app-shell .icon-button,
+.app-shell .dictionary-icon-button,
+.app-shell .project-icon-action,
+.app-shell .dashboard-panel-ctrl-btn,
+.app-shell .dashboard-reorder-btn,
+.app-shell .status-color-reset-btn,
+.app-shell .chat-delete-button,
+.app-shell .document-designer-toolbar-icon-btn {
+  width: var(--fw-control-sm);
+  min-width: var(--fw-control-sm);
+  height: var(--fw-control-sm);
+  min-height: var(--fw-control-sm);
+  padding: 0;
+  border-radius: var(--fw-round-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-shell .topbar .icon-button,
+.app-shell .topbar .ds-icon-button,
+.app-shell .ds-modal-close-button {
+  width: var(--fw-control-md);
+  min-width: var(--fw-control-md);
+  height: var(--fw-control-md);
+  min-height: var(--fw-control-md);
+  padding: 0;
+  border-radius: var(--fw-round-md);
+}
+
+.app-shell .app-input,
+.app-shell .app-select,
+.app-shell input.ds-input,
+.app-shell select.ds-input {
+  font-family: var(--fw-font-family);
+  font-size: var(--fw-text-sm);
+  border-radius: var(--fw-round-md);
+}
+
+/*
+ * STANDARD STATUSÓW I KOMUNIKATÓW
+ * Kolor zawsze znaczy to samo w każdym module:
+ *   success — dobrze / dostępne / zwrócone
+ *   warning — uwaga / dziś / czeka
+ *   danger  — problem / po terminie / błąd
+ *   info    — w toku / wydane / informacja (fioletowy, nie kolor akcentu)
+ */
+.app-shell .app-badge.app-badge-info,
+.app-shell .ds-status-pill.tone-info {
+  background: var(--fw-color-info-bg);
+  color: var(--fw-color-info-text);
+}
+.app-shell .app-badge.app-badge-success,
+.app-shell .ds-status-pill.tone-success {
+  background: var(--fw-color-success-bg);
+  color: var(--fw-color-success-text);
+}
+.app-shell .app-badge.app-badge-warning,
+.app-shell .ds-status-pill.tone-warning {
+  background: var(--fw-color-warning-bg);
+  color: var(--fw-color-warning-text);
+}
+.app-shell .app-badge.app-badge-danger,
+.app-shell .ds-status-pill.tone-danger {
+  background: var(--fw-color-danger-bg);
+  color: var(--fw-color-danger-text);
+}
+.app-shell .app-badge,
+.app-shell .ds-status-pill {
+  min-height: 22px;
+  padding: 2px var(--fw-gap-2);
+  border-radius: var(--fw-round-pill);
+  font-size: var(--fw-text-xs);
+  font-weight: var(--fw-weight-medium);
+  line-height: 1.3;
+}
+
+.app-shell .app-notice {
+  border: 1px solid transparent;
+  border-radius: var(--fw-round-md);
+  padding: var(--fw-gap-2) var(--fw-gap-3);
+  font-size: var(--fw-text-sm);
+}
+.app-shell .app-notice.app-notice-info,
+.app-shell .notice,
+.app-shell .loading-line {
+  border-color: color-mix(in srgb, var(--fw-color-info) 22%, transparent);
+  background: var(--fw-color-info-bg);
+  color: var(--fw-color-info-text);
+}
+.app-shell .app-notice.app-notice-success {
+  border-color: color-mix(in srgb, var(--fw-color-success) 22%, transparent);
+  background: var(--fw-color-success-bg);
+  color: var(--fw-color-success-text);
+}
+.app-shell .app-notice.app-notice-warning {
+  border-color: color-mix(in srgb, var(--fw-color-warning) 22%, transparent);
+  background: var(--fw-color-warning-bg);
+  color: var(--fw-color-warning-text);
+}
+.app-shell .app-notice.app-notice-error,
+.app-shell .app-notice.app-notice-danger {
+  border-color: color-mix(in srgb, var(--fw-color-danger) 22%, transparent);
+  background: var(--fw-color-danger-bg);
+  color: var(--fw-color-danger-text);
 }

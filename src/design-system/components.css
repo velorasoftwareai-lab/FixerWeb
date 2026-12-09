@@ -55,18 +55,21 @@
 }
 
 .app-button-sm{
-  min-height: var(--fw-control-height-sm);
-  border-radius: var(--fw-radius-sm);
-  padding: 0 var(--fw-space-4);
-  font-size: 12px;
+  min-height: var(--fw-control-sm);
+  border-radius: var(--fw-round-sm);
+  padding: 0 var(--fw-gap-3);
+  font-size: var(--fw-text-sm);
 }
 
 .app-button-md{
-  min-height: var(--fw-control-height-md);
+  min-height: var(--fw-control-md);
 }
 
 .app-button-lg{
-  min-height: var(--fw-control-height-lg);
+  min-height: var(--fw-control-lg);
+  padding: 0 var(--fw-gap-5);
+  font-size: var(--fw-text-md);
+  font-weight: var(--fw-weight-semibold);
 }
 
 .app-button-secondary:hover,
@@ -108,8 +111,8 @@
 .ds-modal-close-button {
   flex: 0 0 auto;
   width: 30px;
-  height: 30px;
-  min-height: 30px;
+  height: var(--fw-control-sm);
+  min-height: var(--fw-control-sm);
   padding: 0;
   border: 1px solid var(--fw-color-border);
   border-radius: var(--fw-radius-xs);
@@ -306,7 +309,7 @@
 
 .confirm-dialog .ds-modal-header h2,
 .select-status-dialog .ds-modal-header h2 {
-  font-size: 16px;
+  font-size: var(--fw-text-md);
   font-weight: var(--fw-weight-semibold);
   line-height: 1.25;
 }
@@ -314,7 +317,7 @@
 .confirm-dialog .ds-modal-header .ds-modal-close-button,
 .select-status-dialog .ds-modal-header .ds-modal-close-button {
   width: 30px;
-  height: 30px;
+  height: var(--fw-control-sm);
   flex-shrink: 0;
 }
 
@@ -326,7 +329,7 @@
 .confirm-dialog-message {
   margin: 0;
   color: var(--fw-color-text-soft);
-  font-size: 14px;
+  font-size: var(--fw-text-base);
   line-height: 1.45;
 }
 
@@ -344,7 +347,7 @@
 .select-status-dialog .ds-modal-footer .ds-button {
   min-height: var(--fw-control-height-sm);
   padding: 0 12px;
-  font-size: 13px;
+  font-size: var(--fw-text-sm);
   white-space: nowrap;
   border-radius: var(--fw-radius-sm);
 }
@@ -378,7 +381,7 @@
 .ds-muted {
   margin: var(--fw-space-1) 0 0;
   color: var(--fw-color-text-muted);
-  font-size: 13px;
+  font-size: var(--fw-text-sm);
 }
 
 .app-form-field,
@@ -442,7 +445,7 @@
 
 .ds-error-message,
 .ds-field-hint {
-  font-size: 11px;
+  font-size: var(--fw-text-xs);
   line-height: 1.2;
   font-weight: var(--fw-weight-body);
 }
@@ -459,9 +462,9 @@
 .ds-status-pill {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
+  border-radius: var(--fw-round-pill);
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
   font-weight: var(--fw-weight-medium);
   background: var(--fw-color-section-soft);
   color: var(--fw-color-text-soft);
@@ -470,7 +473,7 @@
 .app-badge-info,
 .ds-status-pill.tone-info {
   background: var(--fw-color-primary-soft);
-  color: #bfdbfe;
+  color: #bccbf5;
 }
 
 .app-badge-success,
@@ -507,7 +510,7 @@
   min-width:0;
   min-height:20px;
   color:var(--fw-color-text-muted);
-  font-size:11px;
+  font-size:var(--fw-text-xs);
   font-weight:600;
   line-height:1.2;
   white-space:nowrap;
@@ -534,13 +537,13 @@
 }
 
 .app-shell.theme-light .ds-save-status.is-saving{ color:#92400e; }
-.app-shell.theme-light .ds-save-status.is-dirty{ color:#64748b; }
+.app-shell.theme-light .ds-save-status.is-dirty{ color:var(--fw-color-text-muted); }
 .app-shell.theme-light .ds-save-status.is-saved{ color:#166534; }
-.app-shell.theme-light .ds-save-status.is-error{ color:#b91c1c; }
+.app-shell.theme-light .ds-save-status.is-error{ color:var(--fw-color-danger); }
 
 .app-shell.theme-light .ds-status-pill.has-custom-color{
   background:color-mix(in srgb,var(--ds-status-color) 12%,transparent);
-  color:color-mix(in srgb,var(--ds-status-color) 68%,#0f172a);
+  color:color-mix(in srgb,var(--ds-status-color) 68%,var(--fw-color-text-strong));
 }
 
 .ds-color-picker{
@@ -549,7 +552,7 @@
   align-items:center;
   gap:7px;
   min-width:0;
-  min-height:28px;
+  min-height:var(--fw-control-sm);
 }
 
 .ds-color-swatch{
@@ -559,7 +562,7 @@
   min-height:22px;
   padding:0;
   border:2px solid transparent;
-  border-radius:999px;
+  border-radius:var(--fw-round-pill);
   background:var(--fw-color-text-muted);
   cursor:pointer;
   box-shadow:0 0 0 1px color-mix(in srgb,var(--fw-color-text) 10%,transparent);
@@ -592,7 +595,7 @@
 
 .app-shell.theme-light .app-badge-info,
 .app-shell.theme-light .ds-status-pill.tone-info {
-  color: #1e40af;
+  color: #13265a;
 }
 
 .app-table{
@@ -648,7 +651,7 @@
 
 .ds-empty-state strong {
   color: var(--fw-color-text-soft);
-  font-size: 15px;
+  font-size: var(--fw-text-base);
 }
 
 .ds-empty-state p {
@@ -678,7 +681,7 @@
 .app-shell.theme-light .ds-form-field input,
 .app-shell.theme-light .ds-form-field select,
 .app-shell.theme-light .ds-form-field textarea {
-  background: rgba(255, 255, 255, .96);
+  background: var(--fw-color-surface);
   color: var(--fw-color-text-strong);
 }
 
@@ -686,14 +689,14 @@
 .app-notice {
   border-radius: var(--fw-radius-md);
   padding: var(--fw-space-4) var(--fw-space-5);
-  font-size: 13px;
+  font-size: var(--fw-text-sm);
   font-weight: var(--fw-weight-medium);
   line-height: 1.45;
 }
 .app-notice-info {
   border: 1px solid var(--fw-color-primary-border);
   background: var(--fw-color-primary-soft);
-  color: #bfdbfe;
+  color: #bccbf5;
 }
 .app-notice-success {
   border: 1px solid rgba(34, 197, 94, .32);
@@ -710,7 +713,46 @@
   background: var(--fw-color-danger-bg);
   color: var(--fw-color-danger-text);
 }
-.app-shell.theme-light .app-notice-info    { color: #1e40af; }
+.app-shell.theme-light .app-notice-info    { color: #13265a; }
 .app-shell.theme-light .app-notice-success { color: #14532d; }
 .app-shell.theme-light .app-notice-warning { color: #92400e; }
 .app-shell.theme-light .app-notice-error   { color: #991b1b; }
+
+/* Kafelek szybkiej akcji (AppActionTile) */
+.app-action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--fw-gap-3);
+  min-height: 112px;
+  padding: var(--fw-gap-4) var(--fw-gap-4);
+  border: 1px solid var(--fw-color-border);
+  border-radius: var(--fw-round-lg);
+  background: var(--fw-color-surface);
+  color: var(--fw-color-text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+}
+.app-action-tile svg { color: var(--fw-color-primary); }
+.app-action-tile:hover { border-color: var(--fw-color-border-hover); box-shadow: var(--fw-shadow-panel); }
+.app-action-tile:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--fw-color-primary-soft); border-color: var(--fw-color-primary-border); }
+.app-action-tile-text { display: grid; gap: var(--fw-gap-1); }
+.app-action-tile-title { font-size: var(--fw-text-md); font-weight: var(--fw-weight-bold); line-height: 1.25; }
+.app-action-tile-description { font-size: var(--fw-text-sm); color: var(--fw-color-text-muted); line-height: 1.35; }
+.app-action-tile-primary { background: var(--fw-color-button-primary, var(--fw-color-primary)); border-color: transparent; color: var(--fw-color-on-primary); }
+.app-action-tile-primary svg,
+.app-action-tile-primary .app-action-tile-description { color: inherit; opacity: .92; }
+.app-action-tile-primary:hover { background: var(--fw-color-primary-2); border-color: transparent; }
+
+/* Pole wyszukiwania (AppSearchInput): wygląd jak zwykłe pole, bez systemowego stylu "search". */
+.app-search-input {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.app-search-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+}

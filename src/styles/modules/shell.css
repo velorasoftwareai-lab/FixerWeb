@@ -1,0 +1,141 @@
+/* Menu boczne: aktywny moduł wyraźnie zaznaczony (granatowy tekst na jasnym tle),
+   mocniej niż samo najechanie myszką. Działa w każdym motywie. */
+.app-shell .sidebar .nav-item.active,
+.app-shell .sidebar .nav-item.active:hover {
+  border-color: transparent;
+  background: var(--fw-color-primary-soft);
+  color: var(--fw-color-primary);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.app-shell .sidebar .nav-item.active svg {
+  color: var(--fw-color-primary);
+}
+
+.app-shell .sidebar .nav-item:not(.active):hover {
+  border-color: transparent;
+  background: var(--fw-color-hover);
+}
+
+/* Pulpit: etykiety liczników w jednej linii (równa wysokość kafelków) */
+
+/* Wyloguj: ten sam wygląd w każdym motywie — spokojny, czerwony dopiero po najechaniu */
+.app-shell .sidebar-footer .ghost-button.danger{color:var(--fw-color-text-muted)}
+.app-shell .sidebar-footer .ghost-button.danger:hover{color:var(--fw-color-danger);background:var(--fw-color-danger-bg)}
+
+/* Pulpit: małe tabele mieszczą się w panelu (nazwa skraca się, data i status w jednej linii) */
+
+/* Okna (ModalSurface) są renderowane w .app-shell i zawsze leżą nad panelami, menu i powiadomieniami */
+.app-shell .modal-backdrop{z-index:1000}
+
+/* Powiadomienia: wyraźne znaczniki w każdym motywie */
+.app-shell .notifications-dropdown .notification-item .notification-marker{background:var(--fw-color-primary);color:var(--fw-color-on-primary);opacity:1}
+.app-shell .notifications-dropdown .notification-item.tone-danger .notification-marker{background:var(--fw-color-danger);color:var(--fw-color-on-primary)}
+.app-shell .notifications-dropdown .notification-item.tone-warning .notification-marker{background:var(--fw-color-warning);color:var(--fw-color-on-primary)}
+.app-shell .notifications-dropdown .notification-item.tone-success .notification-marker{background:var(--fw-color-success);color:var(--fw-color-on-primary)}
+.notifications-close-phone{display:none}
+
+/* Telefon: powiadomienia na cały ekran, z przyciskiem Zamknij */
+@media (max-width: 640px){
+  .app-shell .notifications-dropdown{
+    position:fixed;inset:0;width:auto;max-height:none;height:100dvh;
+    border-radius:0;border:0;z-index:900;
+    padding:calc(env(safe-area-inset-top) + var(--fw-gap-3)) var(--fw-gap-3) calc(env(safe-area-inset-bottom) + var(--fw-gap-3));
+    background:var(--fw-color-surface);
+  }
+  .app-shell .notifications-dropdown .notifications-close-phone{display:inline-flex}
+  .app-shell .notifications-dropdown .notifications-actions button{width:var(--fw-control-md);height:var(--fw-control-md)}
+}
+
+/* Wspólne menu „Eksport” (CSV / PDF) */
+.export-menu{position:relative;display:inline-flex}
+.export-menu-list{position:absolute;top:calc(100% + var(--fw-gap-1));left:0;z-index:50;min-width:180px;display:flex;flex-direction:column;padding:var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+.export-menu-list button{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.export-menu-list button:hover,.export-menu-list button:focus-visible{background:var(--fw-color-hover)}
+
+/* Awatar osoby (zadania, projekty) */
+.user-avatar-chip{display:inline-flex;align-items:center;gap:var(--fw-gap-2);min-width:0;max-width:100%}
+.user-avatar{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:24px;height:24px;border-radius:var(--fw-round-pill);font-size:var(--fw-text-xs);font-weight:700;letter-spacing:.02em;line-height:1}
+.user-avatar-md .user-avatar{width:32px;height:32px;font-size:var(--fw-text-sm)}
+.user-avatar-chip.is-empty .user-avatar{border:1px dashed var(--fw-color-border-strong);background:transparent}
+.user-avatar-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fw-text-sm);color:var(--fw-color-text)}
+.user-avatar-chip.is-empty .user-avatar-name{color:var(--fw-color-text-muted)}
+/* Wzmianki @ w komentarzach */
+.mention-field{position:relative;min-width:0;width:100%}
+.mention-menu{position:absolute;left:0;bottom:calc(100% + var(--fw-gap-1));z-index:60;min-width:220px;max-width:100%;display:flex;flex-direction:column;padding:var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+.mention-option{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.mention-option.is-active,.mention-option:hover{background:var(--fw-color-hover)}
+.mention-chip{padding:0 3px;border-radius:var(--fw-round-sm);background:var(--fw-color-primary-soft);color:var(--fw-color-text);font-weight:600}
+/* Wszystkie okna: chwyt za nagłówek przesuwa okno (komputer). Na telefonie okna są pełnoekranowe i nieruchome. */
+.app-shell .draggable-modal-header{cursor:grab}
+.app-shell .draggable-modal-header:active{cursor:grabbing}
+@media (max-width: 640px){
+  .app-shell .draggable-modal-header{cursor:default}
+  .app-shell .ds-modal-frame,.app-shell .app-modal{transform:none!important}
+}
+
+/* Standard znacznika (checkbox) w całym programie: kwadrat 16 px, zaokrąglenie xs, po zaznaczeniu granatowe tło i biały ptaszek.
+   :not(#fw-checkbox) podnosi ważność reguły, żeby ogólne style pól (input{…}, motywy) jej nie nadpisywały.
+   Listy zadań w notatkach (.ProseMirror) mają własny wygląd. */
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox){appearance:none;-webkit-appearance:none;box-sizing:border-box;width:16px;height:16px;min-width:16px;min-height:16px;margin:0;padding:0;display:inline-grid;place-content:center;vertical-align:middle;flex:0 0 auto;border:1.5px solid var(--fw-color-border-strong);border-radius:var(--fw-round-xs);background:var(--fw-color-section);cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox)::before{content:"";width:4px;height:8px;margin-top:-2px;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .12s ease}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):hover{border-color:var(--fw-color-border-hover);background:var(--fw-color-hover)}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):checked{border-color:var(--fw-color-button-primary,var(--fw-color-primary));background:var(--fw-color-button-primary,var(--fw-color-primary))}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):checked::before{transform:rotate(45deg) scale(1)}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):focus-visible{outline:2px solid var(--fw-color-primary-border);outline-offset:2px}
+.app-shell input[type="checkbox"]:not(.ProseMirror input):not(#fw-checkbox):disabled{opacity:.5;cursor:not-allowed}
+/* Tabele (zaznaczanie wierszy): ten sam ptaszek zamiast kwadracika w środku */
+.app-shell .selection-cell input[type="checkbox"]{width:16px;min-width:16px;max-width:16px;height:16px;min-height:16px!important;max-height:16px;border-width:1.5px}
+.app-shell .selection-cell input[type="checkbox"]::before{width:4px;height:8px;margin-top:-2px;border-radius:0;background:none;border:solid white;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0)}
+.app-shell .selection-cell input[type="checkbox"]:checked::before{transform:rotate(45deg) scale(1)}
+/* Menu „Dokumenty” w stopce okna otwiera się do góry. */
+.documents-menu.is-up .export-menu-list{top:auto;bottom:calc(100% + var(--fw-gap-1));left:auto;right:0;min-width:220px}
+.export-menu-list button:disabled{opacity:.45;cursor:not-allowed;background:transparent}
+
+/* Menu boczne w grupach (Praca / Organizacja) i liczniki „po terminie” */
+.app-shell .sidebar .nav-list{gap:2px}
+.app-shell .sidebar .nav-group-label{margin:var(--fw-gap-3) 0 var(--fw-gap-1);padding:0 var(--fw-gap-3);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
+.app-shell .sidebar .nav-group-divider{height:1px;margin:var(--fw-gap-2) var(--fw-gap-2);background:var(--fw-color-border)}
+.app-shell .sidebar .nav-item-count.is-danger{background:var(--fw-color-danger);border-color:transparent;color:var(--fw-color-on-primary)}
+
+/* Karta użytkownika = przycisk menu konta (motyw, ustawienia, wylogowanie) */
+.app-shell .user-menu{position:relative}
+.app-shell .user-card-button{width:100%;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.app-shell .user-card-button:hover,.app-shell .user-card-button.is-open{border-color:var(--fw-color-border-strong)}
+.app-shell .user-card-text{flex:1 1 auto;min-width:0}
+.app-shell .user-card-text strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app-shell .user-card-chevron{flex:0 0 auto;color:var(--fw-color-text-muted)}
+.app-shell .user-menu-popover{position:absolute;left:0;bottom:calc(100% + var(--fw-gap-2));z-index:130;width:max(100%,240px);display:flex;flex-direction:column;gap:2px;padding:var(--fw-gap-2);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
+.app-shell .user-menu-label{padding:var(--fw-gap-1) var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
+.app-shell .user-menu-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fw-gap-1);margin-bottom:var(--fw-gap-1)}
+.app-shell .user-menu-themes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--fw-gap-2) var(--fw-gap-1);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-xs);cursor:pointer}
+.app-shell .user-menu-themes button:hover{background:var(--fw-color-hover)}
+.app-shell .user-menu-themes button.is-active{border-color:var(--fw-color-primary);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);font-weight:600}
+.app-shell .user-menu-item{display:flex;align-items:center;gap:var(--fw-gap-2);min-height:var(--fw-control-md);padding:0 var(--fw-gap-2);border:0;border-radius:var(--fw-round-sm);background:transparent;color:var(--fw-color-text);font-size:var(--fw-text-sm);text-align:left;cursor:pointer}
+.app-shell .user-menu-item:hover{background:var(--fw-color-hover)}
+.app-shell .user-menu-item.is-danger:hover{background:var(--fw-color-danger-bg);color:var(--fw-color-danger)}
+.app-shell.sidebar-collapsed .user-card-button{justify-content:center}
+
+/* Pulpit: „Dostosuj pulpit” na dole */
+
+/* Filtry nad listami (komputer): widać wyszukiwarkę i przycisk „Filtry”.
+   Pozostałe pola rozwijają się po kliknięciu albo same, gdy któreś jest ustawione (option:checked inna niż pierwsza).
+   Na telefonie zasady są w responsive-phone.css. */
+@media (min-width: 641px){
+  .app-shell .client-filter-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--fw-gap-2)}
+  .app-shell .client-filter-bar > label:nth-child(2){order:0;flex:1 1 320px;max-width:none;font-size:0;gap:0}
+  .app-shell .client-filter-bar > label:nth-child(2) .app-input{width:100%;font-size:var(--fw-text-sm)}
+  .app-shell .client-filter-bar.client-filter-bar > label.filter-bar-toggle{order:1;display:inline-flex;position:relative;align-items:center;align-self:stretch;gap:var(--fw-gap-1);min-height:0;padding:0 var(--fw-gap-3);cursor:pointer;white-space:nowrap}
+  .app-shell .client-filter-bar > .filter-bar-toggle input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+  .app-shell .client-filter-bar > *:not(:nth-child(2)):not(.filter-bar-toggle){order:2;display:none}
+  .app-shell .client-filter-bar:is(:has(.filter-bar-toggle input:checked),:has(> label:not(.phone-view-select) select option:checked:not(:first-child))) > *:not(:nth-child(2)):not(.filter-bar-toggle):not(.phone-view-select){display:grid}
+  .app-shell .client-filter-bar:is(:has(.filter-bar-toggle input:checked),:has(> label:not(.phone-view-select) select option:checked:not(:first-child))) > .filter-clear-button{display:inline-flex}
+  .app-shell .client-filter-bar > .filter-bar-toggle:has(input:checked){background:var(--fw-color-primary-soft);color:var(--fw-color-primary);border-color:var(--fw-color-primary)}
+  .app-shell .client-filter-bar > .filter-bar-toggle.has-active-filter::after{content:none}
+  .app-shell .client-filter-bar:has(> label:not(.phone-view-select) select option:checked:not(:first-child)) > .filter-bar-toggle::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary)}
+}
+
+/* Licznik pozycji pod listą */
+.app-shell .data-table-count{padding:var(--fw-gap-2) var(--fw-gap-1) 0;font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.app-shell .data-cards .data-table-count{text-align:center}

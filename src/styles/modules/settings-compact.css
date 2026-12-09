@@ -33,27 +33,27 @@
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header .eyebrow {
   margin-bottom: 1px;
-  font-size: 9px;
+  font-size: var(--fw-text-xs);
   letter-spacing: .12em;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--fw-text-md);
   line-height: 1.15;
   font-weight: var(--fw-weight-semibold);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-header .muted {
   margin-top: 2px;
-  font-size: 11.5px;
+  font-size: var(--fw-text-xs);
   line-height: 1.3;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-search-field .app-input {
-  height: 32px;
-  min-height: 32px;
-  font-size: 12px;
+  height: var(--fw-control-sm);
+  min-height: var(--fw-control-sm);
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-v2-search-wrap .settings-search-results {
@@ -88,7 +88,7 @@
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--fw-radius-md);
-  font-size: 12.5px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-sidebar-item.active {
@@ -108,9 +108,9 @@
 }
 
 .settings-module-page:not(.documents-module-page) .settings-sub-tab {
-  min-height: 30px;
+  min-height: var(--fw-control-sm);
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-screen,
@@ -135,19 +135,19 @@
 .settings-module-page:not(.documents-module-page) .settings-section-title h4,
 .settings-module-page:not(.documents-module-page) .settings-card h3 {
   margin-bottom: 2px;
-  font-size: 13.5px;
+  font-size: var(--fw-text-sm);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-card-header .eyebrow {
   margin-bottom: 2px;
-  font-size: 9px;
+  font-size: var(--fw-text-xs);
   letter-spacing: .1em;
 }
 
 .settings-module-page:not(.documents-module-page) .settings-config-card-header .muted,
 .settings-module-page:not(.documents-module-page) .settings-section-title .muted,
 .settings-module-page:not(.documents-module-page) .settings-card > .muted {
-  font-size: 11px;
+  font-size: var(--fw-text-xs);
   line-height: 1.3;
 }
 
@@ -166,9 +166,9 @@
 }
 
 .settings-module-page:not(.documents-module-page) .theme-choice-button {
-  min-height: 32px;
+  min-height: var(--fw-control-sm);
   padding-inline: 11px;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-toggle-grid {
@@ -182,11 +182,11 @@
 }
 
 .settings-module-page:not(.documents-module-page) .settings-option-row strong {
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
 }
 
 .settings-module-page:not(.documents-module-page) .settings-option-row small {
-  font-size: 10.5px;
+  font-size: var(--fw-text-xs);
   line-height: 1.25;
 }
 
@@ -203,7 +203,7 @@
   gap: 8px;
   color: var(--fw-color-text-soft);
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--fw-text-xs);
   font-weight: var(--fw-weight-semibold);
   list-style: none;
 }
@@ -221,7 +221,7 @@
   border-radius: 50%;
   background: color-mix(in srgb, var(--fw-color-primary) 10%, transparent);
   color: var(--fw-color-menu-active);
-  font-size: 16px;
+  font-size: var(--fw-text-md);
   line-height: 1;
   transition: transform .14s ease;
 }
@@ -232,7 +232,7 @@
 
 .settings-advanced-disclosure > summary small {
   color: var(--fw-color-text-muted);
-  font-size: 10.5px;
+  font-size: var(--fw-text-xs);
   font-weight: var(--fw-weight-body);
 }
 
@@ -324,4 +324,78 @@
   .settings-module-page:not(.documents-module-page) .ui-theme-token-list {
     grid-template-columns: 1fr;
   }
+}
+
+/* Etap 3: szersze menu ustawień (bez zawijania nazw), zwarta lista przełączników, karta kopii zapasowej */
+.settings-module-page:not(.documents-module-page) .settings-sidebar-layout {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.settings-module-page:not(.documents-module-page) .settings-sidebar-item {
+  font-size: var(--fw-text-sm);
+  white-space: nowrap;
+}
+
+.settings-module-page:not(.documents-module-page) .settings-sidebar-item.active {
+  box-shadow: none;
+  background: var(--fw-color-primary-soft);
+  color: var(--fw-color-primary);
+}
+
+.settings-check-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--fw-gap-3);
+}
+
+.app-shell .settings-check-list .settings-option-row {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  align-items: center;
+}
+
+.app-shell .settings-check-list .settings-option-row strong {
+  font-size: var(--fw-text-sm);
+  font-weight: 500;
+}
+
+.system-backup-card {
+  display: grid;
+  gap: var(--fw-gap-2);
+  align-content: start;
+  justify-items: start;
+  padding: var(--fw-gap-4);
+  border: 1px solid var(--fw-color-border);
+  border-radius: var(--fw-round-lg);
+  background: var(--fw-color-surface);
+}
+
+.system-backup-card strong {
+  font-size: var(--fw-text-base);
+}
+
+.system-backup-card p {
+  margin: 0;
+  font-size: var(--fw-text-sm);
+}
+
+@media (max-width: 640px) {
+  .settings-check-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Pola wyboru (checkbox/radio) nie dziedziczą wysokości zwykłych pól tekstowych */
+.app-shell input[type="checkbox"],
+.app-shell input[type="radio"] {
+  min-height: 0;
+  height: 16px;
+}
+
+/* Dokumenty w Ustawieniach: podsekcje jako zakładki (jak w Słownikach i Systemie), bez drugiego menu z boku */
+.settings-module-page:not(.documents-module-page) .documents-v2-workspace {
+  grid-template-columns: minmax(0, 1fr);
 }

@@ -12,12 +12,9 @@ const LOCAL_CATEGORIES_KEY = 'fixer-organizer-categories';
 const LOCAL_COMMENTS_KEY = 'fixer-organizer-task-comments';
 const ORGANIZER_TASK_ORDER_STEP = 100;
 
-const taskColumns = `
-  id, title, description, status, priority, due_date, reminder_at,
-  category, linked_module, linked_id, linked_label,
-  archived, completed_date, sort_order, created_at, updated_at
-`;
-const taskColumnsLegacy = taskColumns.replace(', sort_order', '');
+// '*' — także kolumny dodane później (sort_order, assignee_id z 053), bez błędu, gdy ich brak.
+const taskColumns = '*';
+const taskColumnsLegacy = '*';
 
 function isMissingSortOrderError(error) {
   const message = String(error?.message ?? '').toLocaleLowerCase('pl');
@@ -62,6 +59,8 @@ function normalizeTask(task) {
     linked_label: String(task.linked_label ?? '').trim() || null,
     archived: Boolean(task.archived),
     completed_date: task.completed_date || null,
+    // Kolumna z migracji 053 — wysyłana tylko, gdy zadanie ją ma (baza bez 053 dalej działa).
+    ...(task.assignee_id !== undefined ? { assignee_id: task.assignee_id || null } : {}),
     ...(Number.isFinite(sortOrder) ? { sort_order: sortOrder } : {})
   };
 }
@@ -185,6 +184,17 @@ export async function fetchOrganizerTaskComments(taskId) {
     .eq('task_id', taskId)
     .order('created_at', { ascending: true });
   return { data: data ?? [], error, local: false };
+}
+
+export async function fetchRecentOrganizerTaskComments(sinceIso, limit = 200) {
+  if (!isSupabaseConfigured) return { data: [], error: null, local: true };
+  const { data, error } = await supabase
+    .from('organizer_task_comments')
+    .select('*')
+    .gte('created_at', sinceIso)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  return { data: error ? [] : data ?? [], error, local: false };
 }
 
 export async function createOrganizerTaskComment(taskId, body, type = 'Komentarz', author = '') {

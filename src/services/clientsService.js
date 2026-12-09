@@ -5,6 +5,7 @@ export const clientSelectColumns = [
   'name',
   'type',
   'client_kind',
+  'contact_person',
   'phone',
   'email',
   'street',

@@ -1,0 +1,78 @@
+/* Magazyn: lista z zakładkami widoku i zwarta karta sprzętu / zestawu.
+   Ten sam wzorzec co clients.css, rentals-card.css i service-card.css.
+   Przegląd korzysta ze wspólnych klas .client-overview-*. */
+
+/* Lista */
+.equipment-filter-bar.equipment-filter-bar{grid-template-columns:minmax(240px,1fr) repeat(3,minmax(140px,200px)) auto}
+.service-device-cell .equipment-set-badge{margin-right:var(--fw-gap-2)}
+
+/* Okno */
+.modal-card.equipment-card{padding:var(--fw-gap-4) var(--fw-gap-5);display:flex;flex-direction:column;overflow:hidden}
+.modal-card.equipment-card .modal-header{margin-bottom:var(--fw-gap-3);padding-bottom:var(--fw-gap-3)}
+.modal-card.equipment-card .modal-header h2{font-size:var(--fw-text-lg);line-height:1.25;overflow-wrap:anywhere}
+.modal-card.equipment-card .ds-modal-content{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:var(--fw-gap-3)}
+.modal-card.equipment-card .equipment-card-notice{flex:0 0 auto;margin:0}
+.modal-card.equipment-card .equipment-card-tabs{flex:0 0 auto;margin:0}
+.modal-card.equipment-card .equipment-card-body{flex:1 1 auto;min-height:0;overflow:auto;padding-right:var(--fw-gap-1)}
+
+.modal-card.equipment-card .equipment-card-form{display:flex;flex-direction:column;gap:var(--fw-gap-4)}
+.modal-card.equipment-card .equipment-card-section{border:0;background:none;padding:0;margin:0;min-width:0}
+.modal-card.equipment-card .equipment-card-section + .equipment-card-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-3)}
+.modal-card.equipment-card .equipment-card-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-3);margin:0 0 var(--fw-gap-2)}
+.modal-card.equipment-card .equipment-card-section-head .equipment-card-section-title{margin:0}
+.modal-card.equipment-card .equipment-card-section-title{margin:0 0 var(--fw-gap-2);display:inline-flex;align-items:center;gap:var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fw-color-text-muted)}
+.modal-card.equipment-card .equipment-card-section-title span{padding:0 6px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);line-height:18px;letter-spacing:0}
+
+.modal-card.equipment-card .equipment-card-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3);align-items:start}
+.modal-card.equipment-card .equipment-card-grid > *{min-width:0;max-width:none;width:auto;grid-area:auto;grid-column:auto}
+.modal-card.equipment-card .equipment-card-grid > .ec-span-2{grid-column:span 2}
+.modal-card.equipment-card .equipment-card-grid > .ec-span-4{grid-column:1 / -1}
+
+.modal-card.equipment-card .app-form-field{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:var(--fw-text-xs);font-weight:500;color:var(--fw-color-text-soft)}
+.modal-card.equipment-card input.app-input,
+.modal-card.equipment-card select.app-input{width:100%;height:var(--fw-control-md);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);font-size:var(--fw-text-base);border-radius:var(--fw-round-md)}
+.modal-card.equipment-card textarea{width:100%;min-height:0;padding:var(--fw-gap-2) var(--fw-gap-3);font-size:var(--fw-text-base);line-height:1.45;border-radius:var(--fw-round-md);resize:vertical}
+.modal-card.equipment-card input.is-amount{text-align:right;font-variant-numeric:tabular-nums}
+.modal-card.equipment-card .app-form-field small.ds-error-message{color:var(--fw-color-danger-text);font-size:var(--fw-text-sm);font-weight:500}
+.modal-card.equipment-card .app-form-field.has-error input{border-color:var(--fw-color-danger)!important;box-shadow:0 0 0 1px var(--fw-color-danger)}
+
+/* przegląd */
+.modal-card.equipment-card .client-overview-contact{grid-template-columns:repeat(3,minmax(0,1fr))}
+.modal-card.equipment-card .equipment-overview-prices{grid-template-columns:repeat(4,minmax(0,1fr))}
+.modal-card.equipment-card .client-overview-list button{grid-template-columns:88px 190px minmax(0,1fr) auto}
+.modal-card.equipment-card .client-overview-list-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* dodawanie zdjęć / plików */
+.modal-card.equipment-card .equipment-card-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--fw-gap-2);margin-bottom:var(--fw-gap-3)}
+.modal-card.equipment-card .equipment-card-add.is-double{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}
+.modal-card.equipment-card .service-attachment-list{list-style:none;margin:0;padding:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg)}
+.modal-card.equipment-card .service-attachment-list li{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:var(--fw-gap-3);align-items:center;padding:var(--fw-gap-2) var(--fw-gap-3);border-top:1px solid var(--fw-color-border)}
+.modal-card.equipment-card .service-attachment-list li:first-child{border-top:0}
+.modal-card.equipment-card .service-attachment-type{font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted);text-transform:uppercase;letter-spacing:.04em}
+.modal-card.equipment-card .service-attachment-name{display:flex;flex-direction:column;min-width:0;font-size:var(--fw-text-base);overflow-wrap:anywhere}
+.modal-card.equipment-card .service-attachment-name small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+
+/* składniki zestawu */
+.modal-card.equipment-card .equipment-card-table{border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg);overflow:auto}
+.modal-card.equipment-card .equipment-card-table table{width:100%;border-collapse:collapse;font-size:var(--fw-text-sm)}
+.modal-card.equipment-card .equipment-card-table th{position:sticky;top:0;background:var(--fw-color-section-soft);text-align:left;font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--fw-color-text-muted);padding:var(--fw-gap-2) var(--fw-gap-3);white-space:nowrap}
+.modal-card.equipment-card .equipment-card-table td{padding:var(--fw-gap-2) var(--fw-gap-3);border-top:1px solid var(--fw-color-border);vertical-align:middle}
+.modal-card.equipment-card .equipment-card-table td.is-actions{width:44px;text-align:right}
+
+@media (max-width:640px){
+  .modal-card.equipment-card .ds-modal-content{overflow:auto}
+  .modal-card.equipment-card .ds-modal-content > *{flex:0 0 auto}
+  .modal-card.equipment-card .equipment-card-body{overflow:visible;min-height:auto;padding-right:0}
+  .modal-card.equipment-card .equipment-card-tabs{overflow-x:auto;flex-wrap:nowrap}
+  .modal-card.equipment-card .equipment-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-card.equipment-card .equipment-card-grid > .ec-span-2,
+  .modal-card.equipment-card .equipment-card-grid > .ec-span-4{grid-column:1 / -1}
+  .modal-card.equipment-card .client-overview-contact,
+  .modal-card.equipment-card .equipment-overview-prices{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-card.equipment-card .equipment-card-add,
+  .modal-card.equipment-card .equipment-card-add.is-double{grid-template-columns:minmax(0,1fr)}
+  .modal-card.equipment-card input.app-input,.modal-card.equipment-card select.app-input{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
+}
+@media (max-width:640px){
+  .modal-card.equipment-card .client-overview-list button{grid-template-columns:minmax(0,1fr) auto}
+}

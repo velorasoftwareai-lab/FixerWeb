@@ -22,4 +22,17 @@
 @import "./styles/design-system/buttons.css";
 @import "./styles/design-system/lightweight.css";
 @import "./styles/modules/settings-compact.css";
+@import "./styles/modules/settings-v3.css";
+@import "./styles/modules/document-templates.css";
+@import "./styles/modules/style-guide.css";
+@import "./styles/modules/clients.css";
+@import "./styles/modules/rentals-card.css";
+@import "./styles/modules/service-card.css";
+@import "./styles/modules/chat.css";
+@import "./styles/modules/calendar-month.css";
+@import "./styles/modules/shell.css";
+@import "./styles/modules/equipment-card.css";
+@import "./styles/modules/responsive.css";
+@import "./styles/modules/responsive-phone.css";
+@import "./styles/modules/navigation.css";
 @import "./styles/design-system/button-hierarchy.css";

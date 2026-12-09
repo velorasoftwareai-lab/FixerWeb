@@ -4,10 +4,10 @@
 }
 .backup-action-button{
   min-height:76px;
-  border:1px solid rgba(148,163,184,.14);
-  border-radius:12px;
-  background:rgba(148,163,184,.07);
-  color:#dbe7f8;
+  border:1px solid var(--fw-color-border);
+  border-radius:var(--fw-round-lg);
+  background:var(--fw-color-hover);
+  color:var(--fw-color-text-soft);
   display:flex;
   align-items:center;
   gap:10px;
@@ -15,12 +15,12 @@
   text-align:left;
 }
 .backup-action-button.primary{
-  border-color:rgba(96,165,250,.34);
-  background:rgba(96,165,250,.13);
+  border-color:rgba(107, 134, 217,.34);
+  background:rgba(107, 134, 217,.13);
 }
 .backup-action-button:hover{
-  border-color:rgba(96,165,250,.45);
-  background:rgba(96,165,250,.14);
+  border-color:rgba(107, 134, 217,.45);
+  background:rgba(107, 134, 217,.14);
 }
 .backup-action-button:disabled{
   opacity:.55;
@@ -33,11 +33,11 @@
 }
 .backup-action-button strong{
   color:#eef4ff;
-  font-size:14px;
+  font-size:var(--fw-text-base);
 }
 .backup-action-button small{
-  color:#94a3b8;
-  font-size:12px;
+  color:var(--fw-color-text-muted);
+  font-size:var(--fw-text-xs);
   line-height:1.25;
 }
 .backup-csv-grid{
@@ -74,8 +74,8 @@
   display:grid;
   gap:7px;
   padding:12px;
-  border:1px solid rgba(148,163,184,.12);
-  border-radius:12px;
+  border:1px solid var(--fw-color-border);
+  border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.055);
 }
 .system-info-panel strong,
@@ -109,13 +109,13 @@
   gap:10px;
   align-items:center;
   padding:9px 10px;
-  border:1px solid rgba(148,163,184,.12);
-  border-radius:12px;
+  border:1px solid var(--fw-color-border);
+  border-radius:var(--fw-round-lg);
   background:rgba(148,163,184,.055);
 }
 .system-diagnostic-row span{
-  color:#cbd5e1;
-  font-size:13px;
+  color:var(--fw-color-text-soft);
+  font-size:var(--fw-text-sm);
   line-height:1.35;
 }
 .backup-scope-list{
@@ -124,12 +124,12 @@
   gap:6px;
 }
 .backup-scope-list span{
-  border:1px solid rgba(96,165,250,.25);
-  border-radius:999px;
-  background:rgba(96,165,250,.10);
-  color:#bfdbfe;
+  border:1px solid rgba(107, 134, 217,.25);
+  border-radius:var(--fw-round-pill);
+  background:rgba(107, 134, 217,.10);
+  color:#bccbf5;
   padding:5px 8px;
-  font-size:12px;
+  font-size:var(--fw-text-xs);
   font-weight:800;
 }
 .backup-restore-modal{
@@ -144,48 +144,48 @@
 }
 .backup-restore-question p{
   margin:0;
-  color:#94a3b8;
+  color:var(--fw-color-text-muted);
   line-height:1.45;
 }
 .app-shell.theme-light .backup-action-button{
-  background:#f8fafc;
-  border-color:#d8e1ee;
-  color:#334155;
+  background:var(--fw-color-section);
+  border-color:var(--fw-color-border);
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .backup-action-button.primary,
 .app-shell.theme-light .backup-action-button:hover{
-  background:#eff6ff;
-  border-color:#bfdbfe;
+  background:var(--fw-color-primary-soft);
+  border-color:var(--fw-color-primary-border);
 }
 .app-shell.theme-light .backup-action-button strong,
 .app-shell.theme-light .backup-restore-question strong{
-  color:#0f172a;
+  color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .backup-action-button small,
 .app-shell.theme-light .backup-restore-question p{
-  color:#64748b;
+  color:var(--fw-color-text-muted);
 }
 .app-shell.theme-light .system-info-panel,
 .app-shell.theme-light .system-warning-panel,
 .app-shell.theme-light .system-diagnostic-row,
 .app-shell.theme-light .integration-filter-summary{
-  background:#ffffff;
-  border-color:#d8e1ee;
+  background:var(--fw-color-surface);
+  border-color:var(--fw-color-border);
 }
 .app-shell.theme-light .system-info-panel strong,
 .app-shell.theme-light .system-warning-panel strong,
 .app-shell.theme-light .system-diagnostic-row strong,
 .app-shell.theme-light .integration-filter-summary h4{
-  color:#0f172a;
+  color:var(--fw-color-text-strong);
 }
 .app-shell.theme-light .system-diagnostic-row span,
 .app-shell.theme-light .system-warning-panel p{
-  color:#475569;
+  color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .backup-scope-list span{
-  background:#eff6ff;
-  border-color:#bfdbfe;
-  color:#1d4ed8;
+  background:var(--fw-color-primary-soft);
+  border-color:var(--fw-color-primary-border);
+  color:var(--fw-color-primary-2);
 }
 @media(max-width:980px){
   .system-action-grid,

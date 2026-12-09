@@ -1,4 +1,5 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { usePersistentElementSize } from './uiResize.js';
 
@@ -12,6 +13,13 @@ export function AppButton({ className = '', type = 'button', variant = 'secondar
 
 export const AppInput = React.forwardRef(function AppInput({ className = '', ...props }, ref) {
   return <input ref={ref} className={joinClassNames('app-input', className)} {...props} />;
+});
+
+/**
+ * AppSearchInput — pole wyszukiwania. Przeglądarka nie podpowiada w nim zapisanych loginów ani e-maili.
+ */
+export const AppSearchInput = React.forwardRef(function AppSearchInput({ className = '', ...props }, ref) {
+  return <input ref={ref} type="search" name="fixer-search" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-1p-ignore="true" data-lpignore="true" data-form-type="other" className={joinClassNames('app-input app-search-input', className)} {...props} />;
 });
 
 export function AppSelect({ className = '', children, ...props }) {
@@ -122,6 +130,31 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
   const descriptionId = useId();
   const modalPrefix = variant === 'app' ? 'app' : 'ds';
   const modalClass = variant === 'app' ? 'app-modal' : 'ds-modal-frame';
+  // Każde okno można przesunąć, chwytając za nagłówek (na komputerze). Na telefonie okna są pełnoekranowe.
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const startHeaderDrag = (event) => {
+    if (event.button !== 0 || event.target.closest('button, input, select, textarea, a')) return;
+    if (window.matchMedia?.('(max-width: 640px)').matches) return;
+    event.preventDefault();
+    const start = { x: event.clientX, y: event.clientY, offset: dragOffset };
+    const rect = dialogRef.current?.getBoundingClientRect();
+    const move = (moveEvent) => {
+      let x = start.offset.x + moveEvent.clientX - start.x;
+      let y = start.offset.y + moveEvent.clientY - start.y;
+      if (rect) {
+        const margin = 16;
+        x = Math.min(Math.max(x, start.offset.x + margin - rect.left), start.offset.x + window.innerWidth - margin - rect.right);
+        y = Math.min(Math.max(y, start.offset.y + margin - rect.top), start.offset.y + window.innerHeight - margin - rect.bottom);
+      }
+      setDragOffset({ x, y });
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
 
   useEffect(() => {
     const previousFocus = document.activeElement;
@@ -161,7 +194,10 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
     }
   };
 
-  return <div className="modal-backdrop">
+  // Okno zawsze na wierzchu: renderowane bezpośrednio w .app-shell (poza topbarem, panelami itp.),
+  // więc żaden rodzic z własną warstwą (z-index, transform, overflow) go nie przykryje ani nie przytnie.
+  const portalTarget = typeof document !== 'undefined' ? (document.querySelector('.app-shell') ?? document.body) : null;
+  const surface = <div className="modal-backdrop">
     <div
       ref={dialogRef}
       className={joinClassNames(modalClass, className)}
@@ -172,8 +208,9 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
       aria-label={!title ? eyebrow || 'Okno dialogowe' : undefined}
       tabIndex={-1}
       onKeyDown={handleKeyDown}
+      style={dragOffset.x || dragOffset.y ? { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` } : undefined}
     >
-      <div className={`${modalPrefix}-modal-header`}>
+      <div className={`${modalPrefix}-modal-header draggable-modal-header`} onPointerDown={startHeaderDrag}>
         <div>
           {eyebrow && <p className={`${modalPrefix}-eyebrow`}>{eyebrow}</p>}
           {title && <h2 id={titleId}>{title}</h2>}
@@ -185,6 +222,7 @@ function ModalSurface({ variant, className = '', eyebrow, title, description, on
       {footer && <div className={`${modalPrefix}-modal-footer`}>{footer}</div>}
     </div>
   </div>;
+  return portalTarget ? createPortal(surface, portalTarget) : surface;
 }
 
 export function AppModal(props) {
@@ -209,6 +247,20 @@ export function ButtonGhost({ className = '', type = 'button', children, ...prop
 
 export function IconButton({ className = '', type = 'button', label, children, ...props }) {
   return <button type={type} className={joinClassNames('ds-icon-button', className)} aria-label={label} title={label} {...props}>{children}</button>;
+}
+
+/**
+ * AppActionTile — duży kafelek szybkiej akcji (pulpit, ekrany dotykowe).
+ * tone="primary" tylko dla jednej, najważniejszej akcji na ekranie.
+ */
+export function AppActionTile({ className = '', type = 'button', tone = 'default', icon: Icon, title, description, ...props }) {
+  return <button type={type} className={joinClassNames('app-action-tile', tone === 'primary' ? 'app-action-tile-primary' : '', className)} {...props}>
+    {Icon && <Icon size={24} aria-hidden="true" />}
+    <span className="app-action-tile-text">
+      <span className="app-action-tile-title">{title}</span>
+      {description && <span className="app-action-tile-description">{description}</span>}
+    </span>
+  </button>;
 }
 
 export function ModalCloseButton({ className = '', type = 'button', label = 'Zamknij', onClick }) {

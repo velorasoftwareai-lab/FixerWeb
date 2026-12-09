@@ -1,0 +1,94 @@
+/* Wypożyczenia: lista z zakładkami widoku i zwarte okno wypożyczenia.
+   Ten sam wzorzec co kartoteka klienta (clients.css). */
+
+/* Lista */
+.rentals-view-tabs{margin:0 0 var(--fw-gap-3)}
+.rentals-view-tabs button{display:inline-flex;align-items:center;gap:var(--fw-gap-2)}
+.rentals-view-tabs .tab-count{min-width:20px;padding:0 6px;border-radius:var(--fw-round-pill);background:var(--fw-color-section-soft);font-size:var(--fw-text-xs);font-weight:600;line-height:18px;text-align:center;color:var(--fw-color-text-muted)}
+.rentals-view-tabs button.active .tab-count{background:var(--fw-color-primary);color:var(--fw-color-on-primary)}
+.rentals-view-tabs button.has-alert .tab-count{background:var(--fw-color-danger-bg);color:var(--fw-color-danger-text)}
+.rentals-view-tabs button.has-alert.active .tab-count{background:var(--fw-color-danger);color:var(--fw-color-on-primary)}
+.rentals-filter-bar.rentals-filter-bar{grid-template-columns:minmax(240px,1fr) minmax(160px,220px) auto}
+.rental-overdue-date{display:inline-flex;flex-direction:column;line-height:1.2;color:var(--fw-color-danger-text);font-weight:600}
+.rental-overdue-date small{font-size:var(--fw-text-xs);font-weight:500}
+
+/* Okno wypożyczenia */
+.modal-card.rental-card{padding:var(--fw-gap-4) var(--fw-gap-5);display:flex;flex-direction:column;overflow:hidden}
+.modal-card.rental-card .modal-header{margin-bottom:var(--fw-gap-3);padding-bottom:var(--fw-gap-3)}
+.modal-card.rental-card .modal-header h2{font-size:var(--fw-text-lg);line-height:1.25;overflow-wrap:anywhere}
+.modal-card.rental-card .ds-modal-content{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.modal-card.rental-card .rental-card-layout{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:var(--fw-gap-4);
+  overflow:hidden;grid-template-rows:none;padding:0;
+}
+.modal-card.rental-card .rental-card-section{border:0;background:none;padding:0;margin:0;min-width:0}
+.modal-card.rental-card .rental-card-section + .rental-card-section{border-top:1px solid var(--fw-color-border);padding-top:var(--fw-gap-3)}
+.modal-card.rental-card .rental-card-section-title{
+  margin:0;font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fw-color-text-muted);
+  display:inline-flex;align-items:center;gap:var(--fw-gap-2);white-space:nowrap;
+}
+.modal-card.rental-card .rental-card-section-title span{font-size:var(--fw-text-xs);padding:0 6px;border-radius:var(--fw-round-pill);background:var(--fw-color-primary-soft);color:var(--fw-color-primary);line-height:18px;letter-spacing:0}
+
+/* nagłówek: klient + pola */
+.modal-card.rental-card .rental-card-head{flex:0 0 auto;display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:var(--fw-gap-4);align-items:stretch}
+.modal-card.rental-card .rental-card-client{display:flex;min-width:0}
+.modal-card.rental-card .rental-card-client .client-choice-card{width:100%;height:100%;min-height:0;margin:0}
+.modal-card.rental-card .rental-card-head-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3);align-items:start}
+
+/* wspólne pola */
+.modal-card.rental-card .app-form-field{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:var(--fw-text-xs);font-weight:500;color:var(--fw-color-text-soft)}
+.modal-card.rental-card .app-form-field input,
+.modal-card.rental-card .app-form-field select{width:100%;height:var(--fw-control-md);min-height:var(--fw-control-md);padding:0 var(--fw-gap-3);font-size:var(--fw-text-base);border-radius:var(--fw-round-md)}
+.modal-card.rental-card .app-form-field input.is-amount{text-align:right;font-variant-numeric:tabular-nums}
+
+/* sprzęt */
+.modal-card.rental-card .rental-card-items{flex:1 1 auto;min-height:200px;display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.modal-card.rental-card .rental-card-items-head{display:flex;align-items:center;gap:var(--fw-gap-3);flex-wrap:wrap}
+.modal-card.rental-card .rental-card-scanner{flex:1 1 280px;display:flex;align-items:center;gap:var(--fw-gap-2);min-width:0;margin:0;padding:0 var(--fw-gap-3);height:var(--fw-control-md);border:1px dashed var(--fw-color-border-strong);border-radius:var(--fw-round-md);color:var(--fw-color-text-muted);background:var(--fw-color-surface)}
+.modal-card.rental-card .rental-card-scanner input{flex:1;min-width:0;height:100%;border:0!important;background:transparent!important;padding:0;font-size:var(--fw-text-base);box-shadow:none!important;outline:none!important}
+.modal-card.rental-card .rental-card-scanner input:focus{outline:none}
+.modal-card.rental-card .rental-card-scanner:focus-within{border-style:solid;border-color:var(--fw-color-primary)}
+.modal-card.rental-card .rental-card-items-actions{display:flex;gap:var(--fw-gap-2);margin-left:auto}
+.modal-card.rental-card .rental-card-table{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg)}
+.modal-card.rental-card .rental-card-table > .table-shell{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.modal-card.rental-card .rental-card-table .table-scroll{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
+.modal-card.rental-card .rental-card-table .empty-state,
+.modal-card.rental-card .rental-card-table .ds-empty-state{margin:auto;padding:var(--fw-gap-5);border:0;background:none}
+
+/* rozliczenie */
+.modal-card.rental-card .rental-card-terms{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--fw-gap-2)}
+.modal-card.rental-card .rental-card-terms-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--fw-gap-2) var(--fw-gap-3)}
+
+/* stopka z podsumowaniem */
+.modal-card.rental-card .ds-modal-footer{align-items:center;margin-top:var(--fw-gap-3);padding-top:var(--fw-gap-3)}
+.modal-card.rental-card .rental-card-footer-summary{display:flex;gap:var(--fw-gap-5);margin-right:auto;min-width:0}
+.modal-card.rental-card .rental-card-footer-summary span{display:flex;flex-direction:column;line-height:1.2}
+.modal-card.rental-card .rental-card-footer-summary small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.modal-card.rental-card .rental-card-footer-summary strong{font-size:var(--fw-text-md);font-weight:600;color:var(--fw-color-text-strong);font-variant-numeric:tabular-nums}
+
+@media (max-width:900px){
+  .modal-card.rental-card .rental-card-head{grid-template-columns:minmax(0,1fr)}
+  .modal-card.rental-card .rental-card-terms-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .modal-card.rental-card .ds-modal-content,.modal-card.rental-card .rental-card-layout{overflow:auto}
+  .modal-card.rental-card .rental-card-head-grid,.modal-card.rental-card .rental-card-terms-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .modal-card.rental-card .rental-card-items{min-height:320px}
+  .modal-card.rental-card .rental-card-items-actions{width:100%;margin:0}
+  .modal-card.rental-card .rental-card-items-actions > *{flex:1}
+  .modal-card.rental-card .rental-card-footer-summary{width:100%;justify-content:space-between}
+  .modal-card.rental-card .ds-modal-footer{flex-wrap:wrap}
+  .modal-card.rental-card .ds-modal-footer > button{flex:1 1 0;min-width:0}
+  .modal-card.rental-card .app-form-field input,.modal-card.rental-card .app-form-field select{height:var(--fw-control-lg);min-height:var(--fw-control-lg);font-size:var(--fw-text-md)}
+}
+
+/* Zwrot sprzętu */
+.modal-card.rental-return-card .rental-return-row{grid-template-columns:28px minmax(260px,1.6fr) minmax(140px,.6fr) minmax(180px,1fr) 130px;min-height:60px}
+.modal-card.rental-return-card .rental-return-name strong{white-space:normal;overflow-wrap:anywhere}
+.modal-card.rental-return-card .rental-return-status{justify-self:end}
+.modal-card.rental-return-card .ds-modal-footer .rental-return-all{margin-right:auto}
+@media (max-width:760px){
+  .modal-card.rental-return-card .rental-return-row{grid-template-columns:28px minmax(0,1fr);row-gap:var(--fw-gap-2)}
+  .modal-card.rental-return-card .rental-return-row > :nth-child(n+3){grid-column:2}
+  .modal-card.rental-return-card .rental-return-status{justify-self:start}
+}
