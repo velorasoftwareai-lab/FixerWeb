@@ -3,6 +3,7 @@ import { AppButton, AppInput } from '../design-system';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { normalizeColorThemeMode } from './Topbar.jsx';
 import { getInitialUiAppearance } from './uiTheme.js';
+import { BrandMark } from './BrandMark.jsx';
 
 export function LoginScreen({ onDemoLogin }) {
   const [login, setLogin] = useState('');
@@ -41,8 +42,8 @@ export function LoginScreen({ onDemoLogin }) {
     <div className={`login-page theme-${loginTheme}`}>
       <div className="login-card">
         <div className="login-brand">
-          <div className="brand-mark">F</div>
-          <p>FIXER WEB</p>
+          <BrandMark />
+          <p>Fixer</p>
         </div>
         <h1>Zaloguj się</h1>
         <form onSubmit={handleSupabaseLogin} className="login-form">
