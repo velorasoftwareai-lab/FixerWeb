@@ -13,6 +13,7 @@ import { ConfirmDialog } from '../../shared/dialogs.jsx';
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { humanizeError } from '../../shared/validation.js';
+import { useIsPhone } from '../../shared/useMediaQuery.js';
 
 export const EQUIPMENT_CARD_MARKER = '__fixerEquipmentCard';
 
@@ -77,6 +78,7 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
   const cardData = parseEquipmentCardNotes(equipment?.notes);
   const isInitialSetCard = equipment?.category === EQUIPMENT_SET_CATEGORY || Array.isArray(equipment?.set_items) && equipment.set_items.length > 0;
   const isNewRecord = !equipment?.id && !equipment?.localId;
+  const isPhone = useIsPhone();
   const [activeTab, setActiveTab] = useState(initialTab || (isNewRecord || isInitialSetCard ? 'basic' : 'overview'));
   const [rentalHistoryRows, setRentalHistoryRows] = useState([]);
   const [rentalHistoryLoading, setRentalHistoryLoading] = useState(false);

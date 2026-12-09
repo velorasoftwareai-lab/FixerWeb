@@ -17,7 +17,6 @@ import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 ══════════════════════════════════════════════════════════════ */
 
 export function getNextProjectSequence(projectsList, settings) {
-  const team = useTeam();
   const formatParts = (settings.format || DEFAULT_DOCUMENT_NUMBERING.projects.format).split('/');
   const nrIndex = formatParts.indexOf('NR');
   const prefixIndex = formatParts.indexOf('PREFIX');
@@ -35,6 +34,7 @@ export function generateNextProjectNumber(projectsList, documentSettings) {
 }
 
 export function ProjectTaskEditor({ task, projectId, sections = [], workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave, permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
+  const team = useTeam();
   const taskId = task?.id ?? task?.localId;
   const [activeTab, setActiveTab] = useState('data');
   const [form, setForm] = useState(() => ({
