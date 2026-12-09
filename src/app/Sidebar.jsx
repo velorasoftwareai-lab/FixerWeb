@@ -50,7 +50,7 @@ export function Sidebar({ activeModule, setActiveModule, onNavigateDone, modules
     <aside className="sidebar">
       <div className="sidebar-header">
         <BrandMark />
-        {!collapsed && <div><h2>Fixer</h2><p>Wypożyczalnia i serwis</p></div>}
+        {!collapsed && <h2>Fixer</h2>}
       </div>
       <nav className="nav-list" aria-label="Moduły">
         {sidebarModules.map((module) => {
