@@ -15,7 +15,8 @@ import { SearchPalette } from './SearchPalette.jsx';
 import { PhoneTabBar } from './PhoneTabBar.jsx';
 import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, getModuleByPath, modules, normalizeModuleNavigation } from './navigation.js';
 import { parseRouteHash, pushRoute, replaceRoute } from '../shared/useRecordRoute.js';
-import { createUiThemeCssVariables, getAllUiThemePresets, getInitialUiAppearance, getUiThemePresetColorMode, normalizeUiThemeTokens, saveActiveUiTheme, syncActiveUiThemeToColorTheme } from './uiTheme.js';
+import { applyAccentToDocument, createUiThemeCssVariables, getInitialUiAppearance, normalizeUiAppearance, saveStoredUiAppearance } from './uiTheme.js';
+import { fetchAccountAppearance, saveAccountAppearance } from '../services/appearancePreferenceService.js';
 import { CalendarModule } from '../features/calendar/CalendarModule.jsx';
 import { ClientsModule } from '../features/clients/ClientsModule.jsx';
 import { Dashboard } from '../features/dashboard/Dashboard.jsx';
@@ -67,11 +68,13 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => localStorage.getItem('fixer-sidebar') === 'collapsed');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [colorTheme, setColorTheme] = useState(() => getInitialUiAppearance().colorTheme);
+  const [appearance, setAppearance] = useState(() => getInitialUiAppearance());
+  const colorTheme = appearance.colorTheme;
+  const appearanceRef = useRef(appearance);
+  appearanceRef.current = appearance;
   const [tableVerticalLines, setTableVerticalLines] = useState(() => Boolean(readUiPreference('tableVerticalLines', false)));
   const [moduleIntent, setModuleIntent] = useState(() => initialRoute?.intent ?? null);
   const [statusColors, setStatusColors] = useState(getStatusColors);
-  const [activeUiTheme, setActiveUiTheme] = useState(() => getInitialUiAppearance().activeUiTheme);
   const [appSettingsReady, setAppSettingsReady] = useState(() => !isSupabaseConfigured);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [chatUsers, setChatUsers] = useState([]);
@@ -82,7 +85,7 @@ export function App() {
   const [chatActiveConversationId, setChatActiveConversationId] = useState(CHAT_ALL_CONVERSATION_ID);
   const [chatToasts, setChatToasts] = useState([]);
   const chatConversationsLoadRequestRef = useRef(0);
-  const uiThemeCssVariables = useMemo(() => createUiThemeCssVariables(activeUiTheme.tokens, colorTheme), [activeUiTheme.tokens, colorTheme]);
+  const uiThemeCssVariables = useMemo(() => createUiThemeCssVariables(appearance.colorTheme, appearance.accent), [appearance]);
   const accessReady = !isSupabaseConfigured || !session?.user || Boolean(userAccess.profile);
   const hasPermission = useCallback((permissionKey) => {
     if (!isSupabaseConfigured) return true;
@@ -103,30 +106,37 @@ export function App() {
   }), [hasPermission]);
   const isAdmin = userAccess.profile?.role === 'admin' && userAccess.profile?.is_active !== false;
 
-  const handleColorThemeCollection = useCallback((mode) => {
-    const nextMode = normalizeColorThemeMode(mode);
-    setColorTheme(nextMode);
-    localStorage.setItem('fixer-color-theme', nextMode);
-    setActiveUiTheme((current) => syncActiveUiThemeToColorTheme(nextMode, current));
-  }, []);
-
-  const handleApplyUiThemePreset = useCallback((presetId) => {
-    const preset = getAllUiThemePresets().find((item) => item.id === presetId);
-    if (!preset) return;
-    const mode = getUiThemePresetColorMode(preset);
-    if (mode) {
-      setColorTheme(mode);
-      localStorage.setItem('fixer-color-theme', mode);
-    }
-    setActiveUiTheme({
-      presetId: preset.id,
-      tokens: normalizeUiThemeTokens(preset.tokens)
+  // Wygląd: tryb (Jasny/Pośredni/Ciemny) + kolor akcentu; zapis w przeglądarce i na koncie.
+  const changeAppearance = useCallback((patch) => {
+    setAppearance((current) => {
+      const next = saveStoredUiAppearance({ ...current, ...patch });
+      saveAccountAppearance(next);
+      return next;
     });
   }, []);
 
+  const handleColorThemeCollection = useCallback((mode) => {
+    changeAppearance({ colorTheme: normalizeColorThemeMode(mode) });
+  }, [changeAppearance]);
+
+  const handleAccentChange = useCallback((accent) => {
+    changeAppearance({ accent });
+  }, [changeAppearance]);
+
   useEffect(() => {
-    saveActiveUiTheme(activeUiTheme);
-  }, [activeUiTheme]);
+    applyAccentToDocument(appearance.accent);
+  }, [appearance.accent]);
+
+  useEffect(() => {
+    if (!session?.user?.id) return undefined;
+    let cancelled = false;
+    fetchAccountAppearance().then(({ data }) => {
+      if (cancelled) return;
+      if (data) setAppearance(saveStoredUiAppearance(data));
+      else saveAccountAppearance(normalizeUiAppearance(appearanceRef.current));
+    });
+    return () => { cancelled = true; };
+  }, [session?.user?.id]);
 
   useEffect(() => {
     setProjectPermissionChecker((permissionKey) => hasPermission(permissionKey));
@@ -864,7 +874,7 @@ export function App() {
             />
           </ModuleKeepAlive>
           <ModuleKeepAlive moduleId="settings" activeModule={activeModule} mounted={allowedModuleIds.has('settings') && visitedModuleIds.has('settings')}>
-            <SettingsModule isActive={activeModule === 'settings'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} colorTheme={colorTheme} onChangeColorTheme={handleColorThemeCollection} onApplyUiThemePreset={handleApplyUiThemePreset} statusColors={statusColors} onStatusColorChange={handleStatusColorChange} activeUiTheme={activeUiTheme} onChangeActiveUiTheme={setActiveUiTheme} onPreferenceChange={(key, value) => { if (key === 'tableVerticalLines') setTableVerticalLines(Boolean(value)); }} appSettingsReady={appSettingsReady} currentUser={currentUser} />
+            <SettingsModule isActive={activeModule === 'settings'} dashboardIntent={moduleIntent} onConsumeDashboardIntent={() => setModuleIntent(null)} colorTheme={colorTheme} onChangeColorTheme={handleColorThemeCollection} accent={appearance.accent} onChangeAccent={handleAccentChange} statusColors={statusColors} onStatusColorChange={handleStatusColorChange} onPreferenceChange={(key, value) => { if (key === 'tableVerticalLines') setTableVerticalLines(Boolean(value)); }} appSettingsReady={appSettingsReady} currentUser={currentUser} />
           </ModuleKeepAlive>
         </section>
       </main>

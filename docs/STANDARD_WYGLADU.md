@@ -82,6 +82,14 @@ Kolor zawsze znaczy to samo:
   `lg` 12 (karta, panel, kafelek), `xl` 16 (okno), `pill` (status, avatar).
 - Kolory: tylko `var(--fw-color-…)` z `tokens.css` (tło, panel, tekst, obramowanie,
   akcent, success/warning/danger/info). Nigdy `#hex` ani `rgba()` wpisane w module.
+- **Motyw i kolor akcentu wybiera użytkownik** (Ustawienia › Motyw i kolory):
+  tryb Jasny / Pośredni / Ciemny + akcent Granatowy / Grafitowy / Zielony / Bordowy /
+  Pomarańczowy (`src/app/uiTheme.js`, zapis na koncie). Odcienie akcentu w CSS:
+  `rgb(var(--fw-accent-700-rgb))`, `rgba(var(--fw-accent-400-rgb), .2)` (odcienie 50–800).
+  Stały granatowy w CSS jest blokowany przez `npm run verify:design`.
+  Kolory statusów (sukces, ostrzeżenie, błąd, info) są stałe dla trybu — nie zależą od akcentu.
+- Każdy nowy element sprawdzaj w 3 trybach; tła statusów (`--fw-color-*-bg`) muszą mieć
+  wartości w każdym trybie (`tokens.css`), inaczej w Pośrednim zostają jasne tła z trybu jasnego.
 
 ## 6. Układ ekranu modułu
 

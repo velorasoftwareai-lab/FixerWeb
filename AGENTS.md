@@ -20,6 +20,7 @@
 - Zachowanie elementów (okna przesuwane, Esc, askConfirm/showMessage zamiast alert/confirm, ClientChoiceCard, kwadratowe znaczniki, przyciski z napisem): tabela w STANDARD_WYGLADU.md, sekcja 8 — używaj wspólnych komponentów, nie pisz własnych.
 - Nawigacja (menu, adresy #/moduł/rekord, Ctrl+K, „+ Nowy”, dolny pasek na telefonie, stos okien z „‹ Wróć”): STANDARD_WYGLADU.md, 6j. Nowy moduł = wpis w `src/app/navigation.js`; nowe okno rekordu = `useRecordRoute`.
 - Dokumenty do druku: tylko wspólny wzór `src/documents/printDocument.js` i przycisk „Dokumenty ▾” (`DocumentsMenu`) — STANDARD_WYGLADU.md, 6i.
+- Kolory: akcent wybiera użytkownik (5 kolorów, 3 tryby). W CSS tylko `var(--fw-color-…)` lub `rgb(var(--fw-accent-50…800-rgb))`, nigdy stały granatowy; każdą zmianę sprawdź w trybie Jasnym, Pośrednim i Ciemnym (STANDARD_WYGLADU.md, 5) i z `npm run lint`.
 - Przed zgłoszeniem „gotowe”: zrzuty każdego zmienionego okna (komputer + telefon, oba motywy) i poprawione błędy.
 - Zasady: `docs/STANDARD_WYGLADU.md`, podgląd na żywo: Ustawienia → Wzornik wyglądu. Wartości tylko z `src/design-system/tokens.css`.
 - Przyciski tylko `AppButton` (rozmiary sm 30 / md 36 / lg 44 px), pola `FormField` + `AppInput`/`AppSelect`, statusy `StatusPill`, komunikaty `AppNotice`, kafelki `AppActionTile`.

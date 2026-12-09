@@ -113,6 +113,18 @@ const BEHAVIOUR_RULES = [
   }
 ];
 
+// Kolor akcentu wybiera użytkownik (Ustawienia › Motyw i kolory) — w CSS nie wolno
+// wpisywać na sztywno odcieni granatowego; używaj rgb(var(--fw-accent-700-rgb)) itp.
+const NAVY_LITERAL = /#(eef2ff|dbe4ff|bccbf5|93a9ea|6b86d9|4a67c7|2f4ea8|1e3a8a|172e6e)\b|rgba?\(\s*(107\s*,\s*134\s*,\s*217|30\s*,\s*58\s*,\s*138|74\s*,\s*103\s*,\s*199|47\s*,\s*78\s*,\s*168)\b/i;
+for (const file of (await listCss(srcDir)).sort()) {
+  const rel = path.relative(root, file).split(path.sep).join('/');
+  if (/print|rental-document|document-templates/.test(rel)) continue;
+  (await readFile(file, 'utf8')).split('\n').forEach((line, index) => {
+    if (line.includes('--notes-color-')) return;
+    if (NAVY_LITERAL.test(line)) errors.push(`${rel}:${index + 1}  stały kolor granatowy → użyj rgb(var(--fw-accent-<50–800>-rgb)), akcent wybiera użytkownik`);
+  });
+}
+
 for (const file of (await listCode(srcDir)).sort()) {
   const rel = path.relative(root, file).split(path.sep).join('/');
   const lines = (await readFile(file, 'utf8')).split('\n');

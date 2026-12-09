@@ -473,7 +473,7 @@
 .app-badge-info,
 .ds-status-pill.tone-info {
   background: var(--fw-color-primary-soft);
-  color: #bccbf5;
+  color: rgb(var(--fw-accent-200-rgb));
 }
 
 .app-badge-success,
@@ -696,7 +696,7 @@
 .app-notice-info {
   border: 1px solid var(--fw-color-primary-border);
   background: var(--fw-color-primary-soft);
-  color: #bccbf5;
+  color: rgb(var(--fw-accent-200-rgb));
 }
 .app-notice-success {
   border: 1px solid rgba(34, 197, 94, .32);

@@ -5,6 +5,19 @@
  * `npm run verify:design` (font-size i border-radius tylko z tej listy).
  */
 :root {
+  /* Kolor akcentu (wybierany w Ustawienia › Motyw i kolory). Wartości „r, g, b”
+     ustawia src/app/uiTheme.js na <html>; tu domyślny granatowy.
+     W CSS używaj rgb(var(--fw-accent-700-rgb)) / rgba(var(--fw-accent-400-rgb), .2),
+     nigdy stałego koloru niebieskiego. */
+  --fw-accent-50-rgb: 238, 242, 255;
+  --fw-accent-100-rgb: 219, 228, 255;
+  --fw-accent-200-rgb: 188, 203, 245;
+  --fw-accent-300-rgb: 151, 172, 235;
+  --fw-accent-400-rgb: 107, 134, 217;
+  --fw-accent-500-rgb: 74, 103, 199;
+  --fw-accent-600-rgb: 47, 78, 168;
+  --fw-accent-700-rgb: 30, 58, 138;
+  --fw-accent-800-rgb: 23, 46, 110;
   /* --- Czcionka: jedna dla całego programu --- */
   --fw-font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
@@ -46,23 +59,23 @@
   --fw-color-section-soft: #f1f3f5;
   --fw-color-border: #e4e7eb;
   --fw-color-border-strong: #d5dae1;
-  --fw-color-border-hover: rgba(30, 58, 138, .35);
+  --fw-color-border-hover: rgba(var(--fw-accent-700-rgb), .35);
   --fw-color-text: #1f2937;
   --fw-color-text-strong: #111827;
   --fw-color-text-muted: #5b6270;
   --fw-color-text-soft: #374151;
   --fw-color-table-bg: #ffffff;
 
-  --fw-color-primary: #1e3a8a;
-  --fw-color-primary-2: #172e6e;
+  --fw-color-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-primary-2: rgb(var(--fw-accent-800-rgb));
   --fw-color-on-primary: #ffffff;
   --fw-color-overlay: rgba(17, 24, 39, .4);
-  --fw-color-button-primary: #1e3a8a;
-  --fw-color-menu-active: #1e3a8a;
-  --fw-color-primary-soft: rgba(30, 58, 138, .08);
-  --fw-color-primary-border: rgba(30, 58, 138, .30);
-  --fw-color-selection: rgba(30, 58, 138, .08);
-  --fw-color-selection-bar: rgba(30, 58, 138, .55);
+  --fw-color-button-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-menu-active: rgb(var(--fw-accent-700-rgb));
+  --fw-color-primary-soft: rgba(var(--fw-accent-700-rgb), .08);
+  --fw-color-primary-border: rgba(var(--fw-accent-700-rgb), .30);
+  --fw-color-selection: rgba(var(--fw-accent-700-rgb), .08);
+  --fw-color-selection-bar: rgba(var(--fw-accent-700-rgb), .55);
   --fw-color-hover: rgba(17, 24, 39, .04);
 
   --fw-color-success: #15803d;
@@ -189,20 +202,20 @@
   --fw-color-section-soft: rgba(255, 255, 255, .055);
   --fw-color-border: rgba(226, 232, 240, .10);
   --fw-color-border-strong: rgba(226, 232, 240, .14);
-  --fw-color-border-hover: rgba(107, 134, 217, .34);
+  --fw-color-border-hover: rgba(var(--fw-accent-400-rgb), .34);
   --fw-color-text: #e7edf6;
   --fw-color-text-strong: #f8fafc;
   --fw-color-text-muted: #9aa6b8;
   --fw-color-text-soft: #c7d0df;
   --fw-color-table-bg: transparent;
-  --fw-color-primary: #4a67c7;
-  --fw-color-primary-2: #2f4ea8;
-  --fw-color-button-primary: #1e3a8a;
-  --fw-color-menu-active: #93a9ea;
-  --fw-color-primary-soft: rgba(107, 134, 217, .14);
-  --fw-color-primary-border: rgba(107, 134, 217, .38);
-  --fw-color-selection: rgba(107, 134, 217, .16);
-  --fw-color-selection-bar: rgba(107, 134, 217, .70);
+  --fw-color-primary: rgb(var(--fw-accent-500-rgb));
+  --fw-color-primary-2: rgb(var(--fw-accent-600-rgb));
+  --fw-color-button-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-menu-active: rgb(var(--fw-accent-300-rgb));
+  --fw-color-primary-soft: rgba(var(--fw-accent-400-rgb), .14);
+  --fw-color-primary-border: rgba(var(--fw-accent-400-rgb), .38);
+  --fw-color-selection: rgba(var(--fw-accent-400-rgb), .16);
+  --fw-color-selection-bar: rgba(var(--fw-accent-400-rgb), .70);
   --fw-color-hover: rgba(148, 163, 184, .08);
   --fw-color-success: #22c55e;
   --fw-color-success-bg: rgba(34, 197, 94, .16);
@@ -230,22 +243,32 @@
   --fw-color-section-soft: rgba(255, 255, 255, .08);
   --fw-color-border: rgba(241, 245, 249, .16);
   --fw-color-border-strong: rgba(241, 245, 249, .22);
-  --fw-color-border-hover: rgba(107, 134, 217, .42);
+  --fw-color-border-hover: rgba(var(--fw-accent-400-rgb), .42);
   --fw-color-text: #f3f5f7;
   --fw-color-text-strong: #ffffff;
   --fw-color-text-muted: #b3bcc8;
   --fw-color-text-soft: #d9dfe7;
   --fw-color-table-bg: #3a414d;
-  --fw-color-button-primary: #1e3a8a;
-  --fw-color-menu-active: #bccbf5;
-  --fw-color-primary-soft: rgba(107, 134, 217, .20);
-  --fw-color-primary-border: rgba(107, 134, 217, .42);
-  --fw-color-selection: rgba(107, 134, 217, .22);
-  --fw-color-selection-bar: rgba(107, 134, 217, .72);
+  --fw-color-button-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-menu-active: rgb(var(--fw-accent-200-rgb));
+  --fw-color-primary-soft: rgba(var(--fw-accent-400-rgb), .20);
+  --fw-color-primary-border: rgba(var(--fw-accent-400-rgb), .42);
+  --fw-color-selection: rgba(var(--fw-accent-400-rgb), .22);
+  --fw-color-selection-bar: rgba(var(--fw-accent-400-rgb), .72);
   --fw-color-hover: rgba(255, 255, 255, .09);
-  --fw-color-success: #22c55e;
+  /* statusy: ciemne tła z jasnym tekstem (jak w ciemnym), inaczej jasne tła z :root były nieczytelne */
+  --fw-color-success: #4ade80;
+  --fw-color-success-bg: rgba(34, 197, 94, .18);
+  --fw-color-success-text: #bbf7d0;
   --fw-color-warning: #fbbf24;
-  --fw-color-danger: #fb7185;
+  --fw-color-warning-bg: rgba(245, 158, 11, .18);
+  --fw-color-warning-text: #fde68a;
+  --fw-color-danger: #fda4af;
+  --fw-color-danger-bg: rgba(239, 68, 68, .20);
+  --fw-color-danger-text: #fecaca;
+  --fw-color-info: #c4b5fd;
+  --fw-color-info-bg: rgba(139, 92, 246, .24);
+  --fw-color-info-text: #ede9fe;
   --fw-shadow-panel: 0 8px 24px rgba(15, 23, 42, .16);
   --fw-shadow-modal: 0 18px 54px rgba(15, 23, 42, .32);
   --fw-shadow-menu: 0 12px 28px rgba(15, 23, 42, .24);

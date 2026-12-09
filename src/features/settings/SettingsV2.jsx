@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
+import { Building2, Check, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
@@ -17,10 +17,9 @@ import { WORK_STATUSES } from '../../services/projectsService';
 import { addWorkDictionaryRecord, deleteWorkDictionaryRecord, fetchWorkDictionary, reorderWorkDictionaryRecords, resetWorkDictionaryRecords, toggleWorkDictionaryRecordActive, updateWorkDictionaryRecord, WORK_DICTIONARY_TYPES } from '../../services/workDictionariesService';
 import { BACKUP_FULL_ERROR_MESSAGE, BACKUP_INCLUDED_TABLES, createBackupArchive, createCsvExport, downloadBackupSnapshot, listBackupSnapshots, parseBackupText, restoreBackupArchive } from '../../services/backupService';
 import { APP_SETTING_KEYS, hydrateAppSettings, persistAppSetting } from '../../services/appSettingsService';
-import { getColorThemeLabel } from '../../app/Topbar.jsx';
 import { formatBackupTableLabel } from '../../app/navigation.js';
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY } from '../../app/storageKeys.js';
-import { BUILTIN_UI_THEME_PRESETS, UI_THEME_TOKEN_DEFINITIONS, calculateContrastRatio, getDefaultUiThemePresetIdForMode, getThemePresetPalette, getUiThemeCustomPresets, getUiThemePresetColorMode, isUiThemePresetInCollection, normalizeHexColor, normalizeUiThemeTokens, saveUiThemeCustomPresets } from '../../app/uiTheme.js';
+import { THEME_MODE_BASE, UI_ACCENTS, getThemeTokens } from '../../app/uiTheme.js';
 import { formatDocumentNumber, getDocumentSettings, persistDocumentSettings, saveDocumentSettings } from '../../documents/documentSettings.js';
 import { DEFAULT_DOCUMENT_SETTINGS } from '../../documents/documentTemplates.js';
 import { DEFAULT_CONFIG_DICTIONARIES, DEFAULT_RENTAL_NUMBERING, RENTAL_NUMBER_FORMATS, formatRentalNumber, getConfigDictionaries, getRentalNumberingSettings, normalizeConfigDictionary, persistRentalNumberingSettings, saveConfigDictionaries, saveRentalNumberingSettings } from '../../documents/numbering.js';
@@ -59,7 +58,7 @@ export function DocumentTemplateRowActions({ type, menuOpen, onToggleMenu, onEdi
   </div>;
 }
 
-export function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onConsumeDashboardIntent, colorTheme, onChangeColorTheme, onApplyUiThemePreset, statusColors = {}, onStatusColorChange = () => {}, activeUiTheme, onChangeActiveUiTheme, onPreferenceChange = () => {}, appSettingsReady = true, currentUser = null }) {
+export function SettingsV2({ isActive = false, mode = 'settings', dashboardIntent, onConsumeDashboardIntent, colorTheme, onChangeColorTheme, accent = 'navy', onChangeAccent = () => {}, statusColors = {}, onStatusColorChange = () => {}, onPreferenceChange = () => {}, appSettingsReady = true, currentUser = null }) {
   const isDocumentsMode = mode === 'documents';
   const isAdmin = currentUser?.profile?.role === 'admin' && currentUser?.profile?.is_active !== false;
   const themeOptions = [
@@ -74,7 +73,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wygląd i treść umów, protokołów i dokumentów serwisu, numeracja.' },
       { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
       { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
-      { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny lub ciemny motyw, kolory programu i wygląd tabel. Zapisywane w tej przeglądarce.' },
+      { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny, pośredni lub ciemny motyw i kolor akcentu. Zapisywane na Twoim koncie.' },
       { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, phoneHide: true, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
       { id: 'system', group: 'Dane i dostęp', label: 'Kopie i eksport', icon: DatabaseBackup, description: 'Kopia zapasowa całego programu, przywracanie z pliku i eksport tabel do arkusza.' },
       ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : [])
@@ -152,8 +151,6 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   const [workPriorityItems, setWorkPriorityItems] = useState([]);
   const [calendarSourceSettings, setCalendarSourceSettings] = useState(getCalendarSourceSettings);
   const [printDocsDirty, setPrintDocsDirty] = useState(false);
-  const [uiThemeNameInput, setUiThemeNameInput] = useState('');
-  const [uiThemeNotice, setUiThemeNotice] = useState('');
 
   const loadOrganizerSettings = async () => {
     const result = await fetchOrganizerCategories();
@@ -241,148 +238,12 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     });
   };
 
-  const uiThemeCustomPresets = useMemo(() => getUiThemeCustomPresets(), [activeUiTheme]);
-  const uiThemePresets = useMemo(() => [...BUILTIN_UI_THEME_PRESETS, ...uiThemeCustomPresets], [uiThemeCustomPresets]);
-  const uiThemeLightPresets = useMemo(() => BUILTIN_UI_THEME_PRESETS.filter((item) => item.group === 'light'), []);
-  const uiThemeSoftDarkPresets = useMemo(() => BUILTIN_UI_THEME_PRESETS.filter((item) => item.group === 'soft-dark'), []);
-  const uiThemeDarkPresets = useMemo(() => BUILTIN_UI_THEME_PRESETS.filter((item) => item.group === 'dark'), []);
-  const uiThemeBuiltinPresetsForCollection = useMemo(
-    () => colorTheme === 'light' ? uiThemeLightPresets : colorTheme === 'soft-dark' ? uiThemeSoftDarkPresets : uiThemeDarkPresets,
-    [colorTheme, uiThemeLightPresets, uiThemeSoftDarkPresets, uiThemeDarkPresets]
-  );
-  const uiThemeCustomPresetsForCollection = useMemo(
-    () => uiThemeCustomPresets.filter((preset) => isUiThemePresetInCollection(preset, colorTheme, activeUiTheme?.presetId)),
-    [uiThemeCustomPresets, colorTheme, activeUiTheme?.presetId]
-  );
-  const selectedUiThemePreset = useMemo(
-    () => uiThemePresets.find((item) => item.id === activeUiTheme?.presetId) ?? null,
-    [uiThemePresets, activeUiTheme]
-  );
-  const uiThemeLooksCustom = useMemo(() => {
-    if (!selectedUiThemePreset) return true;
-    const current = normalizeUiThemeTokens(activeUiTheme?.tokens ?? {});
-    const preset = normalizeUiThemeTokens(selectedUiThemePreset.tokens ?? {});
-    return UI_THEME_TOKEN_DEFINITIONS.some((token) => current[token.key] !== preset[token.key]);
-  }, [selectedUiThemePreset, activeUiTheme]);
-  const activeThemePreviewPreset = useMemo(() => {
-    if (uiThemeLooksCustom) {
-      return {
-        id: 'custom-live',
-        name: 'Własny',
-        description: 'Aktualne kolory odbiegają od zapisanych presetów.',
-        builtIn: false,
-        group: 'custom',
-        tokens: normalizeUiThemeTokens(activeUiTheme?.tokens ?? {})
-      };
-    }
-    return selectedUiThemePreset ?? {
-      id: 'custom-live',
-      name: 'Własny',
-      description: 'Aktualny zestaw niestandardowy.',
-      builtIn: false,
-      group: 'custom',
-      tokens: normalizeUiThemeTokens(activeUiTheme?.tokens ?? {})
-    };
-  }, [uiThemeLooksCustom, selectedUiThemePreset, activeUiTheme]);
-  const activeThemePreviewPalette = useMemo(() => getThemePresetPalette(activeThemePreviewPreset), [activeThemePreviewPreset]);
-
-  const uiThemeContrastWarnings = useMemo(() => {
-    const tokens = normalizeUiThemeTokens(activeUiTheme?.tokens ?? {});
-    const appContrast = calculateContrastRatio(tokens.appBg, tokens.textMain);
-    const panelContrast = calculateContrastRatio(tokens.panelBg, tokens.textMain);
-    const warningContrast = calculateContrastRatio(tokens.panelBg, tokens.textMuted);
-    const warnings = [];
-    if (appContrast < 4.5) warnings.push(`Niski kontrast tekstu głównego do tła aplikacji (${appContrast.toFixed(2)}:1).`);
-    if (panelContrast < 4.5) warnings.push(`Niski kontrast tekstu głównego do paneli (${panelContrast.toFixed(2)}:1).`);
-    if (warningContrast < 3) warnings.push(`Słaby kontrast tekstu drugorzędnego (${warningContrast.toFixed(2)}:1).`);
-    return warnings;
-  }, [activeUiTheme]);
-
-  const applyUiThemePreset = (presetId) => {
-    if (onApplyUiThemePreset) {
-      onApplyUiThemePreset(presetId);
-    } else {
-      const preset = uiThemePresets.find((item) => item.id === presetId);
-      if (!preset) return;
-      const presetMode = getUiThemePresetColorMode(preset);
-      if (presetMode) onChangeColorTheme(presetMode);
-      onChangeActiveUiTheme({ presetId: preset.id, tokens: normalizeUiThemeTokens(preset.tokens) });
-    }
-    setUiThemeNotice('');
-  };
-
   const applyUiThemeCollectionMode = (mode) => {
     if (mode === colorTheme) return;
     onChangeColorTheme(mode);
   };
 
-  const updateUiThemeToken = (tokenKey, value) => {
-    const nextValue = normalizeHexColor(value, activeUiTheme?.tokens?.[tokenKey] ?? '#000000');
-    onChangeActiveUiTheme({
-      presetId: activeUiTheme?.presetId ?? 'custom-live',
-      tokens: {
-        ...normalizeUiThemeTokens(activeUiTheme?.tokens ?? {}),
-        [tokenKey]: nextValue
-      }
-    });
-  };
 
-  const saveCustomUiThemePreset = () => {
-    const name = String(uiThemeNameInput ?? '').trim();
-    if (!name) {
-      setUiThemeNotice('Podaj nazwę presetu, aby zapisać własny motyw.');
-      return;
-    }
-    const existing = uiThemeCustomPresets.find((item) => item.name.toLowerCase() === name.toLowerCase());
-    const nextPreset = {
-      id: existing?.id ?? `custom-${Date.now()}`,
-      name,
-      builtIn: false,
-      group: colorTheme,
-      tokens: normalizeUiThemeTokens(activeUiTheme?.tokens ?? {})
-    };
-    const nextCustom = existing
-      ? uiThemeCustomPresets.map((item) => item.id === existing.id ? nextPreset : item)
-      : [...uiThemeCustomPresets, nextPreset];
-    saveUiThemeCustomPresets(nextCustom);
-    onChangeActiveUiTheme({ presetId: nextPreset.id, tokens: nextPreset.tokens });
-    setUiThemeNameInput('');
-    setUiThemeNotice(existing ? 'Zaktualizowano istniejący preset.' : 'Zapisano nowy preset.');
-  };
-
-  const deleteCustomUiThemePreset = (presetId) => {
-    const target = uiThemeCustomPresets.find((item) => item.id === presetId);
-    if (!target) return;
-    setConfirmDialog({
-      title: 'Usuń preset motywu',
-      message: `Usunąć preset „${target.name}”?`,
-      confirmLabel: 'Usuń',
-      cancelLabel: 'Anuluj',
-      variant: 'danger',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        const nextCustom = uiThemeCustomPresets.filter((item) => item.id !== presetId);
-        saveUiThemeCustomPresets(nextCustom);
-        if (activeUiTheme?.presetId === presetId) applyUiThemePreset(getDefaultUiThemePresetIdForMode(colorTheme));
-        setUiThemeNotice('Preset został usunięty.');
-      }
-    });
-  };
-
-  const resetUiThemeToDefaults = () => {
-    setConfirmDialog({
-      title: 'Przywróć domyślne kolory',
-      message: 'Przywrócić domyślny preset kolorów interfejsu?',
-      confirmLabel: 'Przywróć',
-      cancelLabel: 'Anuluj',
-      variant: 'warning',
-      onConfirm: () => {
-        setConfirmDialog(null);
-        applyUiThemePreset(getDefaultUiThemePresetIdForMode(colorTheme));
-        setUiThemeNotice('Przywrócono domyślne kolory.');
-      }
-    });
-  };
 
   const updateCompanyProfile = (key, value) => {
     setCompanyProfile((current) => ({ ...current, [key]: value }));
@@ -1129,7 +990,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     { section: 'documents', documentPanel: 'agreement', label: 'Szablony dokumentów', keywords: 'dokumenty szablony umowy protokoly raporty wydruki pdf' },
     { section: 'documents', documentPanel: 'numbering', label: 'Numeracja dokumentów', keywords: 'dokumenty numeracja numery format prefix prefiks wypozyczenia serwis projekty' },
     { section: 'company', label: 'Dane firmy i logo', keywords: 'firma logo dane firmowe nip adres telefon konto stopka naglowek' },
-    { section: 'interface', label: 'Motyw i kolory', keywords: 'motyw ciemny jasny kolory wyglad tabele linie' },
+    { section: 'interface', label: 'Motyw i kolory', keywords: 'motyw ciemny jasny posredni kolor akcent wyglad tabele linie' },
     { section: 'integrations', integrationPanel: 'calendar', label: 'Kalendarz', keywords: 'kalendarz zrodla kolory filtr roboczy wydarzenia' },
     { section: 'system', systemPanel: 'backup', label: 'Kopia zapasowa', keywords: 'backup kopie bezpieczenstwa pelna kopia json' },
     { section: 'system', systemPanel: 'restore', label: 'Przywracanie kopii', keywords: 'restore przywroc import backup przywracanie' },
@@ -1300,91 +1161,28 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       {activeSection === 'interface' && <InterfaceSettingsPanel><div className="settings-flat-sections">
         <section className="settings-flat-section">
           <h3 className="settings-flat-title">Motyw</h3>
-          <div className="theme-choice-row interface-theme-switch">
+          <div className="accent-choice-row" role="radiogroup" aria-label="Motyw">
             {themeOptions.map((option) => {
               const Icon = option.icon;
-              return <button key={option.id} type="button" className={`theme-choice-button ${colorTheme === option.id ? 'active' : ''}`} onClick={() => applyUiThemeCollectionMode(option.id)}><Icon size={16} /><span>{option.label}</span></button>;
+              const active = colorTheme === option.id;
+              return <button key={option.id} type="button" role="radio" aria-checked={active} className={`accent-choice-button ${active ? 'active' : ''}`} onClick={() => applyUiThemeCollectionMode(option.id)}><span className="accent-choice-swatch mode-swatch" style={{ background: THEME_MODE_BASE[option.id].panelBg, color: THEME_MODE_BASE[option.id].textMain }}><Icon size={13} /></span><span>{option.label}</span></button>;
             })}
           </div>
         </section>
 
         <section className="settings-flat-section">
-          <h3 className="settings-flat-title">Kolory</h3>
-          <div className="ui-theme-toolbar">
-            <label className="firm-field">
-              Preset kolorów
-              <AppSelect
-                value={uiThemeLooksCustom ? 'custom-live' : (activeUiTheme?.presetId ?? getDefaultUiThemePresetIdForMode(colorTheme))}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  if (next === 'custom-live') {
-                    onChangeActiveUiTheme({
-                      presetId: 'custom-live',
-                      tokens: normalizeUiThemeTokens(activeUiTheme?.tokens ?? {})
-                    });
-                    return;
-                  }
-                  applyUiThemePreset(next);
-                }}
-              >
-                <optgroup label={getColorThemeLabel(colorTheme)}>
-                  {uiThemeBuiltinPresetsForCollection.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-                </optgroup>
-                <optgroup label="Własne">
-                  <option value="custom-live">Własny (bieżący)</option>
-                  {uiThemeCustomPresetsForCollection.map((preset) => <option key={preset.id} value={preset.id}>{preset.name}</option>)}
-                </optgroup>
-              </AppSelect>
-            </label>
-            <div className="ui-theme-toolbar-preview">
-              <div className="ui-theme-preset-palette">{activeThemePreviewPalette.map((color, index) => <span key={`active-palette-${index}`} style={{ background: color }} />)}</div>
-              <small>{activeThemePreviewPreset.description || 'Preset kolorystyczny'}</small>
-            </div>
+          <h3 className="settings-flat-title">Kolor akcentu</h3>
+          <p className="settings-flat-hint phone-hide">Kolor przycisków, zaznaczeń i aktywnego menu. Kolory statusów (zielony, żółty, czerwony) zawsze zostają takie same.</p>
+          <div className="accent-choice-row" role="radiogroup" aria-label="Kolor akcentu">
+            {UI_ACCENTS.map((item) => {
+              const swatch = getThemeTokens(colorTheme, item.id).primaryButton;
+              const active = accent === item.id;
+              return <button key={item.id} type="button" role="radio" aria-checked={active} className={`accent-choice-button ${active ? 'active' : ''}`} onClick={() => onChangeAccent(item.id)}>
+                <span className="accent-choice-swatch" style={{ background: swatch }}>{active && <Check size={14} />}</span>
+                <span>{item.label}</span>
+              </button>;
+            })}
           </div>
-
-          <details className="settings-advanced-disclosure">
-            <summary><span>Zaawansowana personalizacja kolorów</span><small>Własne kolory i presety</small></summary>
-            <div className="settings-advanced-content">
-              <div className="ui-theme-actions-row">
-                <AppButton variant="primary" size="sm" onClick={saveCustomUiThemePreset}><Save size={14} />Zapisz jako preset</AppButton>
-                <AppButton variant="danger" size="sm" onClick={() => selectedUiThemePreset && deleteCustomUiThemePreset(selectedUiThemePreset.id)} disabled={!selectedUiThemePreset || selectedUiThemePreset.builtIn}><Trash2 size={13} />Usuń własny preset</AppButton>
-                <AppButton variant="secondary" size="sm" onClick={resetUiThemeToDefaults}><RotateCcw size={14} />Przywróć domyślne</AppButton>
-              </div>
-
-              {uiThemeContrastWarnings.length > 0 && <AppNotice variant="warning" title="Słaby kontrast">
-                {uiThemeContrastWarnings.map((warning, index) => <div key={`${warning}-${index}`}>{warning}</div>)}
-              </AppNotice>}
-              {uiThemeNotice && <AppNotice variant="info">{uiThemeNotice}</AppNotice>}
-
-              <div className="ui-theme-token-list">
-                {UI_THEME_TOKEN_DEFINITIONS.map((token) => {
-                  const tokenValue = activeUiTheme?.tokens?.[token.key] ?? '#000000';
-                  return <div key={token.key} className="ui-theme-token-row">
-                    <div className="ui-theme-token-meta">
-                      <strong>{token.label}</strong>
-                      <small>{token.description}</small>
-                    </div>
-                    <input
-                      type="color"
-                      className="ui-theme-color-input"
-                      value={tokenValue}
-                      onChange={(event) => updateUiThemeToken(token.key, event.target.value)}
-                      aria-label={`Wybierz kolor: ${token.label}`}
-                    />
-                    <AppInput
-                      value={tokenValue}
-                      onChange={(event) => updateUiThemeToken(token.key, event.target.value)}
-                      placeholder="#000000"
-                    />
-                  </div>;
-                })}
-              </div>
-
-              <div className="ui-theme-save-row">
-                <AppInput value={uiThemeNameInput} onChange={(event) => setUiThemeNameInput(event.target.value)} placeholder="Nazwa nowego presetu (dla przycisku „Zapisz jako preset”)" />
-              </div>
-            </div>
-          </details>
         </section>
 
         <section className="settings-flat-section">

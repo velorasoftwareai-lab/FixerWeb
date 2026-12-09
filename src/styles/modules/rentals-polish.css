@@ -9,7 +9,7 @@
 }
 .status-pill.info{
   background:var(--fw-color-primary-soft);
-  color:#bccbf5;
+  color:rgb(var(--fw-accent-200-rgb));
 }
 .status-pill.success{
   background:var(--fw-color-success-bg);
@@ -48,7 +48,7 @@
 }
 .rental-status-field .ds-status-pill.tone-info,
 .rental-items-table .ds-status-pill.tone-info{
-  color:#bccbf5;
+  color:rgb(var(--fw-accent-200-rgb));
   background:var(--fw-color-primary-soft);
   border-color:var(--fw-color-primary-border);
 }
