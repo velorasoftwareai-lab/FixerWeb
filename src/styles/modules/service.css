@@ -97,13 +97,13 @@
 }
 .record-tabs button:hover,
 .service-order-tabs button:hover{
-  background:rgba(107, 134, 217,.1);
-  border-color:rgba(107, 134, 217,.28);
+  background:rgba(var(--fw-accent-400-rgb),.1);
+  border-color:rgba(var(--fw-accent-400-rgb),.28);
 }
 .record-tabs button.active,
 .service-order-tabs button.active{
-  background:rgba(107, 134, 217,.16);
-  border-color:rgba(107, 134, 217,.38);
+  background:rgba(var(--fw-accent-400-rgb),.16);
+  border-color:rgba(var(--fw-accent-400-rgb),.38);
   color:#eff4ff;
 }
 .service-order-tab-panel{
@@ -197,7 +197,7 @@
   background:rgba(148,163,184,.1);
 }
 .service-status-option.active{
-  background:rgba(107, 134, 217,.12);
+  background:rgba(var(--fw-accent-400-rgb),.12);
 }
 .service-status-dropdown.theme-light{
   background:var(--fw-color-surface);
@@ -208,7 +208,7 @@
   background:var(--fw-color-primary-soft);
 }
 .service-status-dropdown.theme-light .service-status-option.active{
-  background:rgba(30, 58, 138,.1);
+  background:rgba(var(--fw-accent-700-rgb),.1);
 }
 .service-status-dropdown.theme-light .status-pill{
   border:1px solid transparent;
@@ -241,7 +241,7 @@
   color:#075985;
 }
 .service-status-dropdown.theme-light .status-pill.info{
-  background:#dbe4ff;
+  background:rgb(var(--fw-accent-100-rgb));
   border-color:var(--fw-color-primary-border);
   color:#13265a;
 }
@@ -335,8 +335,8 @@
   align-items:center;
 }
 .service-link-card:hover{
-  border-color:rgba(107, 134, 217,.42);
-  background:rgba(107, 134, 217,.1);
+  border-color:rgba(var(--fw-accent-400-rgb),.42);
+  background:rgba(var(--fw-accent-400-rgb),.1);
 }
 .service-link-card.selected{
   border-color:rgba(34,197,94,.32);
@@ -576,18 +576,31 @@
   border-color:var(--fw-color-border);
   color:var(--fw-color-text-soft);
 }
+/* zakładki okien: ten sam wygląd (ramki) we wszystkich motywach */
 .app-shell.theme-light .record-tabs,
-.app-shell.theme-light .service-order-tabs{
+.app-shell.theme-light .service-order-tabs,
+.app-shell.theme-soft-dark .record-tabs,
+.app-shell.theme-soft-dark .service-order-tabs,
+.app-shell.theme-dark .record-tabs,
+.app-shell.theme-dark .service-order-tabs{
   border-color:var(--fw-color-border);
 }
 .app-shell.theme-light .record-tabs button,
-.app-shell.theme-light .service-order-tabs button{
+.app-shell.theme-light .service-order-tabs button,
+.app-shell.theme-soft-dark .record-tabs button,
+.app-shell.theme-soft-dark .service-order-tabs button,
+.app-shell.theme-dark .record-tabs button,
+.app-shell.theme-dark .service-order-tabs button{
   background:var(--fw-color-surface);
   border-color:var(--fw-color-border);
   color:var(--fw-color-text-soft);
 }
 .app-shell.theme-light .record-tabs button.active,
-.app-shell.theme-light .service-order-tabs button.active{
+.app-shell.theme-light .service-order-tabs button.active,
+.app-shell.theme-soft-dark .record-tabs button.active,
+.app-shell.theme-soft-dark .service-order-tabs button.active,
+.app-shell.theme-dark .record-tabs button.active,
+.app-shell.theme-dark .service-order-tabs button.active{
   background:var(--fw-color-primary-soft);
   border-color:var(--fw-color-primary-border);
   color:var(--fw-color-primary-2);
@@ -642,12 +655,12 @@
   cursor:pointer;
 }
 .client-choice-card:hover{
-  border-color:rgba(107, 134, 217,.42);
-  background:rgba(107, 134, 217,.10);
+  border-color:rgba(var(--fw-accent-400-rgb),.42);
+  background:rgba(var(--fw-accent-400-rgb),.10);
 }
 .client-choice-card.selected{
-  border-color:rgba(107, 134, 217,.38);
-  background:rgba(107, 134, 217,.12);
+  border-color:rgba(var(--fw-accent-400-rgb),.38);
+  background:rgba(var(--fw-accent-400-rgb),.12);
 }
 .client-choice-card span,
 .client-choice-card small{
@@ -714,4 +727,10 @@
 .app-shell.theme-light .client-choice-card span,
 .app-shell.theme-light .client-choice-card small{
   color:var(--fw-color-text-muted);
+}
+.app-shell.theme-soft-dark .record-tabs button.active,
+.app-shell.theme-soft-dark .service-order-tabs button.active,
+.app-shell.theme-dark .record-tabs button.active,
+.app-shell.theme-dark .service-order-tabs button.active{
+  color:var(--fw-color-menu-active);
 }

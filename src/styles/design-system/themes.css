@@ -247,14 +247,14 @@ textarea:focus-visible,
 }
 
 .avatar {
-  background: var(--user-avatar-color, #1e3a8a);
+  background: var(--user-avatar-color, rgb(var(--fw-accent-700-rgb)));
   color: var(--user-avatar-text-color, #fff);
 }
 
 .app-shell.theme-light .user-card .avatar,
 .app-shell.theme-soft-dark .user-card .avatar,
 .app-shell.theme-dark .user-card .avatar {
-  background: var(--user-avatar-color, #1e3a8a);
+  background: var(--user-avatar-color, rgb(var(--fw-accent-700-rgb)));
   color: var(--user-avatar-text-color, #fff);
 }
 
@@ -1641,15 +1641,15 @@ td.selection-cell {
   --fw-color-section-soft: #f1f5f9;
   --fw-color-border: #e2e5ea;
   --fw-color-border-strong: #d8dde5;
-  --fw-color-border-hover: rgba(30, 58, 138, .20);
-  --fw-color-primary: #1e3a8a;
-  --fw-color-primary-2: #172e6e;
-  --fw-color-button-primary: #1e3a8a;
-  --fw-color-menu-active: #172e6e;
-  --fw-color-primary-soft: rgba(30, 58, 138, .065);
-  --fw-color-primary-border: rgba(30, 58, 138, .20);
-  --fw-color-selection: rgba(30, 58, 138, .075);
-  --fw-color-selection-bar: rgba(30, 58, 138, .40);
+  --fw-color-border-hover: rgba(var(--fw-accent-700-rgb), .20);
+  --fw-color-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-primary-2: rgb(var(--fw-accent-800-rgb));
+  --fw-color-button-primary: rgb(var(--fw-accent-700-rgb));
+  --fw-color-menu-active: rgb(var(--fw-accent-800-rgb));
+  --fw-color-primary-soft: rgba(var(--fw-accent-700-rgb), .065);
+  --fw-color-primary-border: rgba(var(--fw-accent-700-rgb), .20);
+  --fw-color-selection: rgba(var(--fw-accent-700-rgb), .075);
+  --fw-color-selection-bar: rgba(var(--fw-accent-700-rgb), .40);
   --fw-color-hover: rgba(15, 23, 42, .038);
   background: var(--fw-color-app-bg);
 }
