@@ -47,8 +47,8 @@ export function buildServiceEstimateItems(order) {
   ].filter((item) => parseServiceAmount(item.amount) > 0).map((item) => ({ ...item, id: crypto.randomUUID() }));
 }
 
-export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', onClose, onSave, onDocument, onRelease }) {
-  const [activeTab, setActiveTab] = useState('basic');
+export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', initialTab = 'basic', onClose, onSave, onDocument, onRelease }) {
+  const [activeTab, setActiveTab] = useState(initialTab || 'basic');
   // Telefon: tylko podstawowe pola i przyciski. Pełny zestaw zostaje na komputerze.
   const isPhone = useIsPhone();
   const [form, setForm] = useState(() => ({

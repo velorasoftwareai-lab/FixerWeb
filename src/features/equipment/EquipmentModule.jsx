@@ -2,10 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
-import { Package, Download, FileText, Plus } from 'lucide-react';
+import { ArrowRightFromLine, Ban, MapPin, Package, Download, FileText, Plus, Wrench } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createEquipmentRecord, deleteEquipmentRecord, fetchEquipment, updateEquipmentRecord } from '../../services/equipmentService';
+import { fetchRentals } from '../../services/rentalsService';
 import { fetchEquipmentDictionary, getLocalEquipmentDictionaryNames } from '../../services/equipmentDictionariesService';
 import { getActiveConfigDictionaryNames } from '../../documents/numbering.js';
 import { normalizeStatusText } from '../dashboard/dashboardHelpers.js';
@@ -224,6 +225,29 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
     }
   };
 
+  // Menu prawego kliku: szybkie akcje sprzętu (STANDARD_WYGLADU 6k).
+  const isRentedOut = (item) => String(item?.status ?? '').toLocaleLowerCase('pl').startsWith('wypożycz');
+  const canChangeStatusManually = (item) => Boolean(item?.id) && !isRentedOut(item) && !isEquipmentSetComponent(item);
+  const setEquipmentStatus = async (item, status) => {
+    if (!item?.id || status === item.status) return;
+    const { error } = await updateEquipmentRecord(item.id, { status });
+    if (error) { setNotice(humanizeError(error, 'equipment')); return; }
+    await loadEquipment();
+  };
+  const showCurrentRental = async (item) => {
+    const { data, error } = await fetchRentals();
+    if (error) { setNotice(humanizeError(error, 'rental')); return; }
+    const rental = (data ?? []).find((candidate) => candidate.status !== 'returned' && (candidate.rental_items ?? []).some((rentalItem) => String(rentalItem.equipment_id) === String(item.id) && (!rentalItem.status || rentalItem.status === 'issued')));
+    if (!rental) { setNotice(`Nie znaleziono aktywnego wypożyczenia dla: ${item.name}.`); return; }
+    onNavigate?.('rentals', { type: 'rentals', filter: 'all', rentalId: rental.id });
+  };
+  const equipmentRowActions = [
+    { key: 'rent', label: 'Wypożycz', icon: ArrowRightFromLine, visible: (item) => Boolean(onNavigate && item.id) && normalizeStatusText(item.status) === normalizeStatusText(EQUIPMENT_AVAILABLE_STATUS), onClick: (item) => onNavigate('rentals', { type: 'rentals', action: 'create', equipmentId: item.id }) },
+    { key: 'service', label: 'Przyjmij do serwisu', icon: Wrench, visible: (item) => Boolean(onNavigate && item.id) && !isEquipmentSet(item), onClick: (item) => onNavigate('service', { type: 'service', action: 'create', equipment: { id: item.id, name: item.name, brand: item.brand, model: item.model, serial: item.serial, barcode: item.barcode, inventory_number: item.inventory_number, category: item.category } }) },
+    { key: 'where', label: 'Pokaż wypożyczenie', icon: MapPin, visible: (item) => Boolean(onNavigate && item.id) && isRentedOut(item), onClick: showCurrentRental },
+    { key: 'status', label: 'Zmień stan', icon: Ban, visible: canChangeStatusManually, items: (item) => equipmentStatuses.filter((status) => !String(status).toLocaleLowerCase('pl').startsWith('wypożycz') && status !== EQUIPMENT_SET_COMPONENT_STATUS).map((status) => ({ key: `status:${status}`, label: status, active: status === item.status, onClick: () => setEquipmentStatus(item, status) })) }
+  ];
+
   const handleDelete = async (item) => {
     if (isEquipmentSetComponent(item)) {
       setNotice('Nie można usunąć składnika zestawu. Najpierw usuń go z zestawu.');
@@ -405,7 +429,10 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
           <label>Producent<AppSelect value={filters.brand ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, brand: event.target.value }))}><option value="all">Wszyscy</option>{equipmentFilterOptions.brands.map((item) => <option key={item} value={item}>{item}</option>)}</AppSelect></label>
           <AppButton variant="secondary" className="filter-clear-button" onClick={clearEquipmentFilters}>Wyczyść</AppButton>
         </div>
-        <DataTable storageKey={EQUIPMENT_TABLE_KEY} loading={loading} columns={EQUIPMENT_TABLE_COLUMNS} rows={displayRows} onRowClick={(row) => openEquipmentEditor(row)} onOpen={openEquipmentEditor} onHistory={(item) => openEquipmentEditor(item, { force: true, tab: 'history' })} onDuplicate={duplicateEquipment} onDelete={handleDelete} onBulkDelete={handleBulkDelete} isRowLocked={isEquipmentSetComponent} isRowExpandable={isEquipmentSet} renderExpandedRow={renderSetContents} />
+        <DataTable storageKey={EQUIPMENT_TABLE_KEY} loading={loading} columns={EQUIPMENT_TABLE_COLUMNS} rows={displayRows} onRowClick={(row) => openEquipmentEditor(row)} onOpen={openEquipmentEditor} onHistory={(item) => openEquipmentEditor(item, { force: true, tab: 'history' })} onDuplicate={duplicateEquipment} onDelete={handleDelete} onBulkDelete={handleBulkDelete} isRowLocked={isEquipmentSetComponent}
+          customRowActions={equipmentRowActions}
+          getRowMenuTitle={(item) => ({ title: item.name || 'Sprzęt', subtitle: [item.status, item.serial ? `nr ser. ${item.serial}` : '', item.location].filter(Boolean).join(' · ') })}
+          getRowCopyFields={(item) => [{ key: 'name', label: 'Nazwę', value: item.name }, { key: 'serial', label: 'Nr seryjny', value: item.serial }, { key: 'inventory', label: 'Nr inwentarzowy', value: item.inventory_number }, { key: 'barcode', label: 'Kod kreskowy', value: item.barcode }]} isRowExpandable={isEquipmentSet} renderExpandedRow={renderSetContents} />
       </section>
       {editorOpen && <EquipmentEditor equipment={editingEquipment} equipmentRows={rows} categories={equipmentCategories} statuses={equipmentStatuses} locations={equipmentLocations} conditions={equipmentConditions} initialTab={editorInitialTab} onClose={() => setEditorOpen(false)} onSave={handleSave} onOpenRental={(rentalId) => { setEditorOpen(false); onNavigate?.('rentals', { type: 'rentals', filter: 'all', rentalId }); }} />}
       {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}

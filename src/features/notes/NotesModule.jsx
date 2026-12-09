@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pin, Plus, Trash2, List, Columns3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, FilePlus2, FolderOpen, Palette, Pin, PinOff, Plus, Trash2, List, Columns3 } from 'lucide-react';
+import { ContextMenu, copyToClipboard } from '../../shared/ContextMenu.jsx';
 import { AppButton, AppInput, SaveStatusIndicator, ButtonSecondary, FormField, EmptyState, AppSearchInput } from '../../design-system';
 import { createNote, deleteNote, fetchNotes, NOTE_COLORS, NOTE_STATUSES, reorderNotes, updateNote } from '../../services/notesService';
 import NoteRichTextEditor from '../../components/NoteRichTextEditor.jsx';
@@ -209,17 +210,17 @@ export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, o
   </aside>;
 }
 
-export function NotesBoardCard({ note, selected, onSelect }) {
+export function NotesBoardCard({ note, selected, onSelect, onContextMenu = null }) {
   const title = String(note.title ?? '').trim() || 'Notatka bez tytułu';
   const preview = noteContentPreviewText(note.content).slice(0, 120);
-  return <button type="button" className={`notes-board-card ${noteColorClass(note.note_color, 'notes-card-color')} ${selected ? 'is-selected' : ''}`.trim()} style={noteColorStyle(note.note_color)} onClick={() => onSelect(note)}>
+  return <button type="button" className={`notes-board-card ${noteColorClass(note.note_color, 'notes-card-color')} ${selected ? 'is-selected' : ''}`.trim()} style={noteColorStyle(note.note_color)} onClick={() => onSelect(note)} onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(event, note); } : undefined}>
     <strong>{title}</strong>
     {preview && <span>{preview}</span>}
     <em>{note.updated_at ? formatDashboardDate(note.updated_at) : '—'}</em>
   </button>;
 }
 
-export function NotesBoardView({ notes, selectedNoteId, onSelectNote }) {
+export function NotesBoardView({ notes, selectedNoteId, onSelectNote, onNoteContextMenu = null }) {
   const pinnedNotes = notes.filter((note) => note.pinned);
   const remainingNotes = notes.filter((note) => !note.pinned);
   const columns = [
@@ -231,7 +232,7 @@ export function NotesBoardView({ notes, selectedNoteId, onSelectNote }) {
     {columns.map((column) => <section className="notes-board-column" key={column.id}>
       <header><strong>{column.label}</strong><span>{column.items.length}</span></header>
       <div className="notes-board-column-list">
-        {column.items.map((note) => <NotesBoardCard key={note.id ?? note.localId} note={note} selected={String(note.id ?? note.localId) === String(selectedNoteId)} onSelect={onSelectNote} />)}
+        {column.items.map((note) => <NotesBoardCard key={note.id ?? note.localId} note={note} selected={String(note.id ?? note.localId) === String(selectedNoteId)} onSelect={onSelectNote} onContextMenu={onNoteContextMenu} />)}
         {!column.items.length && <div className="notes-board-empty">Brak notatek.</div>}
       </div>
     </section>)}
@@ -255,6 +256,8 @@ export function NotatkiModule({ isActive = false }) {
   detailsWidthRef.current = detailsWidth;
   const searchInputRef = useRef(null);
   const saveCurrentNoteRef = useRef(null);
+  const [noteRevision, setNoteRevision] = useState(0);
+  const [boardMenu, setBoardMenu] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -411,6 +414,34 @@ export function NotatkiModule({ isActive = false }) {
     });
   };
 
+  // Menu prawego kliku notatki (lista i karty): Otwórz, Przypnij, Kolor ▸, Kopiuj treść, Duplikuj, Usuń.
+  const isSelectedNote = (note) => String(note.id ?? note.localId) === String(selectedNote?.id ?? selectedNote?.localId ?? '');
+  const patchNote = async (note, patch) => {
+    if (isSelectedNote(note)) await saveCurrentNoteRef.current?.();
+    const key = String(note.id ?? note.localId);
+    const latest = rows.find((row) => String(row.id ?? row.localId) === key) ?? note;
+    const result = await updateNote(latest.id ?? latest.localId, { ...latest, ...patch });
+    if (result.error) { setNotice(humanizeError(result.error, 'Błąd zapisu notatki')); return; }
+    setRows((current) => current.map((row) => String(row.id ?? row.localId) === key ? { ...row, ...patch, ...(result.data ?? {}) } : row));
+    if (isSelectedNote(note)) setNoteRevision((value) => value + 1);
+  };
+  const duplicateNote = async (note) => {
+    const existingOrders = rows.map((row) => Number(row.sort_order)).filter(Number.isFinite);
+    const result = await createNote({ title: `${String(note.title ?? '').trim() || 'Notatka'} (kopia)`, content: note.content ?? '', status: note.status ?? 'Aktywna', priority: note.priority ?? 'Normalny', pinned: false, note_color: note.note_color ?? 'default', sort_order: existingOrders.length ? Math.min(...existingOrders) - 100 : 100 });
+    if (result.error) { setNotice(humanizeError(result.error, 'Błąd tworzenia notatki')); return; }
+    upsertRow(result.data);
+  };
+  const noteQuickItems = (note) => [
+    { key: 'pin', label: note.pinned ? 'Odepnij' : 'Przypnij', icon: note.pinned ? PinOff : Pin, separator: true, onClick: () => patchNote(note, { pinned: !note.pinned }) },
+    { key: 'color', label: 'Kolor', icon: Palette, items: NOTE_COLORS.map((color) => ({ key: `color:${color.id}`, label: color.label, active: (note.note_color ?? 'default') === color.id, onClick: () => patchNote(note, { note_color: color.id }) })) }
+  ];
+  const noteMenuTitle = (note) => ({ title: String(note.title ?? '').trim() || 'Notatka bez tytułu', subtitle: [note.pinned ? 'Przypięta' : 'Notatka', note.updated_at ? `zmieniona ${formatDashboardDate(note.updated_at)}` : ''].filter(Boolean).join(' · ') });
+  const noteCopyText = (note) => noteContentPreviewText(note.content);
+  const noteRowActions = [
+    { key: 'pin', label: (row) => (row.pinned ? 'Odepnij' : 'Przypnij'), iconFor: (row) => (row.pinned ? PinOff : Pin), icon: Pin, onClick: (row) => patchNote(row._note ?? row, { pinned: !(row._note ?? row).pinned }) },
+    { key: 'color', label: 'Kolor', icon: Palette, items: (row) => noteQuickItems(row._note ?? row)[1].items }
+  ];
+
   const handleReorderNotes = async (orderedTableRows) => {
     const orderedNotes = orderedTableRows.map((row) => row._note ?? row);
     const previousRows = rows;
@@ -510,7 +541,7 @@ export function NotatkiModule({ isActive = false }) {
             <AppSearchInput ref={searchInputRef} placeholder="Szukaj..." value={filters.search ?? ''} onChange={(e) => setFilters((current) => ({ ...current, search: e.target.value }))} />
           </div>
           {(filters.view ?? 'list') === 'board'
-            ? <NotesBoardView notes={sortedRows} selectedNoteId={selectedNoteId} onSelectNote={selectNote} />
+            ? <NotesBoardView notes={sortedRows} selectedNoteId={selectedNoteId} onSelectNote={selectNote} onNoteContextMenu={(event, note) => setBoardMenu({ x: event.clientX, y: event.clientY, note, target: event.currentTarget })} />
             : <DataTable storageKey={NOTES_TABLE_KEY} loading={loading} columns={listColumns} rows={tableRows}
               onReorderRows={handleReorderNotes}
               rowReorderDisabled={busy || loading || Boolean(String(filters.search ?? '').trim())}
@@ -524,12 +555,16 @@ export function NotatkiModule({ isActive = false }) {
               onRowClick={(row) => selectNote(row._note ?? row)}
               onOpen={(row) => selectNote(row._note ?? row)}
               onDelete={(row) => handleDelete(row._note ?? row)}
+              onDuplicate={(row) => duplicateNote(row._note ?? row)}
+              customRowActions={noteRowActions}
+              getRowMenuTitle={(row) => noteMenuTitle(row._note ?? row)}
+              getRowCopyFields={(row) => [{ key: 'content', label: 'Treść', value: noteCopyText(row._note ?? row) }, { key: 'title', label: 'Tytuł', value: row.title }]}
               openLabel="Otwórz" editLabel="Edytuj" deleteLabel="Usuń"
             />}
         </section>
       </div>}
       {(!isFullscreenLayout || noteOpenFullscreen) && <NoteDetailsPanel
-        key={selectedNote ? String(selectedNote.id ?? selectedNote.localId) : 'no-note'}
+        key={selectedNote ? `${String(selectedNote.id ?? selectedNote.localId)}:${noteRevision}` : 'no-note'}
         note={selectedNote}
         collapsed={detailsCollapsed}
         fullscreen={noteOpenFullscreen}
@@ -545,6 +580,13 @@ export function NotatkiModule({ isActive = false }) {
         busy={busy}
       />}
     </div>
+    {boardMenu && <ContextMenu x={boardMenu.x} y={boardMenu.y} target={boardMenu.target} {...noteMenuTitle(boardMenu.note)} onClose={() => setBoardMenu(null)} items={[
+      { key: 'open', label: 'Otwórz', icon: FolderOpen, shortcut: 'Enter', onClick: () => selectNote(boardMenu.note) },
+      ...noteQuickItems(boardMenu.note),
+      { key: 'copy', label: 'Kopiuj treść', icon: Copy, separator: true, visible: Boolean(noteCopyText(boardMenu.note)), onClick: () => copyToClipboard(noteCopyText(boardMenu.note)) },
+      { key: 'duplicate', label: 'Duplikuj', icon: FilePlus2, onClick: () => duplicateNote(boardMenu.note) },
+      { key: 'delete', label: 'Usuń', icon: Trash2, danger: true, separator: true, onClick: () => handleDelete(boardMenu.note) }
+    ]} />}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div>;
 }
