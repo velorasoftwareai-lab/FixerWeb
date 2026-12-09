@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette } from 'lucide-react';
+import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette, Bot } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
@@ -27,6 +27,7 @@ import { DEFAULT_CONFIG_DICTIONARIES, DEFAULT_RENTAL_NUMBERING, RENTAL_NUMBER_FO
 import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_SOURCES, DEFAULT_CALENDAR_SOURCE_COLORS, getCalendarSourceSettings, saveCalendarSourceSettings } from '../calendar/calendarHelpers.js';
 import { DEFAULT_CLIENT_TYPES, getClientTypes, saveClientTypes } from '../clients/clientTypes.js';
 import { formatDocumentAddressLines } from '../rentals/rentalAgreement.js';
+import { AiAssistantPanel } from './AiAssistantPanel.jsx';
 import { DictionaryEditor } from './DictionaryEditor.jsx';
 import { DocumentTemplatesPanel } from './DocumentTemplatesPanel.jsx';
 import { StyleGuidePanel } from './StyleGuidePanel.jsx';
@@ -77,7 +78,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny lub ciemny motyw, kolory programu i wygląd tabel. Zapisywane w tej przeglądarce.' },
       { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, phoneHide: true, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
       { id: 'system', group: 'Dane i dostęp', label: 'Kopie i eksport', icon: DatabaseBackup, description: 'Kopia zapasowa całego programu, przywracanie z pliku i eksport tabel do arkusza.' },
-      ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : [])
+      ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : []),
+      ...(isAdmin ? [{ id: 'assistant', group: 'Dane i dostęp', label: 'Asystent AI', icon: Bot, description: 'Co asystent AI (Claude) może robić w Fixerze i historia jego zmian.' }] : [])
     ];
   const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'company');
   // Telefon: najpierw lista sekcji, po wybraniu jedna sekcja na cały ekran z „‹ Ustawienia”.
@@ -1135,6 +1137,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     { section: 'system', systemPanel: 'restore', label: 'Przywracanie kopii', keywords: 'restore przywroc import backup przywracanie' },
     { section: 'system', systemPanel: 'csv', label: 'Eksport CSV', keywords: 'csv eksport klienci sprzet wypozyczenia serwis zadania' },
     ...(isAdmin ? [{ section: 'users', label: 'Użytkownicy i uprawnienia', keywords: 'uzytkownicy użytkownicy uprawnienia permissions role admin konta' }] : []),
+    ...(isAdmin ? [{ section: 'assistant', label: 'Asystent AI', keywords: 'asystent ai claude gemini mcp historia zmian telegram przypomnienia' }] : []),
     { section: 'dictionaries', sub: 'service', label: 'Statusy serwisu', keywords: 'status statusy serwis zlecenia priorytet priorytety' },
     { section: 'dictionaries', sub: 'equipment', label: 'Statusy i kategorie sprzętu', keywords: 'status statusy sprzet kategorie lokalizacje stany' },
     { section: 'dictionaries', sub: 'rentals', label: 'Wypożyczenia', keywords: 'wypozyczenia zwroty termin waluta numeracja typy stany' },
@@ -1415,6 +1418,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       </div></DictionariesSettingsPanel>}
 
       {activeSection === 'users' && isAdmin && <UsersPermissionsPanel isActive={isActive} currentUser={currentUser} />}
+      {activeSection === 'assistant' && isAdmin && <AiAssistantPanel isActive={isActive} />}
 
       {activeSection === 'documents' && <DocumentsSettingsPanel><div className="documents-settings-pane documents-workspace documents-v2-workspace">
         {isDocumentsMode ? <aside className="documents-nav-panel documents-v2-nav">

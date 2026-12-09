@@ -12,6 +12,7 @@
 ## Kod i testy
 
 - Opis folderów: `docs/STRUKTURA_KODU.md`. Nowy kod dodawaj do pliku modułu, którego dotyczy (`src/features/<moduł>/`), a nie do `src/main.jsx`.
+- Asystent AI (serwer MCP, przypomnienia Telegram): `docs/ASYSTENT_AI.md`. Asystent nigdy nie dostaje czynności usuwania.
 - Przed pull requestem: `npm run check` (build + testy). To samo uruchamia się automatycznie na GitHubie.
 
 ## Wygląd: jeden standard dla wszystkich modułów
