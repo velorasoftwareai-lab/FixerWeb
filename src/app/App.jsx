@@ -32,6 +32,7 @@ import { getStatusColors, saveStatusColors } from '../shared/statusColors.jsx';
 import { readUiPreference } from '../shared/storage.js';
 import { setDocumentOperatorName } from '../documents/printDocument.js';
 import { DEFAULT_USER_COLOR, demoUser } from '../shared/users.js';
+import { BrandMark } from './BrandMark.jsx';
 
 // Adres strony → moduł i zamiar otwarcia rekordu (np. #/wypozyczenia/<id>).
 function routeToNavigation(route) {
@@ -722,7 +723,7 @@ export function App() {
   if (!accessReady) {
     return <div className="login-page">
       <div className="login-card">
-        <div className="brand-mark">F</div>
+        <BrandMark />
         <p className="eyebrow">Fixer WEB</p>
         <h1>Sprawdzam dostęp</h1>
         <p className="muted">Ładuję profil i uprawnienia użytkownika.</p>
