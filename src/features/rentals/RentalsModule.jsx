@@ -2,11 +2,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
-import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
+import { CalendarPlus, CheckCircle2, Download, FileText, Plus, Repeat, RotateCcw, UserRound } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
-import { createRentalRecord, deleteRentalRecord, fetchRentals, registerRentalReturn, restoreRentalAsActive, updateRentalRecord } from '../../services/rentalsService';
+import { createRentalRecord, deleteRentalRecord, fetchRentals, registerRentalReturn, restoreRentalAsActive, updateRentalPlannedReturnDate, updateRentalRecord } from '../../services/rentalsService';
 import { generateNextRentalNumber, getActiveConfigDictionaryNames, getRentalNumberingSettings } from '../../documents/numbering.js';
 import { PrintDocumentModal } from './RentalDocumentModals.jsx';
 import { RentalEditor } from './RentalEditor.jsx';
@@ -18,11 +18,12 @@ import { buildManualRentalItems, buildRentalItemsFromEquipmentSelection, getRent
 import { DataTable } from '../../shared/DataTable.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { extendBaseDate, shiftIsoDate } from '../../shared/ContextMenu.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
 
-export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent }) {
+export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
   const [rows, setRows] = useState([]);
   const [clients, setClients] = useState([]);
   const [equipmentRows, setEquipmentRows] = useState([]);
@@ -81,16 +82,26 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     else if (intentFilter === 'today') { setView('active'); setDashboardRentalFilter('today'); }
     else { if (!dashboardIntent.rentalId && dashboardIntent.action !== 'create') setView('active'); setDashboardRentalFilter('all'); }
     if (dashboardIntent.rentalId) setView('all');
-    if (dashboardIntent.rentalId) setPendingOpenRentalId(dashboardIntent.rentalId);
-    if (dashboardIntent.action === 'create') openRentalEditor(dashboardIntent.clientId ? { client_id: dashboardIntent.clientId } : null);
+    if (dashboardIntent.rentalId) setPendingOpenRentalId(dashboardIntent.action === 'return' ? `return:${dashboardIntent.rentalId}` : dashboardIntent.rentalId);
+    if (dashboardIntent.action === 'create') {
+      const preset = {
+        ...(dashboardIntent.clientId ? { client_id: dashboardIntent.clientId } : {}),
+        ...(dashboardIntent.equipmentId ? { rental_items: [{ equipment_id: dashboardIntent.equipmentId, status: 'issued' }] } : {}),
+        ...(dashboardIntent.startDate ? { start_date: dashboardIntent.startDate } : {})
+      };
+      openRentalEditor(Object.keys(preset).length ? preset : null);
+    }
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
   useEffect(() => {
     if (!pendingOpenRentalId || !rows.length) return;
-    const rental = rows.find((row) => row.id === pendingOpenRentalId);
+    const wantsReturn = String(pendingOpenRentalId).startsWith('return:');
+    const rentalId = wantsReturn ? String(pendingOpenRentalId).slice(7) : pendingOpenRentalId;
+    const rental = rows.find((row) => String(row.id) === String(rentalId));
     if (!rental) return;
-    openRentalEditor(rental);
+    if (wantsReturn && rental.status !== 'returned') setReturningRental(rental);
+    else openRentalEditor(rental);
     setPendingOpenRentalId(null);
   }, [pendingOpenRentalId, rows]);
 
@@ -292,6 +303,45 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
   const canOpenAgreement = (row) => canCreateRentalAgreement(row._rental ?? row);
   const hasReturnedItems = (row) => getRentalBaseItems(row._rental ?? row).some((item) => item.status && item.status !== 'issued');
 
+  const extendRental = async (row, days) => {
+    const rental = row._rental ?? row;
+    const nextDate = shiftIsoDate(extendBaseDate(rental.planned_return_date), days);
+    const { error } = await updateRentalPlannedReturnDate(rental.id, nextDate);
+    if (error) { setNotice(humanizeError(error, 'rental')); return; }
+    const message = `Termin zwrotu ${rental.rental_number} przesunięty na ${formatDashboardDate(nextDate)}.`;
+    setNotice(message);
+    window.setTimeout(() => setNotice((current) => (current === message ? '' : current)), 4000);
+    await loadRentals();
+  };
+  // „Wypożycz ponownie”: nowe wypożyczenie dla tego samego klienta z tym samym sprzętem z magazynu (bez pozycji ręcznych i bez starych identyfikatorów).
+  const rentAgain = (row) => {
+    const rental = row._rental ?? row;
+    openRentalEditor({
+      client_id: rental.client_id,
+      rental_type: rental.rental_type,
+      vat_rate: rental.vat_rate,
+      rental_items: getRentalBaseItems(rental).filter((item) => item.equipment_id).map((item) => ({ equipment_id: item.equipment_id, price_day: item.price_day, status: 'issued' }))
+    });
+  };
+  const extendLabel = (row, days) => {
+    const base = extendBaseDate((row._rental ?? row).planned_return_date);
+    const word = days === 1 ? 'dzień' : 'dni';
+    return `O ${days} ${word} (do ${formatDashboardDate(shiftIsoDate(base, days))})`;
+  };
+  const rentalRowActions = [
+    { key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) },
+    { key: 'extend', label: 'Przedłuż termin', icon: CalendarPlus, visible: (row) => !isReturned(row) && Boolean((row._rental ?? row).id), items: (row) => [
+      ...[1, 3, 7].map((days) => ({ key: `extend:${days}`, label: extendLabel(row, days), onClick: () => extendRental(row, days) })),
+      { key: 'extend:other', label: 'Inna data…', separator: true, onClick: () => openRentalEditor(row._rental) }
+    ] },
+    { key: 'client', label: 'Pokaż klienta', icon: UserRound, visible: (row) => Boolean(onNavigate && (row._rental ?? row).client_id), onClick: (row) => onNavigate('clients', { type: 'clients', clientId: (row._rental ?? row).client_id }) },
+    { key: 'rentAgain', label: 'Wypożycz ponownie', icon: Repeat, visible: (row) => getRentalBaseItems(row._rental ?? row).some((item) => item.equipment_id), onClick: rentAgain },
+    { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: canRestore, onClick: handleRestoreReturnedRental },
+    { key: 'agreement', group: 'print', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'rentalAgreement', record: row._rental ?? row }) },
+    { key: 'issue', group: 'print', label: 'Protokół wydania', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'issueProtocol', record: row._rental ?? row }) },
+    { key: 'returnProtocol', group: 'print', label: 'Protokół zwrotu', icon: FileText, visible: hasReturnedItems, onClick: (row) => setPrintDocument({ kindId: 'returnProtocol', record: row._rental ?? row }) }
+  ];
+
   const renderRentalItems = (row) => {
     const rental = row._rental ?? row;
     const items = rental.rental_items ?? [];
@@ -328,7 +378,11 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
         <label>Typ wypożyczenia<AppSelect value={filters.type ?? 'all'} onChange={(event) => setFilters((current) => ({ ...current, type: event.target.value }))}><option value="all">Wszystkie</option>{rentalTypes.map((type) => <option key={type} value={type}>{type}</option>)}</AppSelect></label>
         <AppButton variant="secondary" className="filter-clear-button" onClick={clearRentalFilters}>Wyczyść</AppButton>
       </div>
-      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={visibleRows} onRowClick={(row) => openRentalEditor(row._rental)} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteRow} onBulkDelete={handleBulkDelete} customRowActions={[{ key: 'return', label: 'Zarejestruj zwrot', icon: CheckCircle2, visible: canRegisterReturn, onClick: (row) => setReturningRental(row._rental ?? row) }, { key: 'agreement', label: 'Umowa', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'rentalAgreement', record: row._rental ?? row }) }, { key: 'issue', label: 'Protokół wydania', icon: FileText, visible: canOpenAgreement, onClick: (row) => setPrintDocument({ kindId: 'issueProtocol', record: row._rental ?? row }) }, { key: 'returnProtocol', label: 'Protokół zwrotu', icon: FileText, visible: hasReturnedItems, onClick: (row) => setPrintDocument({ kindId: 'returnProtocol', record: row._rental ?? row }) }, { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: canRestore, onClick: handleRestoreReturnedRental }]} isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
+      <DataTable storageKey={RENTALS_TABLE_KEY} loading={loading} columns={RENTALS_TABLE_COLUMNS} rows={visibleRows} onRowClick={(row) => openRentalEditor(row._rental)} onOpen={(row) => openRentalEditor(row._rental)} onDelete={handleDeleteRow} onBulkDelete={handleBulkDelete}
+        getRowMenuTitle={(row) => ({ title: row.rental_number || 'Wypożyczenie', subtitle: [row.status, row._rental?.planned_return_date && !isReturned(row) ? `zwrot ${row.planned_return_display}` : '', row.client !== '—' ? row.client : ''].filter(Boolean).join(' · ') })}
+        getRowCopyFields={(row) => [{ key: 'number', label: 'Numer', value: row.rental_number }, { key: 'client', label: 'Nazwę klienta', value: row.client !== '—' ? row.client : '' }]}
+        customRowActions={rentalRowActions}
+        isRowExpandable={(row) => Boolean((row._rental?.rental_items ?? []).length)} renderExpandedRow={renderRentalItems} />
     </section>
     {editorOpen && <RentalEditor rental={editingRental} nextRentalNumber={generateNextRentalNumber(rows)} clients={clients} equipmentRows={equipmentRows} rentalTypes={rentalTypes} rentalSettings={rentalSettings} onClose={() => setEditorOpen(false)} onSave={handleSave} onDocument={(kindId, rentalRecord) => setPrintDocument({ kindId, record: rentalRecord })} onRegisterReturn={(rentalRecord) => { setEditorOpen(false); setReturningRental(rentalRecord); }} />}
     {returningRental && <RentalReturnModal rental={returningRental} returnConditions={returnConditions} onClose={() => { setReturningRental(null); setReturnModalNotice(''); }} onConfirm={handleRegisterReturn} notice={returnModalNotice} />}

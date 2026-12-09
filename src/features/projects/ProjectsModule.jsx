@@ -7,7 +7,7 @@ import { FloatingPanelWindow } from '../../shared/floatingModal.jsx';
 import { createPortal } from 'react-dom';
 import { checkAssigneeSupport, fetchTeamMembers } from '../../services/teamService.js';
 import { TeamContext, UserAvatar, findMember } from '../../shared/team.jsx';
-import { ChevronLeft, ChevronRight, Download, FileText, FolderKanban, Plus, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, FolderKanban, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { fetchClients } from '../../services/clientsService';
@@ -25,6 +25,7 @@ import { TaskDoneToggle } from './ProjectTaskComments.jsx';
 import { generateNextProjectNumber } from './ProjectTaskEditor.jsx';
 import { PROJECTS_COLUMNS_SPLIT_KEY, PROJECTS_LEFT_COLLAPSED_KEY, PROJECTS_THREE_COLUMN_MIN_WIDTH, PROJECT_DETAILS_COLLAPSED_KEY, PROJECT_DETAILS_DEFAULT_WIDTH, PROJECT_DETAILS_LAYOUT_BUFFER, PROJECT_DETAILS_WIDTH_KEY, PROJECT_LIST_SYNC_FIELDS, PROJECT_TASK_PANEL_SYNC_FIELDS, clampProjectColumnsSplit, clampProjectDetailsWidth, getSavedProjectColumnsSplit, getSavedProjectDetailsCollapsed, getSavedProjectDetailsWidth, getSavedProjectsLeftCollapsed } from './projectLayout.js';
 import { ProjectTableTitle, WorkTypeBadge } from './projectUi.jsx';
+import { buildWorkRowActions } from './workMenu.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
 import { DataTable } from '../../shared/DataTable.jsx';
@@ -270,7 +271,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     if (dashboardIntent.taskId) setPendingOpenSimpleTaskId(dashboardIntent.taskId);
     if (dashboardIntent.filter === 'tasks') setFilters((current) => ({ ...current, type: 'task' }));
     if (dashboardIntent.filter === 'overdue') setFilters((current) => ({ ...current, type: 'overdue' }));
-    if (dashboardIntent.action === 'create-task') openNewSimpleTask();
+    if (dashboardIntent.action === 'create-task') openNewSimpleTask(dashboardIntent.dueDate ? { due_date: dashboardIntent.dueDate } : null);
     onConsumeDashboardIntent?.();
     setWorkspaceRestoreDone(true);
   }, [dashboardIntent, onConsumeDashboardIntent]);
@@ -655,9 +656,9 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     setEditingProject(project);
     setEditorOpen(true);
   };
-  const openNewSimpleTask = () => {
+  const openNewSimpleTask = (preset = null) => {
     if (!requireProjectPermission(canCreateProjects, 'projects.create')) return;
-    setEditingSimpleTask(null);
+    setEditingSimpleTask(preset);
     setTaskEditorOpen(true);
   };
   const openSimpleTask = (task) => {
@@ -1345,6 +1346,43 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     setDetailsCollapsed((value) => !value);
   };
 
+  // Menu prawego kliku: szybka zmiana statusu, osoby, terminu i priorytetu (workMenu.js).
+  const patchWorkRow = async (row, patch) => {
+    const source = row?._source ?? row;
+    if (!source || !requireProjectPermission(canEditProjects, 'projects.edit')) return;
+    if (row._workType === 'project' && patch.status !== undefined) { await setProjectStatus(source, patch.status); return; }
+    if (row._workType === 'task' && patch.status !== undefined) { await setSimpleTaskStatus(source, patch.status); return; }
+    let result;
+    if (row._workType === 'project') {
+      result = await updateProject(source.id ?? source.localId, { ...source, ...patch });
+    } else if (row._workType === 'task') {
+      result = await updateOrganizerTask(source.id ?? source.localId, { ...source, ...patch });
+    } else {
+      const done = patch.status !== undefined ? isCompletedStatus(patch.status) : null;
+      result = await updateProjectTask(source.id ?? source.localId, {
+        ...source,
+        ...patch,
+        ...(done === null ? {} : { archived: false, completed_at: done ? (source.completed_at || new Date().toISOString()) : null })
+      });
+    }
+    if (result?.error) { setNotice(humanizeError(result.error, 'Błąd zapisu')); return; }
+    await loadData();
+  };
+  const workQuickActions = workView === 'done' ? [] : buildWorkRowActions({
+    getItem: (row) => row._source ?? row,
+    priorities: workPriorityNames,
+    members: teamMembers,
+    assigneeSupported,
+    canEdit: canEditProjects,
+    onPatchRow: (row, patch) => patchWorkRow(row, row._workType === 'project' && patch.assignee_id !== undefined ? { owner_id: patch.assignee_id } : patch)
+  }).map((action) => action.key === 'work:assignee'
+    ? { ...action, label: (row) => (row._workType === 'project' ? 'Zmień opiekuna' : 'Przypisz osobę'), items: (row) => {
+      const items = action.items(row);
+      const current = String((row._workType === 'project' ? row.owner_id : row.assignee_id) ?? '');
+      return items.map((entry) => entry.key === 'assignee:none' ? { ...entry, visible: Boolean(current) } : (entry.key.startsWith('assignee:') ? { ...entry, active: entry.key === `assignee:${current}` } : entry));
+    } }
+    : action);
+
   const deleteWorkItem = (row) => row._workType === 'project' ? handleDelete(row._source) : deleteSimpleTask(row._source);
 
   const startDetailsResize = (event) => {
@@ -1437,7 +1475,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   return <TeamContext.Provider value={teamValue}><div className={`module-page projects-module-page ${detailsCollapsed ? 'details-collapsed' : ''} ${effectiveLeftCollapsed ? 'projects-left-collapsed-mode' : ''} ${isSimpleTaskDetailsLayout ? 'projects-task-details-layout' : ''} ${isStacked ? `projects-stacked projects-stack-${stackLayer}` : ''}`}>
     <section className="panel hero-panel projects-actions-panel">
       <div className="module-actions">
-        {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={openNewSimpleTask}><Plus size={18} />Nowe zadanie</AppButton>}
+        {canCreateProjects && <AppButton variant="primary" className="module-action-button" onClick={() => openNewSimpleTask()}><Plus size={18} />Nowe zadanie</AppButton>}
         {canCreateProjects && <AppButton variant="secondary" className="module-action-button" onClick={openNewProject}><Plus size={18} />Nowy projekt</AppButton>}
         <ExportMenu onCsv={() => exportTableToCsv(PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} onPdf={() => exportTableToPdf('Zadania i projekty', PROJECTS_TABLE_KEY, activeColumns, activeTableRows)} disabled={!activeTableRows.length} />
       </div>
@@ -1473,10 +1511,15 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
           </div>
           <DataTable storageKey={workView === 'done' ? PROJECTS_HISTORY_TABLE_KEY : PROJECTS_TABLE_KEY} loading={loading} showLpColumn={false} columns={workView === 'done' ? historyColumns : activeColumns} rows={activeTableRows}
             enableSelectionActions={false}
-            customRowActions={workView === 'done' && canEditProjects ? [
+            customRowActions={workView === 'done' ? (canEditProjects ? [
               { key: 'restore-task', label: 'Przywróć zadanie', icon: RotateCcw, visible: (row) => row._workType === 'task', onClick: restoreWorkItem },
               { key: 'restore-project', label: 'Przywróć projekt', icon: RotateCcw, visible: (row) => row._workType === 'project', onClick: restoreWorkItem }
-            ] : undefined}
+            ] : undefined) : [
+              { key: 'edit-project', label: 'Edytuj projekt', icon: Pencil, visible: (row) => canEditProjects && row._workType === 'project', onClick: editWorkItem },
+              ...workQuickActions
+            ]}
+            getRowMenuTitle={(row) => ({ title: row.displayTitle || row.title, subtitle: [row.type_label, row.status, row.due_date ? `termin ${row.due_display}` : '', row.client_name].filter(Boolean).join(' · ') })}
+            getRowCopyFields={(row) => [{ key: 'name', label: 'Nazwę', value: row.displayTitle || row.title }, { key: 'number', label: 'Numer', value: row.project_number && row.project_number !== '—' ? row.project_number : '' }]}
             onReorderRows={canEditProjects && isListView ? (isTasksOnlyView ? handleReorderOrganizerTasks : handleReorderProjects) : null}
             isRowReorderable={(row) => isTasksOnlyView ? row._workType === 'task' : row._workType === 'project'}
             rowReorderDisabled={loading || projectOrderFiltersActive}
@@ -1489,7 +1532,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
             getRowStyle={(row) => row._workType === 'project' && normalizeAccentColor(row._source?.accent_color)
               ? { '--work-row-accent': normalizeAccentColor(row._source.accent_color) }
               : undefined}
-            onRowClick={selectWorkItem} onOpen={openWorkItem} onEdit={canEditProjects ? editWorkItem : null} onDelete={canDeleteProjects ? deleteWorkItem : null} openLabel="Otwórz" editLabel="Edytuj" deleteLabel="Usuń" />
+            onRowClick={selectWorkItem} onOpen={openWorkItem} onDelete={canDeleteProjects ? deleteWorkItem : null} openLabel="Otwórz" deleteLabel="Usuń" />
         </section>
 
       </div>}

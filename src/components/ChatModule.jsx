@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, ChevronRight, Hash, Pencil, Plus, Send, Trash2 } from 'lucide-react';
-import { ContextMenu } from '../shared/ContextMenu.jsx';
+import { Check, ChevronDown, ChevronRight, Copy, FolderOpen, Hash, Pencil, Plus, Reply, Send, Trash2 } from 'lucide-react';
+import { ContextMenu, copyToClipboard } from '../shared/ContextMenu.jsx';
 import { AppButton, AppTextarea, EmptyState, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 import {
   CHAT_ALL_CONVERSATION_ID,
@@ -166,8 +166,8 @@ function writeChatSidebarSectionExpanded(storageKey, expanded) {
 }
 
 // Menu czatu = wspólne menu programu (src/shared/ContextMenu.jsx).
-function ChatContextMenu({ x, y, items = [], onClose, title }) {
-  return <ContextMenu x={x} y={y} title={title} items={items} onClose={onClose} />;
+function ChatContextMenu({ x, y, items = [], onClose, title, subtitle = '', target = null }) {
+  return <ContextMenu x={x} y={y} title={title} subtitle={subtitle} target={target} items={items} onClose={onClose} />;
 }
 
 export default function ChatModule({
@@ -593,11 +593,11 @@ export default function ChatModule({
   const openPublicThreadContextMenu = (event, thread) => {
     event.preventDefault();
     event.stopPropagation();
-    if (!canManagePublicThread(thread, currentUserId, isAdmin)) return;
     setContextMenu({
       type: 'thread',
       x: event.clientX,
       y: event.clientY,
+      target: event.currentTarget,
       thread
     });
   };
@@ -609,8 +609,30 @@ export default function ChatModule({
       type: 'private',
       x: event.clientX,
       y: event.clientY,
+      target: event.currentTarget,
       conversation
     });
+  };
+
+  // Menu prawego kliku wiadomości: Odpowiedz (cytat w polu pisania), Kopiuj tekst, Usuń (tylko własne).
+  const openMessageContextMenu = (event, message) => {
+    if (message.deleted_at) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setContextMenu({ type: 'message', x: event.clientX, y: event.clientY, target: event.currentTarget, message });
+  };
+
+  const replyToMessage = (message) => {
+    const author = resolveChatMessageAuthor(message, profilesById);
+    const quoted = String(message.message ?? '').trim().split('\n').slice(0, 3).join(' ').slice(0, 160);
+    setDraft((current) => `> ${author}: ${quoted}\n${current}`);
+    requestAnimationFrame(() => draftRef.current?.focus());
+  };
+
+  const markReadFromMenu = (entry) => {
+    const keys = new Set([entry.conversation_key, ...(entry.thread_conversation_ids ?? [entry.id]).map((conversationId) => getChatConversationKey(conversationId))].filter(Boolean));
+    const now = new Date().toISOString();
+    keys.forEach((key) => onMarkConversationRead?.(key, now));
   };
 
   const startThreadRename = (thread) => {
@@ -1117,7 +1139,7 @@ export default function ChatModule({
                 <span>{dateSeparatorLabel}</span>
               </div>
             )}
-            <article className={`chat-message ${message.sender_user_id === currentUserId ? 'is-own' : ''}`.trim()} style={{ '--chat-author-color': authorColor }}>
+            <article className={`chat-message ${message.sender_user_id === currentUserId ? 'is-own' : ''}`.trim()} style={{ '--chat-author-color': authorColor }} onContextMenu={(event) => openMessageContextMenu(event, message)}>
               <div className="chat-message-meta">
                 <strong>{authorName}</strong>
                 <span>{formatChatTime(message.created_at)}</span>
@@ -1144,49 +1166,44 @@ export default function ChatModule({
       </div>
     </section>
     {contextMenu?.type === 'thread' && contextMenu.thread && <ChatContextMenu
-      title="Wątek"
+      title={`# ${contextMenu.thread.title ?? 'Wątek'}`}
+      subtitle="Wątek ogólny"
       x={contextMenu.x}
       y={contextMenu.y}
+      target={contextMenu.target}
       onClose={closeContextMenu}
       items={[
-        {
-          key: 'rename-thread',
-          label: 'Zmień nazwę',
-          icon: Pencil,
-          visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin),
-          onClick: () => startThreadRename(contextMenu.thread)
-        },
-        {
-          key: 'delete-thread',
-          label: 'Usuń wątek',
-          icon: Trash2,
-          separator: true,
-          danger: true,
-          visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin),
-          onClick: () => startThreadDeleteFromMenu(contextMenu.thread)
-        }
+        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => selectConversation(contextMenu.thread.conversation_key) },
+        { key: 'read', label: 'Oznacz jako przeczytane', icon: Check, visible: (unreadCounts[contextMenu.thread.conversation_key] ?? 0) > 0, onClick: () => markReadFromMenu(contextMenu.thread) },
+        { key: 'rename-thread', label: 'Zmień nazwę', icon: Pencil, separator: true, visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin), onClick: () => startThreadRename(contextMenu.thread) },
+        { key: 'delete-thread', label: 'Usuń wątek', icon: Trash2, separator: true, danger: true, visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin), onClick: () => startThreadDeleteFromMenu(contextMenu.thread) }
       ]}
     />}
     {contextMenu?.type === 'private' && contextMenu.conversation && <ChatContextMenu
-      title="Rozmowa"
+      title={contextMenu.conversation.partner_name || 'Rozmowa'}
+      subtitle={formatChatConversationMeta(contextMenu.conversation) || 'Rozmowa prywatna'}
       x={contextMenu.x}
       y={contextMenu.y}
+      target={contextMenu.target}
       onClose={closeContextMenu}
       items={[
-        {
-          key: 'edit-topic',
-          label: 'Zmień temat',
-          icon: Pencil,
-          onClick: () => startPrivateTitleEditFromMenu(contextMenu.conversation)
-        },
-        {
-          key: 'delete-conversation',
-          label: 'Usuń rozmowę',
-          icon: Trash2,
-          separator: true,
-          danger: true,
-          onClick: () => startPrivateDeleteFromMenu(contextMenu.conversation)
-        }
+        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => selectConversation(contextMenu.conversation.conversation_key) },
+        { key: 'read', label: 'Oznacz jako przeczytane', icon: Check, visible: (unreadCounts[contextMenu.conversation.conversation_key] ?? 0) > 0, onClick: () => markReadFromMenu(contextMenu.conversation) },
+        { key: 'edit-topic', label: 'Zmień temat', icon: Pencil, separator: true, onClick: () => startPrivateTitleEditFromMenu(contextMenu.conversation) },
+        { key: 'delete-conversation', label: 'Usuń rozmowę', icon: Trash2, separator: true, danger: true, onClick: () => startPrivateDeleteFromMenu(contextMenu.conversation) }
+      ]}
+    />}
+    {contextMenu?.type === 'message' && contextMenu.message && <ChatContextMenu
+      title={`Wiadomość od ${resolveChatMessageAuthor(contextMenu.message, profilesById)}`}
+      subtitle={formatChatTime(contextMenu.message.created_at)}
+      x={contextMenu.x}
+      y={contextMenu.y}
+      target={contextMenu.target}
+      onClose={closeContextMenu}
+      items={[
+        { key: 'reply', label: 'Odpowiedz', icon: Reply, visible: canCreate, onClick: () => replyToMessage(contextMenu.message) },
+        { key: 'copy', label: 'Kopiuj tekst', icon: Copy, onClick: () => copyToClipboard(contextMenu.message.message) },
+        { key: 'delete', label: 'Usuń wiadomość', icon: Trash2, separator: true, danger: true, visible: contextMenu.message.sender_user_id === currentUserId && !contextMenu.message.deleted_at, onClick: () => removeMessage(contextMenu.message) }
       ]}
     />}
   </div>;

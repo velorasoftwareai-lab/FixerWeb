@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
-import { CheckCircle2, Download, FileText, Plus, RotateCcw } from 'lucide-react';
+import { Camera, CheckCircle2, Download, FileText, MessageSquarePlus, Plus, RefreshCw, RotateCcw, UserRound } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppSearchInput } from '../../design-system';
 import { fetchClients } from '../../services/clientsService';
 import { fetchEquipment } from '../../services/equipmentService';
@@ -28,7 +28,7 @@ export const SERVICE_TABLE_KEY = 'service-orders-table-v3';
 
 const SERVICE_VIEWS = [['active', 'W realizacji'], ['overdue', 'Po terminie'], ['ready', 'Do wydania'], ['closed', 'Zakończone'], ['all', 'Wszystkie']];
 
-export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, currentUserName = '' }) {
+export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, currentUserName = '', onNavigate }) {
   const [rows, setRows] = useState([]);
   const [clients, setClients] = useState([]);
   const [equipmentRows, setEquipmentRows] = useState([]);
@@ -38,6 +38,7 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
   const [selectStatusDialog, setSelectStatusDialog] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState(null);
+  const [editorTab, setEditorTab] = useState('basic');
   const [filters, setFilters] = useStoredState('fixer-service-filters', { search: '', status: 'all', priority: 'all', category: 'all' });
   const [view, setView] = useStoredState('fixer-service-view', 'active');
   const [pendingOpenServiceId, setPendingOpenServiceId] = useState(null);
@@ -90,9 +91,9 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
 
   useEffect(() => {
     if (dashboardIntent?.type !== 'service') return;
-    if (dashboardIntent.serviceOrderId) { setView('all'); setPendingOpenServiceId(dashboardIntent.serviceOrderId); }
+    if (dashboardIntent.serviceOrderId) { setView('all'); setPendingOpenServiceId(dashboardIntent.action === 'release' ? `release:${dashboardIntent.serviceOrderId}` : dashboardIntent.serviceOrderId); }
     if (dashboardIntent.filter === 'overdue') setView('overdue');
-    if (dashboardIntent.action === 'create') createNewOrder(dashboardIntent.clientId);
+    if (dashboardIntent.action === 'create') createNewOrder(dashboardIntent.clientId, dashboardIntent.equipment ?? null);
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
@@ -100,8 +101,11 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
 
   useEffect(() => {
     if (!pendingOpenServiceId || !rows.length) return;
-    const order = rows.find((row) => row.id === pendingOpenServiceId);
-    if (order) openServiceEditor(order);
+    const wantsRelease = String(pendingOpenServiceId).startsWith('release:');
+    const orderId = wantsRelease ? String(pendingOpenServiceId).slice(8) : pendingOpenServiceId;
+    const order = rows.find((row) => String(row.id) === String(orderId));
+    if (order && wantsRelease && !isClosedServiceOrder(order)) openCloseServiceOrderModal(order);
+    else if (order) openServiceEditor(order);
     setPendingOpenServiceId(null);
   }, [pendingOpenServiceId, rows]);
 
@@ -158,14 +162,24 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
 
   const serviceCategoryOptions = useMemo(() => [...new Set([...serviceDeviceCategories, ...tableRows.map((order) => order.category_display).filter((item) => item && item !== '—')])].sort((a, b) => a.localeCompare(b, 'pl')), [serviceDeviceCategories, tableRows]);
 
-  const openServiceEditor = (order = null) => {
+  const openServiceEditor = (order = null, tab = 'basic') => {
+    setEditorTab(tab);
     setEditingOrder(order);
     setEditorOpen(true);
   };
 
-  const createNewOrder = (clientId = '') => {
+  const createNewOrder = (clientId = '', equipment = null) => {
     openServiceEditor({
       ...(clientId ? { client_id: clientId } : {}),
+      ...(equipment?.id ? {
+        equipment_id: equipment.id,
+        customer_device_name: equipment.name || '',
+        customer_device_brand: equipment.brand || '',
+        customer_device_model: equipment.model || '',
+        customer_device_serial: equipment.serial || '',
+        customer_device_code: equipment.barcode || equipment.inventory_number || '',
+        customer_device_category: equipment.category || ''
+      } : {}),
       service_number: generateServiceNumber(rows),
       claim_type: 'Pogwarancyjna',
       status: serviceStatuses[0] ?? 'Przyjęte',
@@ -340,16 +354,22 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
         openLabel="Otwórz"
         editLabel="Otwórz zlecenie"
         deleteLabel="Usuń zlecenie"
+        getRowMenuTitle={(row) => ({ title: row.service_number || 'Zlecenie serwisowe', subtitle: [row.status, row.equipment_name, row.client_name].filter((value) => value && value !== '—').join(' · ') })}
+        getRowCopyFields={(row) => [{ key: 'number', label: 'Numer', value: row.service_number }, { key: 'client', label: 'Nazwę klienta', value: row.client_name !== '—' ? row.client_name : '' }, { key: 'serial', label: 'Nr seryjny', value: row.customer_device_serial }]}
         customRowActions={[
+          { key: 'status', label: 'Zmień status', icon: RefreshCw, visible: (row) => !isClosedServiceOrder(row), items: (row) => serviceStatuses.map((status) => ({ key: `status:${status}`, label: status, active: status === row.status, onClick: () => setServiceOrderStatus(row, status) })) },
+          { key: 'progress', label: 'Dodaj wpis postępu', icon: MessageSquarePlus, visible: (row) => !isClosedServiceOrder(row), onClick: (row) => openServiceEditor(row, 'progress') },
           { key: 'close', label: 'Wydaj klientowi', icon: CheckCircle2, visible: (row) => !isClosedServiceOrder(row), onClick: (row) => openCloseServiceOrderModal(row) },
           { key: 'restore', label: 'Przywróć jako aktywne', icon: RotateCcw, visible: isClosedServiceOrder, onClick: handleRestoreServiceOrder },
-          { key: 'acceptance', label: 'Przyjęcie do serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
-          { key: 'release', label: 'Wydanie z serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') },
-          { key: 'estimate', label: 'Kosztorys', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'estimate') }
+          { key: 'client', label: 'Pokaż klienta', icon: UserRound, separator: true, visible: (row) => Boolean(onNavigate && row.client_id), onClick: (row) => onNavigate('clients', { type: 'clients', clientId: row.client_id }) },
+          { key: 'equipment', label: 'Pokaż sprzęt', icon: Camera, visible: (row) => Boolean(onNavigate && row.equipment_id), onClick: (row) => onNavigate('equipment', { type: 'equipment', equipmentId: row.equipment_id }) },
+          { key: 'acceptance', group: 'print', label: 'Przyjęcie do serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'acceptance') },
+          { key: 'release', group: 'print', label: 'Wydanie z serwisu', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'release') },
+          { key: 'estimate', group: 'print', label: 'Kosztorys', icon: FileText, onClick: (order) => openServiceDocumentPreview(order, 'estimate') }
         ]}
       />
     </section>
-    {editorOpen && <ServiceOrderEditor order={editingOrder} clients={clients} equipmentRows={equipmentRows} existingRows={rows} serviceStatuses={serviceStatuses} servicePriorities={servicePriorities} serviceDeviceCategories={serviceDeviceCategories} serviceIntakeConditions={serviceIntakeConditions} serviceExternalServices={serviceExternalServices} serviceProgressTemplates={serviceProgressTemplates} currentUserName={currentUserName} onClose={() => setEditorOpen(false)} onSave={saveServiceOrder} onDocument={(record, type) => openServiceDocumentPreview(record, type)} onRelease={(record) => { setEditorOpen(false); openCloseServiceOrderModal(record); }} />}
+    {editorOpen && <ServiceOrderEditor key={`${editingOrder?.id ?? 'new'}:${editorTab}`} initialTab={editorTab} order={editingOrder} clients={clients} equipmentRows={equipmentRows} existingRows={rows} serviceStatuses={serviceStatuses} servicePriorities={servicePriorities} serviceDeviceCategories={serviceDeviceCategories} serviceIntakeConditions={serviceIntakeConditions} serviceExternalServices={serviceExternalServices} serviceProgressTemplates={serviceProgressTemplates} currentUserName={currentUserName} onClose={() => setEditorOpen(false)} onSave={saveServiceOrder} onDocument={(record, type) => openServiceDocumentPreview(record, type)} onRelease={(record) => { setEditorOpen(false); openCloseServiceOrderModal(record); }} />}
     {confirmDialog && <ConfirmDialog
       title={confirmDialog.title}
       message={confirmDialog.message}
