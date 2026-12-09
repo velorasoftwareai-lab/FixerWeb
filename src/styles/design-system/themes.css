@@ -190,13 +190,16 @@ textarea:focus-visible,
   padding: 2px 2px 14px;
 }
 
+/* Logo Fixera: obraz z przezroczystym tłem, bez kolorowego kafelka (ten sam w każdym motywie). */
 .brand-mark {
+  display: block;
   width: 38px;
   height: 38px;
-  border-radius: var(--fw-radius-md);
-  background: var(--fw-color-button-primary, var(--fw-color-primary));
+  object-fit: contain;
+  border-radius: 0;
+  background: none;
   box-shadow: none;
-  font-weight: var(--fw-weight-extrabold);
+  user-select: none;
 }
 
 .sidebar h2 {

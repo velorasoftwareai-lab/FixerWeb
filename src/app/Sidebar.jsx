@@ -3,6 +3,7 @@ import { ChevronsUpDown, LogOut, PanelLeft, Settings } from 'lucide-react';
 import { modules } from './navigation.js';
 import { getReadableTextColor, normalizeUserColor } from '../shared/users.js';
 import { COLOR_THEME_LABELS, COLOR_THEME_SEQUENCE, getColorThemeIcon } from './Topbar.jsx';
+import { BrandMark } from './BrandMark.jsx';
 
 function UserMenu({ user, collapsed, colorTheme, onChangeColorTheme, onOpenSettings, onLogout }) {
   const [open, setOpen] = useState(false);
@@ -48,7 +49,7 @@ export function Sidebar({ activeModule, setActiveModule, onNavigateDone, modules
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <div className="brand-mark">F</div>
+        <BrandMark />
         {!collapsed && <div><h2>Fixer</h2><p>Wypożyczalnia i serwis</p></div>}
       </div>
       <nav className="nav-list" aria-label="Moduły">

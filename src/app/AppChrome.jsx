@@ -5,11 +5,12 @@ import { buildOperatorNotifications, readNotificationDeletedMap, readNotificatio
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY, NOTIFICATIONS_DELETED_STORAGE_KEY, NOTIFICATIONS_READ_STORAGE_KEY } from './storageKeys.js';
 import { COMPANY_PROFILE_STORAGE_KEY } from '../features/settings/companyProfile.js';
 import { ConfirmDialog } from '../shared/dialogs.jsx';
+import { BrandMark } from './BrandMark.jsx';
 
 export function InactiveAccountScreen({ onLogout }) {
   return <div className="login-page">
     <div className="login-card">
-      <div className="brand-mark">F</div>
+      <BrandMark />
       <p className="eyebrow">Fixer WEB</p>
       <h1>Konto nieaktywne</h1>
       <p className="muted">Dostęp do programu został wyłączony przez administratora.</p>
