@@ -111,6 +111,10 @@ const CHAT_SIDEBAR_DEFAULT_WIDTH = 280;
 const CHAT_SIDEBAR_MAX_RATIO = 0.4;
 const CHAT_SIDEBAR_WIDTH_KEY = buildUiResizeStorageKey('chat', 'sidebar');
 
+function canManagePublicThread(thread, currentUserId, isAdmin) {
+  return Boolean(thread?.id && (thread.created_by === currentUserId || isAdmin));
+}
+
 function getChatSidebarStorageKey(userId) {
   const scopedUserId = String(userId ?? '').trim();
   return scopedUserId ? `${CHAT_SIDEBAR_WIDTH_KEY}:${scopedUserId}` : CHAT_SIDEBAR_WIDTH_KEY;

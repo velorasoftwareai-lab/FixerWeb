@@ -10,10 +10,11 @@
     "verify:settings": "node scripts/verify-app-settings-priority.mjs",
     "verify:migrations": "node scripts/verify-migration-order.mjs",
     "audit:prod": "npm audit --omit=dev",
-    "check": "npm run build && npm run test && npm run verify:settings && npm run verify:migrations && npm run verify:design",
+    "check": "npm run lint && npm run build && npm run test && npm run verify:settings && npm run verify:migrations && npm run verify:design",
     "check:full": "npm run check && npm run audit:prod",
     "test": "vitest run",
-    "verify:design": "node scripts/verify-design-standard.mjs"
+    "verify:design": "node scripts/verify-design-standard.mjs",
+    "lint": "eslint src tests scripts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -32,6 +33,10 @@
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
     "jsdom": "^31.0.1",
     "typescript": "^5.6.3",
     "vite": "^8.3.0",
