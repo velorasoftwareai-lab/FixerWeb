@@ -1,16 +1,12 @@
-import { getMemberInitials } from '../services/teamService.js';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronsUpDown, LogOut, PanelLeft, Settings } from 'lucide-react';
+import { ChevronsUpDown, LogOut, PanelLeft, Settings, UserRound } from 'lucide-react';
 import { modules } from './navigation.js';
-import { getReadableTextColor, normalizeUserColor } from '../shared/users.js';
 import { COLOR_THEME_LABELS, COLOR_THEME_SEQUENCE, getColorThemeIcon } from './Topbar.jsx';
 import { BrandMark } from './BrandMark.jsx';
 
 function UserMenu({ user, collapsed, colorTheme, onChangeColorTheme, onOpenSettings, onLogout }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const userColor = normalizeUserColor(user?.profile?.user_color);
-  const userTextColor = getReadableTextColor(userColor);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -26,7 +22,7 @@ function UserMenu({ user, collapsed, colorTheme, onChangeColorTheme, onOpenSetti
 
   return <div className="user-menu" ref={ref}>
     <button type="button" className={`user-card user-card-button ${open ? 'is-open' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" title="Konto, motyw, wylogowanie">
-      <div className="avatar" style={{ '--user-avatar-color': userColor, '--user-avatar-text-color': userTextColor }}>{getMemberInitials({ full_name: user.name })}</div>
+      {collapsed && <UserRound size={18} className="user-card-icon" aria-label={user.name} />}
       {!collapsed && <div className="user-card-text"><strong>{user.name}</strong><span>{user.role}</span></div>}
       {!collapsed && <ChevronsUpDown size={15} className="user-card-chevron" />}
     </button>
