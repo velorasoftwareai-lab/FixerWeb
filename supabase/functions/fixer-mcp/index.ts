@@ -543,12 +543,13 @@ async function projectDetails(db, args) {
 }
 
 export async function daySummary(db, day = localDate()) {
-  const [returns, overdue, tasks, service, events] = await Promise.all([
+  const [returns, overdue, tasks, service, events, people] = await Promise.all([
     q(db.from('rentals').select('*').in('status', ACTIVE_RENTAL_STATUSES).eq('planned_return_date', day)),
     q(db.from('rentals').select('*').in('status', ACTIVE_RENTAL_STATUSES).lt('planned_return_date', day)),
     q(db.from('organizer_tasks').select('*').eq('archived', false).not('status', 'in', `(${DONE_WORK_STATUSES.map((s) => `"${s}"`).join(',')})`).lte('due_date', day).order('due_date')),
     q(db.from('service_orders').select('*').not('status', 'in', `(${CLOSED_SERVICE_STATUSES.map((s) => `"${s}"`).join(',')})`).order('planned_date', { ascending: true, nullsFirst: false })),
-    manualEvents(db, day, day)
+    manualEvents(db, day, day),
+    peopleNames(db)
   ]);
   const clients = await clientNames(db, [...returns, ...overdue, ...service].map((r) => r.client_id));
   const serviceRows = service.map((o) => serviceOut(o, clients, day));
@@ -556,7 +557,7 @@ export async function daySummary(db, day = localDate()) {
     dzien: day,
     zwroty_dzis: returns.map((r) => rentalOut(r, clients, day)),
     wypozyczenia_po_terminie: overdue.map((r) => rentalOut(r, clients, day)),
-    zadania_na_dzis_i_zalegle: tasks.map((t) => taskOut(t, day)),
+    zadania_na_dzis_i_zalegle: tasks.map((t) => taskOut(t, day, people)),
     serwis_gotowe_do_odbioru: serviceRows.filter((o) => o.status === 'Gotowe do odbioru'),
     serwis_po_terminie: serviceRows.filter((o) => o.dni_po_terminie),
     serwis_otwarte_razem: serviceRows.length,
