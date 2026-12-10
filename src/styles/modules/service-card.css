@@ -173,6 +173,8 @@
 .client-choice-card .client-choice-clear:hover{border-color:var(--fw-color-danger);color:var(--fw-color-danger)}
 .modal-card.service-card .service-card-head-grid > .sc-span-2{grid-column:span 2}
 .modal-card.project-card .project-card-head{margin-top:var(--fw-gap-3)}
+/* Projekt: pola obok klienta w dwóch kolumnach, żeby nazwy statusu i priorytetu nie były ucięte */
+.modal-card.project-card .service-card-head-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .modal-card.project-card .service-card-form{min-height:100%}
 .modal-card.project-card .project-card-description{flex:1 1 auto;display:flex;flex-direction:column}
 .modal-card.project-card .project-card-description .ds-form-field,.modal-card.project-card .project-card-description > *{flex:1 1 auto;display:flex;flex-direction:column}

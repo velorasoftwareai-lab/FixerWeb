@@ -756,3 +756,6 @@
 .app-search-input::-webkit-search-decoration {
   -webkit-appearance: none;
 }
+
+/* Puste pole daty/godziny wygląda na puste (Safari pokazuje w nim szarą „przykładową” datę). Po kliknięciu widać format. */
+.app-input[data-empty="true"]:not(:focus)::-webkit-datetime-edit{color:transparent}
