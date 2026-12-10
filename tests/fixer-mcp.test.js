@@ -406,3 +406,161 @@ describe('sekcje projektu', () => {
     expect(same.data.zapisano).toBe(false);
   });
 });
+
+describe('rozszerzenia asystenta (prawa ręka)', () => {
+  const PROJ = '66666666-6666-4666-8666-666666666666';
+  const PTASK = '77777777-7777-4777-8777-777777777777';
+  const MARIUSZ = 'c6aef7ee-441b-4e10-ab57-fcdb41768051';
+  const SET = '88888888-8888-4888-8888-888888888888';
+
+  function seedMore() {
+    const db = seed();
+    Object.assign(db.tables, {
+      profiles: [
+        { id: MARIUSZ, full_name: 'Mariusz', username: 'maspi80', is_active: true },
+        { id: 'p2', full_name: 'Marcin', username: 'marcinp', is_active: true }
+      ],
+      projects: [{ id: PROJ, project_number: 'PRJ/016/10/12/2026', name: 'Rack Solaris', status: 'Do zrobienia', archived: false, sort_order: -400, start_date: '2026-12-01' }],
+      project_task_sections: [{ id: 's1', project_id: PROJ, name: 'Sprzęt', sort_order: 10 }],
+      project_tasks: [{ id: PTASK, project_id: PROJ, title: 'Kabel', status: 'Do zrobienia', archived: false, section_id: 's1', sort_order: 10, description: '' }],
+      project_task_comments: [{ id: 'c1', task_id: PTASK, body: 'Zamówione', type: 'Komentarz', author: 'Mariusz', created_at: '2026-12-08T10:00:00Z' }],
+      app_settings: [
+        { setting_key: 'document_settings', setting_value: { numbering: { projects: { prefix: 'PRJ', format: 'PREFIX/NR/DD/MM/YYYY', padding: 3 } } } },
+        { setting_key: 'rental_numbering', setting_value: { prefix: 'WYP', format: 'PREFIX/NR/DD/MM/YYYY', padding: 3, defaultReturnDays: 7 } }
+      ]
+    });
+    db.tables.equipment.push(
+      { id: SET, name: 'Zestaw Eartec', category: 'Zestaw', status: 'Dostępny', price_day: '100,00', set_items: [{ id: 'k1', name: 'Słuchawki A' }, { id: 'k2', name: 'Słuchawki B' }] },
+      { id: 'k1', name: 'Słuchawki A', status: 'Składnik zestawu' },
+      { id: 'k2', name: 'Słuchawki B', status: 'Składnik zestawu' }
+    );
+    db.tables.equipment.find((e) => e.id === 'e3').price_day = '50';
+    db.tables.rentals[0].rental_number = 'WYP/015/07/12/2026';
+    db.tables.service_orders[1].labor_cost = 100;
+    db.tables.service_orders[1].estimate_items = [];
+    return db;
+  }
+
+  it('zadania: osoba przypisana, przypomnienie i opis w projekcie, komentarze w obu modułach', async () => {
+    const db = seedMore();
+    const t = await call(db, 'zmien_zadanie', { id: TASK, osoba: 'mariusz' });
+    expect(t.data.zadanie.osoba).toBe('Mariusz');
+    expect(db.tables.organizer_tasks[0].assignee_id).toBe(MARIUSZ);
+    expect((await call(db, 'zmien_zadanie', { id: TASK, osoba: 'Kasia' })).text).toContain('Osoby w Fixerze: Mariusz, Marcin');
+    expect((await call(db, 'zmien_zadanie', { id: TASK, osoba: 'Mar' })).text).toContain('Pasuje kilka osób');
+    await call(db, 'zmien_zadanie', { id: TASK, osoba: '' });
+    expect(db.tables.organizer_tasks[0].assignee_id).toBeNull();
+
+    const added = await call(db, 'dodaj_zadanie_projektu', { projekt_id: PROJ, tytul: 'Listwa', osoba: 'Marcin', przypomnienie: '2026-12-11 08:00' });
+    expect(added.data.zadanie.osoba).toBe('Marcin');
+    expect(added.data.zadanie.przypomnienie).toBe('2026-12-11T07:00:00.000Z');
+    await call(db, 'zmien_zadanie_projektu', { id: PTASK, opis: 'Dłuższy kabel', przypomnienie: '2026-12-12 09:30', osoba: 'Mariusz' });
+    const pt = db.tables.project_tasks.find((x) => x.id === PTASK);
+    expect([pt.description, pt.reminder_at, pt.assignee_id]).toEqual(['Dłuższy kabel', '2026-12-12T08:30:00.000Z', MARIUSZ]);
+
+    await call(db, 'dodaj_komentarz_do_zadania', { id: PTASK, tresc: 'Dotarło' });
+    await call(db, 'dodaj_komentarz_do_zadania', { id: TASK, tresc: 'Oddzwonić' });
+    const pc = await call(db, 'komentarze_zadania', { id: PTASK });
+    expect(pc.data.komentarze.map((c) => [c.tresc, c.kto, c.rodzaj])).toEqual([['Zamówione', 'Mariusz', 'Komentarz'], ['Dotarło', 'Asystent AI', 'Komentarz']]);
+    expect((await call(db, 'komentarze_zadania', { id: TASK })).data.komentarze[0].tresc).toBe('Oddzwonić');
+    expect(db.tables.organizer_task_comments[0].type).toBe('Komentarz');
+    expect((await call(db, 'komentarze_zadania', { id: 'brak' })).isError).toBe(true);
+  });
+
+  it('projekty: nowy projekt z numerem, sekcja, status do historii i z powrotem', async () => {
+    const db = seedMore();
+    const p = await call(db, 'dodaj_projekt', { nazwa: 'Nowy wóz', klient_id: CLIENT, termin: '2026-12-31' });
+    expect(p.data.projekt.numer).toBe('PRJ/017/09/12/2026');
+    const row = db.tables.projects.find((x) => x.id === p.data.projekt.id);
+    expect([row.sort_order, row.status, row.archived]).toEqual([-500, 'Do zrobienia', false]);
+
+    const s = await call(db, 'dodaj_sekcje', { projekt_id: PROJ, nazwa: 'Oprogramowanie' });
+    expect(db.tables.project_task_sections.find((x) => x.id === s.data.sekcja.id).sort_order).toBe(20);
+    expect((await call(db, 'dodaj_sekcje', { projekt_id: PROJ, nazwa: 'sprzęt' })).text).toContain('już jest');
+
+    await call(db, 'zmien_projekt', { id: PROJ, status: 'Zakończone' });
+    const proj = db.tables.projects.find((x) => x.id === PROJ);
+    expect(proj.archived).toBe(true);
+    expect(proj.completed_at).toBeTruthy();
+    await call(db, 'zmien_projekt', { id: PROJ, status: 'W toku', termin: '2026-12-20', opis: 'Opis' });
+    expect([proj.archived, proj.completed_at, proj.due_date, proj.description]).toEqual([false, null, '2026-12-20', 'Opis']);
+    expect((await call(db, 'zmien_projekt', { id: PROJ, termin: '2026-11-01' })).text).toContain('przed datą startu');
+  });
+
+  it('notatki: tytuł, status i przypięcie', async () => {
+    const db = seedMore();
+    await call(db, 'zmien_notatke', { id: 'n1', tytul: 'Dostawca kabli', status: 'Archiwum', przypieta: true });
+    expect(db.tables.notes[0]).toMatchObject({ title: 'Dostawca kabli', status: 'Archiwum', pinned: true });
+    expect((await call(db, 'zmien_notatke', { id: 'n1', status: 'Usunięta' })).isError).toBe(true);
+  });
+
+  it('wypożyczenia: nowe wypożyczenie z zestawem, potem zwrot częściowy i zamknięcie', async () => {
+    const db = seedMore();
+    expect((await call(db, 'dodaj_wypozyczenie', { klient_id: CLIENT, sprzet_id: [EQUIP] })).text).toContain('Aktualny status: Wypożyczony');
+    expect((await call(db, 'dodaj_wypozyczenie', { klient_id: CLIENT, sprzet_id: ['k1'] })).text).toContain('składnik zestawu');
+
+    const r = await call(db, 'dodaj_wypozyczenie', { klient_id: CLIENT2, sprzet_id: ['e3', SET], kaucja: '500' });
+    expect(r.isError).toBe(false);
+    const rental = db.tables.rentals.find((x) => x.id === r.data.wypozyczenie.id);
+    expect(rental).toMatchObject({ rental_number: 'WYP/016/09/12/2026', start_date: '2026-12-09', planned_return_date: '2026-12-16', total_price: 184.5, total_deposit: 500, vat_rate: '23', status: 'active' });
+    const items = db.tables.rental_items.filter((i) => i.rental_id === rental.id);
+    expect(items.map((i) => i.item_type)).toEqual(['single', 'set', 'set_component', 'set_component']);
+    expect(db.tables.equipment.filter((e) => ['e3', SET, 'k1', 'k2'].includes(e.id)).every((e) => e.status === 'Wypożyczony')).toBe(true);
+    expect(db.tables.ai_activity_log.at(-1).tool).toBe('dodaj_wypozyczenie');
+
+    expect((await call(db, 'przyjmij_zwrot', { id_lub_numer: rental.rental_number })).text).toContain('zamknij');
+    const part = await call(db, 'przyjmij_zwrot', { id_lub_numer: rental.rental_number, pozycje: ['zestaw'], zamknij: true, stan: 'Sprawny' });
+    expect(part.data.jeszcze_wydane).toEqual(['Sony A7S III']);
+    expect(part.data.uwaga).toContain('częściowo');
+    expect(rental.status).toBe('partially_returned');
+    expect(db.tables.equipment.filter((e) => [SET, 'k1', 'k2'].includes(e.id)).map((e) => e.status)).toEqual(['Dostępny', 'Dostępny', 'Dostępny']);
+    expect(items.find((i) => i.item_type === 'set').condition_in).toBe('Sprawny');
+
+    await call(db, 'przyjmij_zwrot', { id_lub_numer: rental.rental_number, zamknij: true });
+    expect(rental).toMatchObject({ status: 'returned', actual_return_date: '2026-12-09' });
+    expect(db.tables.equipment.find((e) => e.id === 'e3').status).toBe('Dostępny');
+  });
+
+  it('serwis: diagnoza, prace i koszt razem', async () => {
+    const db = seedMore();
+    const r = await call(db, 'uzupelnij_zlecenie', { id_lub_numer: 'SER/2026/11/25', diagnoza: 'Zalany', wykonane_prace: 'Czyszczenie', koszt_czesci: '49,50' });
+    expect(r.data.zlecenie).toMatchObject({ diagnoza: 'Zalany', wykonane_prace: 'Czyszczenie', koszt_razem: 149.5 });
+    expect((await call(db, 'uzupelnij_zlecenie', { id_lub_numer: 'SER/2026/11/25', koszt_czesci: 'dużo' })).isError).toBe(true);
+    db.tables.service_orders[1].estimate_items = [{ amount: 300 }];
+    db.tables.service_orders[1].total_cost = 300;
+    const est = await call(db, 'uzupelnij_zlecenie', { id_lub_numer: 'SER/2026/11/25', koszt_robocizny: '10' });
+    expect(est.data.zlecenie.koszt_razem).toBe(300);
+    expect(est.data.uwaga).toContain('kosztorysu');
+  });
+
+  it('kalendarz: urlop, blokada, dzień wolny i godzina końca', async () => {
+    const db = seedMore();
+    expect((await call(db, 'dodaj_wydarzenie', { rodzaj: 'urlop', data: '2026-12-21' })).text).toContain('podaj osobę');
+    const v = await call(db, 'dodaj_wydarzenie', { rodzaj: 'urlop', data: '2026-12-21', data_konca: '2026-12-23', osoba: 'Marcin' });
+    expect(v.data).toMatchObject({ rodzaj: 'urlop', osoba: 'Marcin', do: '2026-12-23' });
+    const vac = db.tables.calendar_events.find((e) => e.id === v.data.id);
+    expect(vac).toMatchObject({ kind: 'vacation', person_id: 'p2', title: 'Urlop', all_day: true, start_at: '2026-12-20T23:00:00.000Z', end_at: '2026-12-23T22:59:00.000Z' });
+
+    const b = await call(db, 'dodaj_wydarzenie', { rodzaj: 'blokada', data: '2026-12-10', godzina: '10:00', osoba: 'Mariusz', tytul: 'Dentysta' });
+    expect(db.tables.calendar_events.find((e) => e.id === b.data.id)).toMatchObject({ kind: 'block', end_at: '2026-12-10T10:00:00.000Z' });
+    expect((await call(db, 'dodaj_wydarzenie', { rodzaj: 'dzien_wolny', data: '2026-12-24', godzina: '10:00', tytul: 'Wigilia' })).text).toContain('cały dzień');
+    await call(db, 'dodaj_wydarzenie', { rodzaj: 'dzien_wolny', data: '2026-12-24', tytul: 'Wigilia' });
+
+    const cal = await call(db, 'kalendarz', { od: '2026-12-22', do: '2026-12-24' });
+    expect(cal.data.pozycje.map((p) => `${p.rodzaj}|${p.tytul}|${p.osoba ?? ''}`)).toEqual(['urlop|Urlop|Marcin', 'dzień wolny firmy|Wigilia|']);
+
+    await call(db, 'zmien_wydarzenie', { id: 'ev1', godzina_konca: '11:00' });
+    expect(db.tables.calendar_events.find((e) => e.id === 'ev1').end_at).toBe('2026-12-09T10:00:00.000Z');
+    await call(db, 'zmien_wydarzenie', { id: 'ev1', data: '2026-12-10' });
+    expect(db.tables.calendar_events.find((e) => e.id === 'ev1')).toMatchObject({ start_at: '2026-12-10T09:30:00.000Z', end_at: '2026-12-10T10:00:00.000Z' });
+    expect((await call(db, 'zmien_wydarzenie', { id: 'ev1', godzina_konca: '08:00' })).text).toContain('przed początkiem');
+  });
+
+  it('nadal nie ma narzędzi do usuwania, a każda zmiana jest w historii', async () => {
+    expect(TOOLS.some((t) => /usun|skasuj|delete/i.test(t.name))).toBe(false);
+    const db = seedMore();
+    await call(db, 'zmien_notatke', { id: 'n1', przypieta: true });
+    await call(db, 'dodaj_sekcje', { projekt_id: PROJ, nazwa: 'Inne' });
+    expect(db.tables.ai_activity_log.map((l) => l.tool)).toEqual(['zmien_notatke', 'dodaj_sekcje']);
+  });
+});

@@ -5,8 +5,16 @@ Funkcja to jeden plik, żeby dało się go wkleić w edytorze funkcji w panelu S
 
 ## Co potrafi
 
-- Odczyt: podsumowanie dnia, szukanie wszędzie, zadania, wypożyczenia, serwis, kalendarz, klienci, magazyn (tylko podgląd), notatki, projekty, historia asystenta.
-- Zmiany: zadania (dodaj, zmień, komentarz), wypożyczenia (przedłuż termin, dopisz uwagę), serwis (nowe zlecenie, wpis postępu, status), kalendarz (dodaj, zmień), klienci (dodaj, zmień), notatki (dodaj, dopisz), zadania w projektach (dodaj, także do wybranej sekcji; zmień, także przenieś do innej sekcji).
+- Odczyt: podsumowanie dnia, szukanie wszędzie, zadania (z osobą przypisaną), komentarze zadań (Zadania i projekty), wypożyczenia, serwis, kalendarz (z urlopami, blokadami i dniami wolnymi), klienci, magazyn (tylko podgląd), notatki, projekty, historia asystenta.
+- Zmiany:
+  - zadania: dodaj, zmień (także osoba przypisana), komentarz;
+  - projekty: nowy projekt (numer jak w programie), nowa sekcja, zmiana statusu, terminu i opisu (Zakończone/Anulowane = do historii, jak w programie);
+  - zadania w projektach: dodaj (sekcja, przypomnienie, osoba), zmień (także opis, przypomnienie, osoba, przeniesienie do innej sekcji), komentarz;
+  - notatki: dodaj, dopisz, zmień tytuł, status (Aktywna/Archiwum) i przypięcie;
+  - wypożyczenia: nowe wypożyczenie (ta sama funkcja bazy `create_rental_with_items` co w programie), przyjęcie zwrotu (całość lub wybrane pozycje, zamknięcie do historii), przedłużenie terminu, uwaga;
+  - serwis: nowe zlecenie, wpis postępu, status, diagnoza, wykonane prace i koszty (koszt razem liczony jak w programie);
+  - kalendarz: wydarzenie, urlop, blokada czasu, dzień wolny firmy, zmiana (także godzina i data końca);
+  - klienci: dodaj, zmień.
 - **Brak usuwania** i brak dostępu do ustawień, użytkowników, uprawnień i kopii zapasowych.
 - Każda zmiana trafia do tabeli `ai_activity_log` (stan przed i po). W programie: Ustawienia → Asystent AI (tylko administrator, tylko odczyt).
 - Przypomnienia na Telegram: poranne podsumowanie (domyślnie od 7:00 czasu polskiego) i przypomnienia z pola „przypomnienie” w zadaniach i zadaniach projektów.

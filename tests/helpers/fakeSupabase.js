@@ -147,5 +147,18 @@ class Builder {
 export function createFakeDb(tables = {}) {
   const db = { tables: JSON.parse(JSON.stringify(tables)) };
   db.from = (table) => new Builder(db, table);
+  // Funkcje bazy (RPC) używane przez serwer MCP — uproszczone odpowiedniki funkcji z Supabase.
+  db.rpc = async (name, params) => {
+    if (name === 'create_rental_with_items') {
+      const now = new Date().toISOString();
+      const rental = { id: crypto.randomUUID(), created_at: now, updated_at: now, ...params.p_rental };
+      (db.tables.rentals ??= []).push(rental);
+      for (const item of params.p_items ?? []) (db.tables.rental_items ??= []).push({ id: crypto.randomUUID(), rental_id: rental.id, ...item });
+      const ids = new Set((params.p_items ?? []).map((i) => i.equipment_id).filter(Boolean));
+      (db.tables.equipment ?? []).forEach((e) => { if (ids.has(e.id)) e.status = 'Wypożyczony'; });
+      return { data: rental.id, error: null };
+    }
+    return { data: null, error: { message: `fake: brak funkcji ${name}` } };
+  };
   return db;
 }
