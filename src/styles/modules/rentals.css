@@ -489,8 +489,8 @@
   width:min(1080px, calc(100vw - 36px));
   height:min(690px, calc(100vh - 36px));
   padding:18px 20px;
-  min-width:900px;
-  min-height:600px;
+  min-width:min(900px, calc(100vw - 32px));
+  min-height:min(600px, calc(100vh - 32px));
 }
 .rental-record-modal .modal-header{
   flex:0 0 auto;

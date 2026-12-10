@@ -21,6 +21,7 @@
 - Zachowanie elementów (okna przesuwane, Esc, askConfirm/showMessage zamiast alert/confirm, ClientChoiceCard, kwadratowe znaczniki, przyciski z napisem): tabela w STANDARD_WYGLADU.md, sekcja 8 — używaj wspólnych komponentów, nie pisz własnych.
 - Nawigacja (menu, adresy #/moduł/rekord, Ctrl+K, „+ Nowy”, dolny pasek na telefonie, stos okien z „‹ Wróć”): STANDARD_WYGLADU.md, 6j. Nowy moduł = wpis w `src/app/navigation.js`; nowe okno rekordu = `useRecordRoute`.
 - Dokumenty do druku: tylko wspólny wzór `src/documents/printDocument.js` i przycisk „Dokumenty ▾” (`DocumentsMenu`) — STANDARD_WYGLADU.md, 6i.
+- Okna nigdy nie ucinają treści ani przycisków: okno samo rośnie z treścią (do wysokości ekranu), nie da się go zmniejszyć poniżej treści, przyciski są w stopce okna (`footer`) i zawsze widoczne (STANDARD_WYGLADU.md, sekcja 8, „Rozmiar okna”). Używaj `ResizableModalFrame`/`FloatingPanelWindow`, które robią to same.
 - Przed zgłoszeniem „gotowe”: zrzuty każdego zmienionego okna (komputer + telefon, oba motywy) i poprawione błędy.
 - Zasady: `docs/STANDARD_WYGLADU.md`, podgląd na żywo: Ustawienia → Wzornik wyglądu. Wartości tylko z `src/design-system/tokens.css`.
 - Przyciski tylko `AppButton` (rozmiary sm 30 / md 36 / lg 44 px), pola `FormField` + `AppInput`/`AppSelect`, statusy `StatusPill`, komunikaty `AppNotice`, kafelki `AppActionTile`.

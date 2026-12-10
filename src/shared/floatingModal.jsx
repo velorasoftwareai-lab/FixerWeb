@@ -51,6 +51,128 @@ export function clampFloatingModalPosition(position, size, screenMargin = 16) {
   };
 }
 
+// ZASADA (cały program): okno nigdy nie ucina treści ani przycisków.
+// Wysokość okna = większa z (rozmiar ustawiony przez użytkownika, wysokość treści), ale najwyżej do ekranu.
+// Gdy treść rośnie (np. rozwinięte komentarze), okno samo się powiększa; gdy maleje, wraca do rozmiaru użytkownika.
+// Dopiero przy pełnej wysokości ekranu treść przewija się w środku, a stopka z przyciskami zostaje widoczna.
+// Pomijane: tabele/listy (.table-scroll), pola tekstowe i obszary o rozmiarze ustawionym ręcznie (style.height) —
+// one przewijają się same i nie powinny rozpychać okna. [data-window-no-grow] wyłącza obszar z liczenia.
+const WINDOW_GROW_SKIP_SELECTOR = '.table-scroll, textarea, select, [data-window-no-grow]';
+
+function collectWindowScrollAreas(windowElement) {
+  const areas = [];
+  const walker = document.createTreeWalker(windowElement, NodeFilter.SHOW_ELEMENT, {
+    acceptNode(node) {
+      if (node.matches(WINDOW_GROW_SKIP_SELECTOR)) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  let node = walker.nextNode();
+  while (node) {
+    const style = window.getComputedStyle(node);
+    // Obszar o wysokości ustawionej ręcznie (np. podział sekcji) zostaje taki, jaki jest.
+    const fixedByUser = Boolean(node.style.height) && style.height === node.style.height;
+    if (!fixedByUser && (style.overflowY === 'auto' || style.overflowY === 'scroll' || style.overflowY === 'hidden')) areas.push(node);
+    node = walker.nextNode();
+  }
+  return areas;
+}
+
+function getAreaOverflow(area) {
+  if (!area.isConnected || !area.clientHeight) return 0;
+  const overflow = area.scrollHeight - area.clientHeight;
+  return overflow > 1 ? Math.ceil(overflow) : 0;
+}
+
+// Zwraca wysokość, przy której treść okna mieści się bez ucinania (albo wysokość ekranu).
+export function fitWindowHeightToContent(windowElement, userHeight) {
+  if (!windowElement || typeof window === 'undefined') return userHeight;
+  const maxHeight = Math.max(160, window.innerHeight - 32);
+  const baseHeight = Math.min(userHeight, maxHeight);
+  windowElement.style.height = `${baseHeight}px`;
+  // CSS okna może mieć własne min-height — liczymy od wysokości faktycznie widocznej.
+  const renderedHeight = Math.round(windowElement.getBoundingClientRect().height) || baseHeight;
+  let active = collectWindowScrollAreas(windowElement)
+    .map((area) => ({ area, overflow: getAreaOverflow(area) }))
+    .filter((entry) => entry.overflow > 0);
+  let height = Math.max(baseHeight, renderedHeight);
+  for (let step = 0; step < 6 && active.length && height < maxHeight; step += 1) {
+    const nextHeight = Math.min(maxHeight, height + Math.max(...active.map((entry) => entry.overflow)));
+    windowElement.style.height = `${nextHeight}px`;
+    // Obszar, któremu większe okno nie pomaga (ma stałą wysokość), przestaje się liczyć.
+    const measured = active.map((entry) => ({ ...entry, nextOverflow: getAreaOverflow(entry.area) }));
+    const improved = measured.filter((entry) => entry.nextOverflow < entry.overflow);
+    if (!improved.length) {
+      windowElement.style.height = `${height === renderedHeight ? baseHeight : height}px`;
+      break;
+    }
+    height = nextHeight;
+    active = improved.filter((entry) => entry.nextOverflow > 0).map((entry) => ({ area: entry.area, overflow: entry.nextOverflow }));
+  }
+  return height;
+}
+
+// Pilnuje, żeby okno rosło razem z treścią (rozwinięcie sekcji, nowe wiersze, powiększone pole tekstowe).
+function useWindowFitsContent(windowRef, userHeight, setFittedHeight) {
+  const userHeightRef = useRef(userHeight);
+  userHeightRef.current = userHeight;
+  const frameRef = useRef(0);
+
+  const fit = useCallback(() => {
+    const element = windowRef.current;
+    if (!element) return;
+    const handle = element.querySelector(':scope > .modal-resize-handle');
+    // Telefon: okna są na cały ekran (CSS), uchwyt rozmiaru ukryty — nic nie liczymy.
+    if (handle && window.getComputedStyle(handle).display === 'none') {
+      setFittedHeight(null);
+      return;
+    }
+    const height = fitWindowHeightToContent(element, userHeightRef.current);
+    setFittedHeight(height > userHeightRef.current ? height : null);
+  }, [windowRef, setFittedHeight]);
+
+  const scheduleFit = useCallback(() => {
+    if (frameRef.current) return;
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = 0;
+      fit();
+    });
+  }, [fit]);
+
+  useLayoutEffect(() => {
+    fit();
+  }, [fit, userHeight]);
+
+  useEffect(() => {
+    const element = windowRef.current;
+    if (!element) return undefined;
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleFit) : null;
+    const observeChildren = () => {
+      if (!resizeObserver) return;
+      resizeObserver.disconnect();
+      element.querySelectorAll('*').forEach((child) => {
+        if (child.parentElement && child.parentElement !== element && child.parentElement.closest('.table-scroll')) return;
+        if (child.tagName === 'TEXTAREA' || child.children.length || child.parentElement === element) resizeObserver.observe(child);
+      });
+    };
+    observeChildren();
+    const mutationObserver = new MutationObserver((records) => {
+      if (records.every((record) => record.target === element)) return;
+      observeChildren();
+      scheduleFit();
+    });
+    mutationObserver.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'open', 'hidden'] });
+    window.addEventListener('resize', scheduleFit);
+    return () => {
+      resizeObserver?.disconnect();
+      mutationObserver.disconnect();
+      window.removeEventListener('resize', scheduleFit);
+      if (frameRef.current) window.cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    };
+  }, [windowRef, scheduleFit]);
+}
+
 export function getSavedFloatingModalSize(storageKey, defaultSize, minSize) {
   if (typeof window === 'undefined') return defaultSize;
   try {
@@ -79,11 +201,17 @@ export function useFloatingModalGeometry(storageKey, defaultSize, minSize) {
     const size = getSavedFloatingModalSize(storageKey, defaultSize, minSize);
     return getSavedFloatingModalPosition(storageKey, size);
   });
+  const [fittedHeight, setFittedHeight] = useState(null);
+  const windowRef = useRef(null);
   const modalSizeRef = useRef(modalSize);
   const modalPositionRef = useRef(modalPosition);
   const resizeStateRef = useRef(null);
   const dragStateRef = useRef(null);
-  const visibleModalPosition = clampFloatingModalPosition(modalPosition, modalSize);
+  useWindowFitsContent(windowRef, modalSize.height, setFittedHeight);
+  const effectiveSize = fittedHeight ? { width: modalSize.width, height: fittedHeight } : modalSize;
+  const effectiveSizeRef = useRef(effectiveSize);
+  effectiveSizeRef.current = effectiveSize;
+  const visibleModalPosition = clampFloatingModalPosition(modalPosition, effectiveSize);
 
   useEffect(() => {
     modalSizeRef.current = modalSize;
@@ -123,7 +251,7 @@ export function useFloatingModalGeometry(storageKey, defaultSize, minSize) {
       setModalPosition(clampFloatingModalPosition({
         left: dragState.startLeft + event.clientX - dragState.startX,
         top: dragState.startTop + event.clientY - dragState.startY
-      }, modalSizeRef.current));
+      }, effectiveSizeRef.current));
     };
     const handlePointerUp = () => {
       resizeStateRef.current = null;
@@ -144,22 +272,24 @@ export function useFloatingModalGeometry(storageKey, defaultSize, minSize) {
       startX: event.clientX,
       startY: event.clientY,
       startWidth: modalSizeRef.current.width,
-      startHeight: modalSizeRef.current.height
+      // Start od wysokości widocznej (okno mogło urosnąć do treści), żeby uchwyt nie miał „martwej strefy”.
+      startHeight: effectiveSizeRef.current.height
     };
   };
 
   const startDrag = (event) => {
     if (event.target.closest('button, input, select, textarea, a')) return;
     event.preventDefault();
+    const visible = clampFloatingModalPosition(modalPositionRef.current, effectiveSizeRef.current);
     dragStateRef.current = {
       startX: event.clientX,
       startY: event.clientY,
-      startLeft: modalPositionRef.current.left,
-      startTop: modalPositionRef.current.top
+      startLeft: visible.left,
+      startTop: visible.top
     };
   };
 
-  return { modalSize, visibleModalPosition, startDrag, startResize };
+  return { modalSize: effectiveSize, visibleModalPosition, startDrag, startResize, windowRef };
 }
 
 export const RENTAL_ITEMS_SECTION_HEIGHT_KEY = buildUiResizeStorageKey('rental-editor', 'itemsSection');
@@ -306,10 +436,11 @@ export function WindowBackButton({ parentTitle, onClick }) {
 }
 
 export function ResizableModalFrame({ className = '', storageKey, defaultSize, minSize, eyebrow, title, description, onClose, footer, children }) {
-  const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
+  const { modalSize, visibleModalPosition, startDrag, startResize, windowRef } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
   const { hidden, parentTitle } = useWindowStack(typeof title === 'string' ? title : eyebrow);
   return <div className={`modal-backdrop draggable-modal-backdrop${hidden ? ' is-window-stacked' : ''}`}>
     <div
+      ref={windowRef}
       className={`modal-card ds-modal-frame resizable-picker-modal ${className}`.trim()}
       role="dialog"
       aria-modal="true"
@@ -338,10 +469,11 @@ export function ResizableModalFrame({ className = '', storageKey, defaultSize, m
 const PANEL_WINDOW_DEFAULT_SIZE = { width: 860, height: 820 };
 const PANEL_WINDOW_MIN_SIZE = { width: 560, height: 480 };
 export function FloatingPanelWindow({ storageKey, className = '', defaultSize = PANEL_WINDOW_DEFAULT_SIZE, minSize = PANEL_WINDOW_MIN_SIZE, title = 'Zadanie', onClose, children }) {
-  const { modalSize, visibleModalPosition, startDrag, startResize } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
+  const { modalSize, visibleModalPosition, startDrag, startResize, windowRef } = useFloatingModalGeometry(storageKey, defaultSize, minSize);
   const { hidden } = useWindowStack(title);
   return <div className={`modal-backdrop draggable-modal-backdrop floating-panel-backdrop${hidden ? ' is-window-stacked' : ''}`}>
     <div
+      ref={windowRef}
       className={`floating-panel-window ${className}`.trim()}
       role="dialog"
       aria-modal="true"
