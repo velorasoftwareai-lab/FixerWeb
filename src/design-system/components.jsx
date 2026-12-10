@@ -11,8 +11,13 @@ export function AppButton({ className = '', type = 'button', variant = 'secondar
   return <button type={type} className={joinClassNames('app-button', `app-button-${variant}`, `app-button-${size}`, className)} {...props}>{children}</button>;
 }
 
+const DATE_INPUT_TYPES = new Set(['date', 'datetime-local', 'time', 'month', 'week']);
+
 export const AppInput = React.forwardRef(function AppInput({ className = '', ...props }, ref) {
-  return <input ref={ref} className={joinClassNames('app-input', className)} {...props} />;
+  // Puste pole daty: Safari wpisuje w nie dzisiejszą datę jako szary podpowiedź, co wygląda jak ustawiona wartość.
+  // data-empty pozwala pokazać takie pole jako naprawdę puste (styl w components.css).
+  const isEmptyDate = DATE_INPUT_TYPES.has(props.type) && 'value' in props && (props.value === '' || props.value == null);
+  return <input ref={ref} className={joinClassNames('app-input', className)} data-empty={isEmptyDate ? 'true' : undefined} {...props} />;
 });
 
 /**

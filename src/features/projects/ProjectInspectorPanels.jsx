@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
-import { CheckCheck, ChevronLeft, ChevronRight, RotateCcw, Trash2, X } from 'lucide-react';
+import { CheckCheck, ChevronLeft, ChevronRight, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTextarea, SaveStatusIndicator, FormField, EmptyState } from '../../design-system';
 import { DEFAULT_ORGANIZER_CATEGORIES } from '../../services/organizerService';
 import { fetchProjectSections, WORK_STATUSES, WORK_DONE_STATUS, getDefaultWorkPriority, isCompletedStatus, normalizeWorkPriority, normalizeWorkStatus } from '../../services/projectsService';
@@ -405,25 +405,19 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
       <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>
       <div>
         <span className="project-details-type">Zadanie</span>
-        <strong>{task ? (String(form.title ?? '').trim() || 'Zadanie bez tytułu') : 'Wybierz zadanie'}</strong>
+        {task
+          ? <TaskTitleInput value={form.title ?? ''} onChange={(value) => set('title', value)} readOnly={!canEditProjectItems} />
+          : <strong>Wybierz zadanie</strong>}
         {task && <span>{form.status || '—'} · {form.due_date ? `Termin ${formatDashboardDate(form.due_date)}` : 'Bez terminu'}</span>}
       </div>
       <button type="button" className="project-icon-action project-details-close" onClick={onClose} aria-label="Zamknij panel" title="Zamknij panel"><X size={15} /></button>
     </div>
     {!task && <EmptyState title="Wybierz zadanie." />}
     {task && <div className="project-details-body">
-      <div className="project-details-toolbar">
-        {canEditProjectItems && <AppButton variant="secondary" size="sm" className="project-task-done-button" onClick={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })}>{done ? <><RotateCcw size={14} />Przywróć do zrobienia</> : <><CheckCheck size={14} />Oznacz jako zakończone</>}</AppButton>}
-        {canDeleteProjectItems && <AppButton variant="secondary" size="sm" className="danger-action" onClick={() => onDeleteTask?.(task)}><Trash2 size={14} />Usuń</AppButton>}
-        <SaveStatusIndicator status={saveStatus} className="project-task-save-status" />
-      </div>
       <div className={`project-task-inspector-layout ${taskDetailsCollapsed ? 'is-details-collapsed' : ''} ${commentsCollapsed ? 'is-comments-collapsed' : ''}`.trim()} ref={splitLayoutRef}>
         {!taskDetailsCollapsed && <><div className="project-task-inspector-data project-inspector-fields" style={{ height: `${dataSectionHeight}px` }}>
           {notice && <div className="notice">{notice}</div>}
           {!canEditProjectItems && <div className="notice">Tryb tylko do odczytu: brak uprawnienia projects.edit.</div>}
-          <FormField label="Nazwa zadania *">
-            <AppInput value={form.title ?? ''} onChange={(event) => set('title', event.target.value)} readOnly={!canEditProjectItems} />
-          </FormField>
           <div className="project-inspector-grid">
             <FormField label="Status">
               <AppSelect value={normalizeWorkStatus(form.status)} onChange={(event) => set('status', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
@@ -457,6 +451,7 @@ export function ProjectTaskInspectorPanel({ task, collapsed, width, onResizeStar
         <ProjectTaskInlineComments key={String(task.id ?? task.localId)} task={task} onChanged={onChanged} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} canManageAllComments={canManageAllComments} layout="panel" collapsed={commentsCollapsed} onCollapsedChange={setCommentsCollapsed} focusRequest={commentsFocusRequest} onFocusRequestHandled={onCommentsFocusHandled} />
       </div>
     </div>}
+    {task && <TaskWindowFooter done={done} canEdit={canEditProjectItems} canDelete={canDeleteProjectItems} saveStatus={saveStatus} onToggleDone={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })} onDelete={() => onDeleteTask?.(task)} onSave={() => saveAndClose(form, flushPendingChanges, onClose)} />}
   </aside>;
 }
 
@@ -647,24 +642,18 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
       <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>
       <div>
         <span className="project-details-type">Zadanie</span>
-        <strong>{task ? title : 'Wybierz zadanie'}</strong>
+        {task
+          ? <TaskTitleInput value={form.title ?? ''} onChange={(value) => set('title', value)} readOnly={!canEditProjectItems} />
+          : <strong>Wybierz zadanie</strong>}
         {task && <span>{form.status || '—'} · {form.due_date ? `Termin ${formatDashboardDate(form.due_date)}` : 'Bez terminu'}</span>}
       </div>
       {onClose && <button type="button" className="project-icon-action project-details-close" onClick={onClose} aria-label="Zamknij panel" title="Zamknij panel"><X size={15} /></button>}
     </div>
     {!task && <EmptyState title="Wybierz zadanie lub projekt z listy." />}
     {task && <div className="project-details-body">
-      <div className="project-details-toolbar" onContextMenu={openTaskContextMenu}>
-        {canEditProjectItems && <AppButton variant="secondary" size="sm" className="project-task-done-button" onClick={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })}>{done ? <><RotateCcw size={14} />Przywróć do zrobienia</> : <><CheckCheck size={14} />Oznacz jako zakończone</>}</AppButton>}
-        {canDeleteProjectItems && <AppButton variant="secondary" size="sm" className="danger-action" onClick={() => onDeleteTask?.(task)}><Trash2 size={14} />Usuń</AppButton>}
-        <SaveStatusIndicator status={saveStatus} className="project-task-save-status" />
-      </div>
       <div className="project-details-body-scroll project-inspector-fields">
         {notice && <div className="notice">{notice}</div>}
         {!canEditProjectItems && <div className="notice">Tryb tylko do odczytu: brak uprawnienia projects.edit.</div>}
-        <FormField label="Nazwa zadania *">
-          <AppInput value={form.title ?? ''} onChange={(event) => set('title', event.target.value)} readOnly={!canEditProjectItems} />
-        </FormField>
         <div className="project-inspector-grid">
           <FormField label="Status">
             <AppSelect value={normalizeWorkStatus(form.status)} onChange={(event) => set('status', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
@@ -680,9 +669,6 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
               {workPriorities.map((priority) => <option key={priority}>{priority}</option>)}
             </AppSelect>
           </FormField>
-          <FormField label="Przypomnienie">
-            <AppInput type="datetime-local" value={form.reminder_at ?? ''} onChange={(event) => set('reminder_at', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
-          </FormField>
           <FormField label="Kategoria">
             <AppSelect value={form.category ?? ''} onChange={(event) => set('category', event.target.value, { immediate: true })} disabled={!canEditProjectItems}>
               <option value="">Brak kategorii</option>
@@ -694,14 +680,18 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
               <option value="">Brak</option><option value="service">Serwis</option><option value="rental">Wypożyczenie</option><option value="client">Klient</option><option value="equipment">Sprzęt</option>
             </AppSelect>
           </FormField>
+          {form.linked_module && <FormField label="Opis powiązania"><AppInput value={form.linked_label ?? ''} onChange={(event) => set('linked_label', event.target.value)} readOnly={!canEditProjectItems} /></FormField>}
+          <FormField label="Przypomnienie">
+            <AppInput type="datetime-local" value={form.reminder_at ?? ''} onChange={(event) => set('reminder_at', event.target.value, { immediate: true })} readOnly={!canEditProjectItems} />
+          </FormField>
         </div>
-        {form.linked_module && <FormField label="Opis powiązania"><AppInput value={form.linked_label ?? ''} onChange={(event) => set('linked_label', event.target.value)} readOnly={!canEditProjectItems} /></FormField>}
         <FormField label="Opis">
           <AppTextarea resizeKey={`fixer:ui-resize:simple-task-inspector:${taskId}:description`} value={form.description ?? ''} onChange={(event) => set('description', event.target.value)} rows={5} readOnly={!canEditProjectItems} />
         </FormField>
         <SimpleTaskComments key={String(task.id ?? task.localId)} task={task} onChanged={onChanged} collapsed={commentsCollapsed} onCollapsedChange={setCommentsCollapsed} colorTheme={colorTheme} permissions={permissions} commentAuthor={commentAuthor} />
       </div>
     </div>}
+    {task && <TaskWindowFooter done={done} canEdit={canEditProjectItems} canDelete={canDeleteProjectItems} saveStatus={saveStatus} onContextMenu={openTaskContextMenu} onToggleDone={() => set('status', done ? WORK_STATUSES[0] : WORK_DONE_STATUS, { immediate: true })} onDelete={() => onDeleteTask?.(task)} onSave={() => saveAndClose(form, flushPendingChanges, onClose)} />}
     {taskContextMenu && <AppRowContextMenu
       x={taskContextMenu.x}
       y={taskContextMenu.y}
@@ -719,4 +709,32 @@ export function SimpleTaskDetailsPanel({ task, collapsed, width, onResizeStart, 
       ].filter(Boolean)}
     />}
   </aside>;
+}
+
+// Tytuł zadania w nagłówku okna: wygląda jak tytuł, a kliknięcie pozwala go zmienić (bez drugiego pola „Nazwa zadania”).
+function TaskTitleInput({ value, onChange, readOnly = false }) {
+  if (readOnly) return <strong>{String(value ?? '').trim() || 'Zadanie bez tytułu'}</strong>;
+  return <input
+    className="project-details-title-input"
+    value={value}
+    onChange={(event) => onChange(event.target.value)}
+    placeholder="Nazwa zadania"
+    aria-label="Nazwa zadania"
+    title="Kliknij, aby zmienić nazwę"
+  />;
+}
+
+// Stopka okna zadania (jak w innych oknach): akcje zadania po lewej, stan zapisu i „Zapisz” po prawej.
+function TaskWindowFooter({ done, canEdit, canDelete, saveStatus, onToggleDone, onDelete, onSave, onContextMenu }) {
+  return <div className="modal-actions ds-modal-footer project-details-footer" onContextMenu={onContextMenu}>
+    {canEdit && <AppButton variant="secondary" className="project-task-done-button" onClick={onToggleDone}>{done ? <><RotateCcw size={16} /><span className="phone-hide">Przywróć do zrobienia</span><span className="phone-only">Przywróć</span></> : <><CheckCheck size={16} /><span className="phone-hide">Oznacz jako zakończone</span><span className="phone-only">Zakończ</span></>}</AppButton>}
+    {canDelete && <AppButton variant="secondary" className="danger-action" onClick={onDelete}><Trash2 size={16} />Usuń</AppButton>}
+    <SaveStatusIndicator status={saveStatus} className="project-task-save-status" />
+    {canEdit && <AppButton variant="primary" onClick={onSave}><Save size={16} />Zapisz</AppButton>}
+  </div>;
+}
+
+function saveAndClose(form, flush, onClose) {
+  if (!String(form?.title ?? '').trim()) { flush(); return; }
+  Promise.resolve(flush()).finally(() => { onClose?.(); });
 }
