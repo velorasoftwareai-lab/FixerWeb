@@ -293,7 +293,7 @@
 .confirm-dialog,
 .select-status-dialog {
   width: min(480px, calc(100vw - 48px));
-  max-height: none;
+  max-height: calc(100vh - 32px);
   padding: 14px 16px;
   border-radius: var(--fw-radius-lg);
   box-shadow: var(--fw-shadow-panel);
