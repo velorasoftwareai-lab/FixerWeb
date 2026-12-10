@@ -92,11 +92,71 @@
 @media (max-width: 640px){
   html, body, .app-shell, .app-shell *{scrollbar-width:none}
   html::-webkit-scrollbar, body::-webkit-scrollbar, .app-shell::-webkit-scrollbar, .app-shell *::-webkit-scrollbar{display:none;width:0;height:0}
-  /* Pola daty (iOS) nie wychodzą poza kolumnę */
+  /* Pola daty i godziny nie wychodzą poza kolumnę. */
   .app-shell input[type="date"].app-input, .app-shell input[type="time"].app-input, .app-shell input[type="datetime-local"].app-input{
     -webkit-appearance:none;appearance:none;width:100%;min-width:0;max-width:100%;display:block;text-align:left
   }
-  .app-shell input[type="date"]::-webkit-date-and-time-value{text-align:left}
+  .app-shell input[type="date"]::-webkit-date-and-time-value,
+  .app-shell input[type="time"]::-webkit-date-and-time-value,
+  .app-shell input[type="datetime-local"]::-webkit-date-and-time-value{text-align:left}
+}
+
+/* iPhone/iPad (Safari na iOS; -webkit-touch-callout ma tylko iOS): data i godzina na środku pola w pionie.
+   Safari wyśrodkowuje datę tylko przy display:flex + align-items:center (tak ma w swoim domyślnym stylu);
+   display:block przykleja ją do górnej krawędzi (błąd WebKit 139848). Inne przeglądarki bez zmian. */
+@supports (-webkit-touch-callout: none){
+  @media (max-width: 640px){
+    .app-shell input[type="date"].app-input, .app-shell input[type="time"].app-input, .app-shell input[type="datetime-local"].app-input{display:flex;align-items:center}
+    .app-shell input[type="date"]::-webkit-date-and-time-value,
+    .app-shell input[type="time"]::-webkit-date-and-time-value,
+    .app-shell input[type="datetime-local"]::-webkit-date-and-time-value{margin-top:0;margin-bottom:0}
+  }
+}
+
+/* Telefon — poprawki z przeglądu wszystkich ekranów (2026-12-10). */
+@media (max-width: 640px){
+  /* Status na karcie listy zawsze w jednej linii (wcześniej „W toku”, „W diagnozie” łamały się na dwie). */
+  .app-shell .data-card-top .ds-status-pill,
+  .app-shell .data-card-top .app-badge{flex:0 0 auto;white-space:nowrap}
+
+  /* Zakładki w oknach (Zlecenie / Postępy / Kosztorys, Przegląd / Dane / Historia) mieszczą się w całości, bez ucinania. */
+  .app-shell .modal-card .record-tabs{gap:4px;overflow-x:visible}
+  .app-shell .modal-card .record-tabs > *{flex:1 1 auto;min-width:0;padding-left:var(--fw-gap-2);padding-right:var(--fw-gap-2);justify-content:center;white-space:nowrap}
+
+  /* Stopka okna: przyciski na całą szerokość, jednakowo we wszystkich oknach (jak w Wypożyczeniu i Serwisie). */
+  .app-shell .modal-card .ds-modal-footer > .app-button:not(.phone-hide){flex:1 1 0;min-width:0;white-space:nowrap}
+  /* Trzy przyciski (Zwrot, Zamknij zlecenie): dwa mniejsze w rzędzie, główny pod nimi na całą szerokość. */
+  .app-shell .rental-return-modal .ds-modal-footer,
+  .app-shell .service-close-modal .ds-modal-footer{flex-wrap:wrap}
+  .app-shell .modal-card.rental-return-modal .ds-modal-footer > .app-button-primary:not(.phone-hide),
+  .app-shell .modal-card.service-close-modal .ds-modal-footer > .app-button-primary:not(.phone-hide){flex:1 0 100%}
+  .app-shell .modal-card.rental-return-modal .ds-modal-footer > .app-button,
+  .app-shell .modal-card.service-close-modal .ds-modal-footer > .app-button{min-height:var(--fw-control-lg);padding-left:var(--fw-gap-2);padding-right:var(--fw-gap-2)}
+  .app-shell .modal-card.rental-return-modal .ds-modal-footer > .app-button-secondary:not(.phone-hide){flex:1 1 auto}
+
+  /* Wybór klienta: pole szukania i „Nowy klient” w jednym rzędzie, nic nie wychodzi poza okno. */
+  .app-shell .shared-picker-toolbar,
+  .app-shell .client-picker-modal .shared-picker-toolbar{grid-template-columns:minmax(0,1fr) auto}
+  .app-shell .shared-picker-toolbar .picker-create-button{min-height:var(--fw-control-lg)}
+
+  /* Zwrot: skaner — napis nad polem, pole na całą szerokość. */
+  .app-shell .rental-scanner-field{grid-template-columns:auto minmax(0,1fr);row-gap:6px}
+  .app-shell .rental-scanner-field .app-input{grid-column:1 / -1;height:var(--fw-control-lg);min-height:var(--fw-control-lg)}
+
+  /* Kartoteka klienta: liczby w ramkach nie wychodzą poza ramkę. */
+  .app-shell .client-overview-stats{gap:var(--fw-gap-2)}
+  .app-shell .client-overview-stats > div{padding:var(--fw-gap-2);min-width:0}
+  .app-shell .client-overview-stats strong{font-size:var(--fw-text-base);white-space:nowrap}
+
+  /* Serwis › Postępy: szybkie wpisy wygodne do dotknięcia palcem. */
+  .app-shell .modal-card.service-card .service-chip{height:auto;min-height:36px}
+
+  /* Zadania projektu: większy obszar dotyku dla „zrobione”, rozwijania sekcji i komentarzy (wygląd bez zmian). */
+  .app-shell .project-task-done-toggle,
+  .app-shell .project-detail-task-comments{position:relative}
+  .app-shell .project-task-done-toggle::after,
+  .app-shell .project-detail-task-comments::after{content:"";position:absolute;inset:-10px}
+  .app-shell .project-detail-section-toggle{min-height:36px}
 }
 
 /* Telefon: okna kompaktowe. „Anuluj/Zamknij” zastępuje X w nagłówku (phone-hide),
