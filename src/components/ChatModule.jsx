@@ -1,8 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, ChevronRight, Copy, FolderOpen, Hash, Pencil, Plus, Reply, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, Copy, FolderOpen, Hash, Link2, MoreHorizontal, Pencil, Plus, Reply, Search, Send, Trash2, UserRound, Wrench, ClipboardList, X } from 'lucide-react';
 import { ContextMenu, copyToClipboard } from '../shared/ContextMenu.jsx';
-import { AppButton, AppTextarea, EmptyState, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
+import { AppButton, AppSearchInput, AppTextarea, EmptyState, IconButton, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
+import { useMediaQuery } from '../shared/useMediaQuery.js';
+import { searchGlobalRecords } from '../services/globalSearchService';
+import { CHAT_LINK_TYPES, buildChatQuoteLine, chatMessagePreviewText, composeChatMessage, getChatLinkIntent, parseChatMessageContent } from '../shared/chatContent.js';
 import {
   CHAT_ALL_CONVERSATION_ID,
   CHAT_GENERAL_LABEL,
@@ -85,12 +88,6 @@ function formatChatDateSeparator(value, referenceDate = new Date()) {
   });
 }
 
-function formatChatConversationMeta(conversation) {
-  const title = String(conversation?.title ?? '').trim();
-  if (title) return title;
-  return formatChatTime(conversation?.created_at);
-}
-
 const CHAT_SIDEBAR_MIN_WIDTH = 248;
 const CHAT_SIDEBAR_DEFAULT_WIDTH = 280;
 const CHAT_SIDEBAR_MAX_RATIO = 0.4;
@@ -123,35 +120,110 @@ function getSavedChatSidebarWidth(storageKey) {
   return saved?.width ?? CHAT_SIDEBAR_DEFAULT_WIDTH;
 }
 
-const CHAT_GENERAL_SECTION_EXPANDED_KEY = 'fixer-chat-general-section-expanded';
-const CHAT_PRIVATE_SECTION_EXPANDED_KEY = 'fixer-chat-private-section-expanded';
 
-function getChatGeneralSectionExpandedStorageKey(userId) {
-  const scopedUserId = String(userId ?? '').trim();
-  return scopedUserId ? `${CHAT_GENERAL_SECTION_EXPANDED_KEY}:${scopedUserId}` : CHAT_GENERAL_SECTION_EXPANDED_KEY;
+function formatChatClock(value) {
+  if (!value) return '';
+  return new Date(value).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
 }
 
-function getChatPrivateSectionExpandedStorageKey(userId) {
-  const scopedUserId = String(userId ?? '').trim();
-  return scopedUserId ? `${CHAT_PRIVATE_SECTION_EXPANDED_KEY}:${scopedUserId}` : CHAT_PRIVATE_SECTION_EXPANDED_KEY;
+// Lista rozmów: dziś sama godzina, wcześniej data.
+function formatChatListTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  if (getChatLocalDayKey(date) === getChatLocalDayKey(now)) return formatChatClock(value);
+  return date.toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' });
 }
 
-function readChatSidebarSectionExpanded(storageKey) {
-  if (typeof window === 'undefined') return true;
-  try {
-    return localStorage.getItem(storageKey) !== 'false';
-  } catch {
-    return true;
-  }
+// Kolejne wiadomości tej samej osoby w ciągu 5 minut mają jeden podpis.
+const CHAT_GROUP_GAP_MS = 5 * 60 * 1000;
+function isSameChatGroup(message, previousMessage) {
+  if (!previousMessage) return false;
+  if (message.sender_user_id !== previousMessage.sender_user_id) return false;
+  return new Date(message.created_at).getTime() - new Date(previousMessage.created_at).getTime() < CHAT_GROUP_GAP_MS;
 }
 
-function writeChatSidebarSectionExpanded(storageKey, expanded) {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(storageKey, expanded ? 'true' : 'false');
-  } catch {
-    // ignore storage failures
-  }
+const CHAT_LINK_ICONS = { service: Wrench, rentals: ClipboardList, clients: UserRound };
+
+// Kafelek podlinkowanego rekordu: kliknięcie otwiera jego kartę.
+function ChatLinkTile({ link, onOpen }) {
+  const Icon = CHAT_LINK_ICONS[link.type] ?? Link2;
+  return <button type="button" className="chat-link-tile" onClick={(event) => { event.stopPropagation(); onOpen?.(link); }}>
+    <span className="chat-link-tile-icon"><Icon size={16} /></span>
+    <span className="chat-link-tile-text">
+      <strong>{CHAT_LINK_TYPES[link.type]?.label} {link.title}</strong>
+      {link.description && <span>{link.description}</span>}
+    </span>
+  </button>;
+}
+
+const CHAT_LINK_MODULES = ['service', 'rentals', 'clients'];
+
+// Wybór rekordu do podlinkowania: szukanie w Serwisie, Wypożyczeniach i Klientach.
+function ChatLinkPicker({ onPick, onClose, allowedModuleIds = null }) {
+  const [query, setQuery] = useState('');
+  const [groups, setGroups] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const requestRef = useRef(0);
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setGroups([]);
+      setLoading(false);
+      return undefined;
+    }
+    const requestId = ++requestRef.current;
+    setLoading(true);
+    const timer = window.setTimeout(async () => {
+      const allowed = CHAT_LINK_MODULES.filter((moduleId) => !allowedModuleIds || allowedModuleIds.has?.(moduleId));
+      const result = await searchGlobalRecords(trimmed, { allowedModuleIds: new Set(allowed) });
+      if (requestId !== requestRef.current) return;
+      setGroups(result.filter((group) => group.results.length));
+      setLoading(false);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [allowedModuleIds, query]);
+
+  useEffect(() => {
+    const handlePointerDown = (event) => {
+      if (boxRef.current && !boxRef.current.contains(event.target) && !event.target.closest?.('.chat-link-button')) onClose?.();
+    };
+    const handleKey = (event) => { if (event.key === 'Escape') onClose?.(); };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [onClose]);
+
+  const pick = (moduleId, result) => {
+    const type = moduleId === 'service' ? 'service' : moduleId === 'rentals' ? 'rentals' : 'clients';
+    const id = type === 'service' ? result.intent?.serviceOrderId : type === 'rentals' ? result.intent?.rentalId : result.intent?.clientId;
+    if (!id) return;
+    onPick?.({ type, id: String(id), title: result.title, description: result.description?.split(' · ').slice(0, 2).join(' · ') ?? '' });
+  };
+
+  return <div className="chat-link-picker" ref={boxRef}>
+    <AppSearchInput autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Szukaj zlecenia, wypożyczenia lub klienta" aria-label="Szukaj rekordu" />
+    <div className="chat-link-picker-results">
+      {loading && <p className="chat-link-picker-empty">Szukam…</p>}
+      {!loading && query.trim().length >= 2 && !groups.length && <p className="chat-link-picker-empty">Nic nie znaleziono.</p>}
+      {!loading && groups.map((group) => <div key={group.module} className="chat-link-picker-group">
+        <div className="chat-link-picker-label">{group.label}</div>
+        {group.results.map((result) => {
+          const Icon = CHAT_LINK_ICONS[group.module === 'service' ? 'service' : group.module] ?? Search;
+          return <button key={result.id} type="button" className="chat-link-picker-item" onClick={() => pick(group.module, result)}>
+            <Icon size={15} />
+            <span><strong>{result.title}</strong>{result.description && <small>{result.description}</small>}</span>
+          </button>;
+        })}
+      </div>)}
+    </div>
+  </div>;
 }
 
 // Menu czatu = wspólne menu programu (src/shared/ContextMenu.jsx).
@@ -182,7 +254,9 @@ export default function ChatModule({
   onPublicThreadDeleted,
   onPublicThreadUpdated,
   onConversationDeleted,
-  onPublicHistoryCleared
+  onPublicHistoryCleared,
+  onNavigate,
+  allowedModuleIds = null
 }) {
   const currentUserId = currentUser?.profile?.id ?? currentUser?.id ?? null;
   const [selectedConversationId, setSelectedConversationId] = useState(CHAT_ALL_CONVERSATION_ID);
@@ -190,17 +264,20 @@ export default function ChatModule({
   const [notice, setNotice] = useState('');
   const [sending, setSending] = useState(false);
   const sendRequestRef = useRef(0);
-  const [selectedContactId, setSelectedContactId] = useState('');
   const [openingConversation, setOpeningConversation] = useState(false);
   const [deleteConversationConfirm, setDeleteConversationConfirm] = useState(false);
   const [deletingConversation, setDeletingConversation] = useState(false);
   const [clearPublicConfirm, setClearPublicConfirm] = useState(false);
   const [clearingPublicHistory, setClearingPublicHistory] = useState(false);
-  const [titleEditing, setTitleEditing] = useState(false);
+  const [headerEdit, setHeaderEdit] = useState(null); // null | 'topic' | 'thread'
+  const titleEditing = headerEdit !== null;
   const [titleDraft, setTitleDraft] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
-  const [generalSectionExpanded, setGeneralSectionExpanded] = useState(() => readChatSidebarSectionExpanded(getChatGeneralSectionExpandedStorageKey(currentUser?.profile?.id ?? currentUser?.id ?? null)));
-  const [privateSectionExpanded, setPrivateSectionExpanded] = useState(() => readChatSidebarSectionExpanded(getChatPrivateSectionExpandedStorageKey(currentUser?.profile?.id ?? currentUser?.id ?? null)));
+  const [replyTo, setReplyTo] = useState(null);
+  const [pendingLinks, setPendingLinks] = useState([]);
+  const [linkPickerOpen, setLinkPickerOpen] = useState(false);
+  const [mobilePane, setMobilePane] = useState('list');
+  const isNarrow = useMediaQuery('(max-width: 760px)');
   const [creatingPublicThread, setCreatingPublicThread] = useState(false);
   const [publicThreadDraft, setPublicThreadDraft] = useState('');
   const [creatingPublicThreadBusy, setCreatingPublicThreadBusy] = useState(false);
@@ -225,8 +302,6 @@ export default function ChatModule({
   const [contextRestoreDone, setContextRestoreDone] = useState(false);
   const canCreate = permissions.create === true;
   const chatSidebarStorageKey = useMemo(() => getChatSidebarStorageKey(currentUserId), [currentUserId]);
-  const chatGeneralSectionExpandedStorageKey = useMemo(() => getChatGeneralSectionExpandedStorageKey(currentUserId), [currentUserId]);
-  const chatPrivateSectionExpandedStorageKey = useMemo(() => getChatPrivateSectionExpandedStorageKey(currentUserId), [currentUserId]);
   const [sidebarWidth, setSidebarWidth] = useState(() => clampChatSidebarWidth(getSavedChatSidebarWidth(getChatSidebarStorageKey(currentUserId))));
 
   const currentProfile = currentUser?.profile ? {
@@ -294,6 +369,7 @@ export default function ChatModule({
   const measureChatWidth = useCallback(() => chatModuleRef.current?.getBoundingClientRect().width ?? 0, []);
 
   const markConversationRead = useCallback((conversationId, nextMessages = null) => {
+    if (isNarrow && mobilePane === 'list') return;
     const sourceMessages = nextMessages ?? conversationMessagesRef.current;
     const lastMessage = [...sourceMessages].reverse().find((message) => {
       if (threadConversationIds.length) return threadConversationIds.includes(message.conversation_id);
@@ -301,7 +377,7 @@ export default function ChatModule({
     });
     if (!lastMessage) return;
     onMarkConversationRead?.(getChatMessageConversationId(lastMessage, currentUserId), lastMessage.created_at);
-  }, [currentUserId, onMarkConversationRead, threadConversationIds]);
+  }, [currentUserId, isNarrow, mobilePane, onMarkConversationRead, threadConversationIds]);
 
   useEffect(() => {
     setSidebarWidth(clampChatSidebarWidth(getSavedChatSidebarWidth(chatSidebarStorageKey), measureChatWidth()));
@@ -364,6 +440,7 @@ export default function ChatModule({
     setCreatingPublicThread(false);
     setPublicThreadDraft('');
     setSelectedConversationId(requestedConversationId);
+    setMobilePane('chat');
     onConsumeConversationRequest?.();
     setContextRestoreDone(true);
   }, [requestedConversationId, onConsumeConversationRequest]);
@@ -452,38 +529,8 @@ export default function ChatModule({
     return aggregated;
   }, [conversations, currentUserId, readState, visibleMessages]);
 
-  useEffect(() => {
-    writeChatSidebarSectionExpanded(chatGeneralSectionExpandedStorageKey, generalSectionExpanded);
-  }, [chatGeneralSectionExpandedStorageKey, generalSectionExpanded]);
-
-  useEffect(() => {
-    writeChatSidebarSectionExpanded(chatPrivateSectionExpandedStorageKey, privateSectionExpanded);
-  }, [chatPrivateSectionExpandedStorageKey, privateSectionExpanded]);
-
-  useEffect(() => {
-    setGeneralSectionExpanded(readChatSidebarSectionExpanded(chatGeneralSectionExpandedStorageKey));
-    setPrivateSectionExpanded(readChatSidebarSectionExpanded(chatPrivateSectionExpandedStorageKey));
-  }, [chatGeneralSectionExpandedStorageKey, chatPrivateSectionExpandedStorageKey]);
-
-  const toggleGeneralSectionExpanded = () => {
-    setGeneralSectionExpanded((current) => {
-      const next = !current;
-      if (!next && creatingPublicThread && !creatingPublicThreadBusy) {
-        publicThreadCreateOriginRef.current = null;
-        setCreatingPublicThread(false);
-        setPublicThreadDraft('');
-      }
-      return next;
-    });
-  };
-
-  const togglePrivateSectionExpanded = () => {
-    setPrivateSectionExpanded((current) => !current);
-  };
-
   const startCreatePublicThread = () => {
     if (!canCreate || creatingPublicThreadBusy) return;
-    setGeneralSectionExpanded(true);
     publicThreadCreateOriginRef.current = selectedConversationId;
     setCreatingPublicThread(true);
     setPublicThreadDraft('');
@@ -506,12 +553,15 @@ export default function ChatModule({
     setNotice('');
     const result = await createPublicChatThread(nextTitle, { profilesById, currentUserId });
     if (result.error) {
-      setNotice('Nie udało się utworzyć wątku.');
+      setNotice('Nie udało się utworzyć kanału.');
       setCreatingPublicThreadBusy(false);
       return;
     }
     onPublicThreadCreated?.(result.data);
-    if (result.data?.conversation_key) selectConversation(result.data.conversation_key);
+    if (result.data?.conversation_key) {
+      selectConversation(result.data.conversation_key);
+      setMobilePane('chat');
+    }
     setCreatingPublicThread(false);
     setPublicThreadDraft('');
     setCreatingPublicThreadBusy(false);
@@ -547,12 +597,12 @@ export default function ChatModule({
     if (pending?.conversationKey === selectedConversationId) {
       pendingPrivateTitleEditRef.current = null;
       setTitleDraft(pending.title);
-      setTitleEditing(true);
+      setHeaderEdit('topic');
       setSavingTitle(false);
       return;
     }
     if (!pending) {
-      setTitleEditing(false);
+      setHeaderEdit(null);
       setTitleDraft('');
       setSavingTitle(false);
     }
@@ -576,6 +626,61 @@ export default function ChatModule({
     titleInputRef.current?.focus();
     titleInputRef.current?.select();
   }, [titleEditing]);
+
+  // Wiadomości prywatne: każda osoba zawsze na liście, z ostatnią wiadomością i licznikiem.
+  const privateRows = useMemo(() => {
+    const lastByKey = {};
+    visibleMessages.forEach((message) => {
+      const key = getChatMessageConversationId(message, currentUserId);
+      const current = lastByKey[key];
+      if (!current || new Date(message.created_at).getTime() > new Date(current.created_at).getTime()) lastByKey[key] = message;
+    });
+    const latestOf = (keys) => keys.reduce((latest, key) => {
+      const candidate = lastByKey[key];
+      if (!candidate) return latest;
+      if (!latest || new Date(candidate.created_at).getTime() > new Date(latest.created_at).getTime()) return candidate;
+      return latest;
+    }, null);
+    const isSelected = (conversation, userId) => {
+      if (userId && selectedConversationId === getChatConversationId(userId)) return true;
+      if (!conversation) return false;
+      if (selectedConversationId === conversation.conversation_key) return true;
+      return Boolean(selectedConversationUuid && (conversation.thread_conversation_ids ?? []).includes(selectedConversationUuid));
+    };
+    const usedConversationIds = new Set();
+    const rows = contacts.map((user) => {
+      const conversation = conversations.find((entry) => entry.partner_user_id === user.id) ?? null;
+      if (conversation) usedConversationIds.add(conversation.id);
+      const keys = [getChatConversationId(user.id), ...((conversation?.thread_conversation_ids ?? (conversation ? [conversation.id] : [])).map((id) => getChatConversationKey(id)))];
+      return {
+        rowKey: `user:${user.id}`,
+        user,
+        conversation,
+        name: getChatUserDisplayName(user),
+        lastMessage: latestOf(keys),
+        unread: (conversation ? unreadCounts[conversation.conversation_key] ?? 0 : 0) + (unreadCounts[getChatConversationId(user.id)] ?? 0),
+        isActive: isSelected(conversation, user.id)
+      };
+    });
+    conversations.forEach((conversation) => {
+      if (usedConversationIds.has(conversation.id)) return;
+      const keys = (conversation.thread_conversation_ids ?? [conversation.id]).map((id) => getChatConversationKey(id));
+      rows.push({
+        rowKey: conversation.conversation_key,
+        user: null,
+        conversation,
+        name: conversation.partner_name || 'Rozmowa',
+        lastMessage: latestOf(keys),
+        unread: unreadCounts[conversation.conversation_key] ?? 0,
+        isActive: isSelected(conversation, null)
+      });
+    });
+    return rows.sort((left, right) => {
+      const leftTime = left.lastMessage ? new Date(left.lastMessage.created_at).getTime() : 0;
+      const rightTime = right.lastMessage ? new Date(right.lastMessage.created_at).getTime() : 0;
+      return rightTime - leftTime || left.name.localeCompare(right.name, 'pl');
+    });
+  }, [contacts, conversations, currentUserId, selectedConversationId, selectedConversationUuid, unreadCounts, visibleMessages]);
 
   const closeContextMenu = () => setContextMenu(null);
 
@@ -613,9 +718,33 @@ export default function ChatModule({
 
   const replyToMessage = (message) => {
     const author = resolveChatMessageAuthor(message, profilesById);
-    const quoted = String(message.message ?? '').trim().split('\n').slice(0, 3).join(' ').slice(0, 160);
-    setDraft((current) => `> ${author}: ${quoted}\n${current}`);
+    setReplyTo({ messageId: message.id, quoteLine: buildChatQuoteLine(author, message.message) });
     requestAnimationFrame(() => draftRef.current?.focus());
+  };
+
+  const addPendingLink = (link) => {
+    setPendingLinks((current) => (current.some((item) => item.type === link.type && item.id === link.id) ? current : [...current, link]));
+    setLinkPickerOpen(false);
+    requestAnimationFrame(() => draftRef.current?.focus());
+  };
+
+  const openLinkedRecord = (link) => {
+    const target = getChatLinkIntent(link);
+    if (target) onNavigate?.(target.moduleId, target.intent);
+  };
+
+  const openFromList = (conversationKey) => {
+    selectConversation(conversationKey);
+    setMobilePane('chat');
+  };
+
+  const openPrivateRow = (row) => {
+    setMobilePane('chat');
+    if (row.conversation?.conversation_key) {
+      selectConversation(row.conversation.conversation_key);
+      return;
+    }
+    if (row.user) openConversationWithContact(row.user);
   };
 
   const markReadFromMenu = (entry) => {
@@ -683,6 +812,7 @@ export default function ChatModule({
   const startThreadDeleteFromMenu = (thread) => {
     if (!thread?.conversation_key) return;
     selectConversation(thread.conversation_key);
+    setMobilePane('chat');
     setDeleteThreadConfirm(true);
   };
 
@@ -693,26 +823,56 @@ export default function ChatModule({
       title: String(conversation.title ?? '').trim()
     };
     selectConversation(conversation.conversation_key);
+    setMobilePane('chat');
   };
 
   const startPrivateDeleteFromMenu = (conversation) => {
     if (!conversation?.conversation_key) return;
     selectConversation(conversation.conversation_key);
+    setMobilePane('chat');
     setDeleteConversationConfirm(true);
   };
 
-  const startTitleEdit = () => {
-    if (!activeConversationUuid || titleEditing || savingTitle) return;
+  const startHeaderEdit = (mode) => {
+    if (titleEditing || savingTitle) return;
+    if (mode === 'thread') {
+      if (!selectedPublicThread || !canManagePublicThread(selectedPublicThread, currentUserId, isAdmin)) return;
+      setTitleDraft(String(selectedPublicThread.title ?? '').trim());
+      setHeaderEdit('thread');
+      return;
+    }
+    if (!activeConversationUuid) return;
     setTitleDraft(conversationSubtitle);
-    setTitleEditing(true);
+    setHeaderEdit('topic');
   };
 
   const cancelTitleEdit = () => {
-    setTitleEditing(false);
+    setHeaderEdit(null);
     setTitleDraft('');
   };
 
   const saveConversationTitle = async () => {
+    if (headerEdit === 'thread') {
+      if (!selectedPublicThread?.id || titleSaveLockRef.current) return;
+      const nextName = titleDraft.trim();
+      if (!nextName || nextName === String(selectedPublicThread.title ?? '').trim()) {
+        cancelTitleEdit();
+        return;
+      }
+      titleSaveLockRef.current = true;
+      setSavingTitle(true);
+      setNotice('');
+      const renameResult = await updatePublicChatThreadTitle(selectedPublicThread.id, nextName);
+      titleSaveLockRef.current = false;
+      setSavingTitle(false);
+      if (renameResult.error) {
+        setNotice('Nie udało się zmienić nazwy.');
+        return;
+      }
+      onPublicThreadUpdated?.(selectedPublicThread.id, { title: String(renameResult.data?.title ?? nextName).trim() });
+      cancelTitleEdit();
+      return;
+    }
     if (!activeConversationUuid || titleSaveLockRef.current) return;
     const nextTitle = titleDraft.trim();
     if (nextTitle === conversationSubtitle) {
@@ -731,7 +891,7 @@ export default function ChatModule({
     }
     const savedTitle = String(result.data?.title ?? nextTitle).trim();
     onConversationUpdated?.(activeConversationUuid, { title: savedTitle });
-    setTitleEditing(false);
+    setHeaderEdit(null);
     setTitleDraft('');
     titleSaveLockRef.current = false;
     setSavingTitle(false);
@@ -762,6 +922,11 @@ export default function ChatModule({
       setRenamingThreadId(null);
       setRenameThreadDraft('');
     }
+    if (conversationId !== selectedConversationId) {
+      setReplyTo(null);
+      setPendingLinks([]);
+      setLinkPickerOpen(false);
+    }
     setSelectedConversationId(conversationId);
     setDeleteConversationConfirm(false);
     setClearPublicConfirm(false);
@@ -772,7 +937,6 @@ export default function ChatModule({
 
   const openConversationWithContact = async (user) => {
     if (!user?.id || openingConversation) return;
-    setSelectedContactId(user.id);
     setNotice('');
     setOpeningConversation(true);
 
@@ -803,8 +967,9 @@ export default function ChatModule({
 
   const sendMessage = async () => {
     if (!canCreate || sending) return;
-    const text = draft.trim();
-    if (!text) return;
+    const typedText = draft.trim();
+    if (!typedText && !pendingLinks.length) return;
+    const text = composeChatMessage({ text: typedText, quote: replyTo?.quoteLine ?? '', links: pendingLinks });
     const requestId = ++sendRequestRef.current;
     setSending(true);
     setNotice('');
@@ -833,6 +998,8 @@ export default function ChatModule({
       }
       if (import.meta.env.DEV) console.debug('[Chat] send success', { messageId: result.data?.id });
       setDraft('');
+      setReplyTo(null);
+      setPendingLinks([]);
       requestAnimationFrame(() => draftRef.current?.focus());
       const sentConversationUuid = result.conversationId ?? result.data?.conversation_id ?? null;
       if (wasDraftConversation && sentConversationUuid) {
@@ -890,7 +1057,7 @@ export default function ChatModule({
     setNotice('');
     const result = await deletePublicChatThread(selectedPublicThread.id, { currentUserId, isAdmin });
     if (result.error) {
-      setNotice('Nie udało się usunąć wątku.');
+      setNotice('Nie udało się usunąć kanału.');
       setDeletingThread(false);
       return;
     }
@@ -936,165 +1103,141 @@ export default function ChatModule({
     setClearingPublicHistory(false);
   };
 
-  return <div className="chat-module" ref={chatModuleRef} style={{ '--chat-sidebar-width': `${sidebarWidth}px` }}>
+  const headerMenuItems = selectedPublicThread
+    ? [
+      { key: 'rename-thread', label: 'Zmień nazwę', icon: Pencil, visible: canManagePublicThread(selectedPublicThread, currentUserId, isAdmin), onClick: () => startHeaderEdit('thread') },
+      { key: 'delete-thread', label: 'Usuń kanał…', icon: Trash2, separator: true, danger: true, visible: canManagePublicThread(selectedPublicThread, currentUserId, isAdmin), onClick: () => setDeleteThreadConfirm(true) }
+    ]
+    : selectedConversationUuid
+      ? [
+        { key: 'edit-topic', label: conversationSubtitle ? 'Zmień temat' : 'Dodaj temat', icon: Pencil, visible: canEditConversationTitle, onClick: () => startHeaderEdit('topic') },
+        { key: 'delete-conversation', label: 'Usuń rozmowę…', icon: Trash2, separator: true, danger: true, onClick: () => setDeleteConversationConfirm(true) }
+      ]
+      : !selectedRecipientId
+        ? [{ key: 'clear-history', label: 'Wyczyść historię…', icon: Trash2, danger: true, visible: isAdmin, onClick: () => setClearPublicConfirm(true) }]
+        : [];
+  const visibleHeaderMenuItems = headerMenuItems.filter((item) => item.visible !== false);
+  const isChannelView = Boolean(selectedPublicThread) || selectedConversationId === CHAT_ALL_CONVERSATION_ID;
+
+  return <div className={`chat-module ${isNarrow ? `is-narrow chat-pane-${mobilePane}` : ''}`.trim()} ref={chatModuleRef} style={{ '--chat-sidebar-width': `${sidebarWidth}px` }}>
     <aside className="chat-sidebar">
-      <div className="chat-sidebar-section chat-general-section">
-        <div className="chat-general-section-head">
-          <div className="project-section-toggle chat-sidebar-section-toggle">
-            <button
-              type="button"
-              className={`project-icon-action project-task-details-toggle ${generalSectionExpanded ? '' : 'is-collapsed'}`.trim()}
-              onClick={toggleGeneralSectionExpanded}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  toggleGeneralSectionExpanded();
-                }
-              }}
-              aria-expanded={generalSectionExpanded}
-            >{generalSectionExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</button>
-            <span
-              className="project-section-name"
-              onClick={toggleGeneralSectionExpanded}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' || event.key === ' ') {
-                  event.preventDefault();
-                  toggleGeneralSectionExpanded();
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >Kanały</span>
-          </div>
-          {canCreate && generalSectionExpanded && <button type="button" className="chat-public-thread-add" onClick={(event) => {
-            event.stopPropagation();
-            startCreatePublicThread();
-          }} title="Nowy wątek"><Plus size={14} />Wątek</button>}
+      <div className="chat-nav-section">
+        <div className="chat-nav-heading">
+          <span>Kanały</span>
+          {canCreate && <IconButton className="chat-nav-add" label="Nowy kanał" onClick={startCreatePublicThread}><Plus size={16} /></IconButton>}
         </div>
-        {generalSectionExpanded && <>
-          {creatingPublicThread && (
-            <form className="chat-public-thread-create" onSubmit={submitPublicThread}>
-              <input
-                className="app-input chat-public-thread-input"
-                type="text"
-                value={publicThreadDraft}
-                onChange={(event) => setPublicThreadDraft(event.target.value)}
-                onKeyDown={handlePublicThreadDraftKeyDown}
-                placeholder="Nazwa wątku"
-                maxLength={120}
-                disabled={creatingPublicThreadBusy}
-                autoFocus
-              />
-              <AppButton type="submit" variant="primary" size="sm" disabled={creatingPublicThreadBusy || !publicThreadDraft.trim()}>Utwórz</AppButton>
-              <AppButton type="button" variant="secondary" size="sm" className="chat-public-thread-cancel" onClick={cancelCreatePublicThread} disabled={creatingPublicThreadBusy}>Anuluj</AppButton>
-            </form>
-          )}
-          <div className="chat-public-threads-list">
-            <div className={`chat-conversation chat-public-thread chat-general-channel ${selectedConversationId === CHAT_ALL_CONVERSATION_ID ? 'active' : ''}`}>
-              <button type="button" className="chat-public-thread-button" onClick={() => selectConversation(CHAT_ALL_CONVERSATION_ID)}>
-                <span className="chat-conversation-user"><Hash size={15} className="chat-channel-icon" /><span className="chat-public-thread-title">{CHAT_GENERAL_LABEL}</span></span>
-                {unreadCounts[CHAT_ALL_CONVERSATION_ID] > 0 && <span className="chat-unread-badge">{unreadCounts[CHAT_ALL_CONVERSATION_ID]}</span>}
-              </button>
-            </div>
-            {publicThreads.map((thread) => {
-              const unread = unreadCounts[thread.conversation_key] ?? 0;
-              const isRenaming = renamingThreadId === thread.id;
-              return <div key={thread.id} className={`chat-conversation chat-public-thread ${selectedConversationId === thread.conversation_key ? 'active' : ''}${isRenaming ? ' is-renaming' : ''}`}>
-                {isRenaming
-                  ? <input
-                    ref={threadRenameInputRef}
-                    className="chat-public-thread-rename-input"
-                    type="text"
-                    value={renameThreadDraft}
-                    onChange={(event) => setRenameThreadDraft(event.target.value)}
-                    onKeyDown={(event) => handleThreadRenameKeyDown(event, thread.id)}
-                    onBlur={() => saveThreadRename(thread.id)}
-                    maxLength={120}
-                    disabled={savingThreadRename}
-                  />
-                  : <button type="button" className="chat-public-thread-button" onClick={() => selectConversation(thread.conversation_key)} onContextMenu={(event) => openPublicThreadContextMenu(event, thread)}>
-                    <span className="chat-conversation-user">
-                      <Hash size={15} className="chat-channel-icon" />
-                      <span className="chat-public-thread-title">{thread.title}</span>
-                    </span>
-                    {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
-                  </button>}
-              </div>;
-            })}
-          </div>
-        </>}
-      </div>
-      <div className="chat-sidebar-section chat-private-section">
-        <div className="project-section-toggle chat-sidebar-section-toggle" onClick={togglePrivateSectionExpanded} role="button" tabIndex={0} onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            togglePrivateSectionExpanded();
+        {creatingPublicThread && (
+          <form className="chat-public-thread-create" onSubmit={submitPublicThread}>
+            <input
+              className="app-input chat-public-thread-input"
+              type="text"
+              value={publicThreadDraft}
+              onChange={(event) => setPublicThreadDraft(event.target.value)}
+              onKeyDown={handlePublicThreadDraftKeyDown}
+              placeholder="Nazwa kanału"
+              maxLength={120}
+              disabled={creatingPublicThreadBusy}
+              autoFocus
+            />
+            <AppButton type="submit" variant="primary" size="sm" disabled={creatingPublicThreadBusy || !publicThreadDraft.trim()}>Utwórz</AppButton>
+            <AppButton type="button" variant="secondary" size="sm" onClick={cancelCreatePublicThread} disabled={creatingPublicThreadBusy}>Anuluj</AppButton>
+          </form>
+        )}
+        <button type="button" className={`chat-nav-row ${selectedConversationId === CHAT_ALL_CONVERSATION_ID ? 'active' : ''}`} onClick={() => openFromList(CHAT_ALL_CONVERSATION_ID)}>
+          <Hash size={15} className="chat-nav-hash" />
+          <span className="chat-nav-name">{CHAT_GENERAL_LABEL}</span>
+          {unreadCounts[CHAT_ALL_CONVERSATION_ID] > 0 && <span className="chat-unread-badge">{unreadCounts[CHAT_ALL_CONVERSATION_ID]}</span>}
+        </button>
+        {publicThreads.map((thread) => {
+          const unread = unreadCounts[thread.conversation_key] ?? 0;
+          if (renamingThreadId === thread.id) {
+            return <input
+              key={thread.id}
+              ref={threadRenameInputRef}
+              className="app-input chat-public-thread-input"
+              type="text"
+              value={renameThreadDraft}
+              onChange={(event) => setRenameThreadDraft(event.target.value)}
+              onKeyDown={(event) => handleThreadRenameKeyDown(event, thread.id)}
+              onBlur={() => saveThreadRename(thread.id)}
+              maxLength={120}
+              disabled={savingThreadRename}
+            />;
           }
-        }}>
-          <span className={`project-icon-action project-task-details-toggle ${privateSectionExpanded ? '' : 'is-collapsed'}`.trim()} aria-hidden="true">{privateSectionExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}</span>
-          <span className="project-section-name">Rozmowy prywatne</span>
-        </div>
-        {privateSectionExpanded && <div className="chat-private-conversations-list">
-          {conversations.map((conversation) => {
-            const unread = unreadCounts[conversation.conversation_key] ?? 0;
-            const meta = formatChatConversationMeta(conversation);
-            return <button key={conversation.id} type="button" className={`chat-conversation ${selectedConversationId === conversation.conversation_key ? 'active' : ''}`} onClick={() => selectConversation(conversation.conversation_key)} onContextMenu={(event) => openPrivateConversationContextMenu(event, conversation)}>
-              <span className="chat-conversation-user">
-                <span className="chat-conversation-lines"><strong>{conversation.partner_name}</strong>{meta && <small>{meta}</small>}</span>
-              </span>
-              {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
-            </button>;
-          })}
-          {!conversations.length && <p className="chat-sidebar-empty">Kliknij osobę poniżej, aby zacząć rozmowę.</p>}
-        </div>}
+          return <button key={thread.id} type="button" className={`chat-nav-row ${selectedConversationId === thread.conversation_key ? 'active' : ''}`} onClick={() => openFromList(thread.conversation_key)} onContextMenu={(event) => openPublicThreadContextMenu(event, thread)}>
+            <Hash size={15} className="chat-nav-hash" />
+            <span className="chat-nav-name">{thread.title}</span>
+            {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
+          </button>;
+        })}
       </div>
-      <div className="chat-sidebar-section chat-contacts-section">
-        <h3>Osoby</h3>
-        <div className="chat-contacts-list">
-          {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => { setSelectedContactId(user.id); openConversationWithContact(user); }}>
-            <span className="chat-conversation-user">
-              <span>{getChatUserDisplayName(user)}</span>
+      <div className="chat-nav-section">
+        <div className="chat-nav-heading"><span>Wiadomości prywatne</span></div>
+        {privateRows.map((row) => {
+          const preview = row.lastMessage ? chatMessagePreviewText(row.lastMessage.message) : '';
+          return <button
+            key={row.rowKey}
+            type="button"
+            className={`chat-nav-row chat-nav-person ${row.isActive ? 'active' : ''}`}
+            onClick={() => openPrivateRow(row)}
+            onContextMenu={row.conversation ? (event) => openPrivateConversationContextMenu(event, row.conversation) : undefined}
+          >
+            <span className="chat-nav-lines">
+              <span className="chat-nav-top">
+                <span className="chat-nav-name">{row.name}</span>
+                {row.lastMessage && <time>{formatChatListTime(row.lastMessage.created_at)}</time>}
+              </span>
+              {preview && <span className="chat-nav-preview">{row.lastMessage.sender_user_id === currentUserId ? `Ty: ${preview}` : preview}</span>}
             </span>
-          </button>)}
-          {!contacts.length && <p className="chat-sidebar-empty">Brak innych użytkowników.</p>}
-        </div>
+            {row.unread > 0 && <span className="chat-unread-badge">{row.unread}</span>}
+          </button>;
+        })}
+        {!privateRows.length && <p className="chat-sidebar-empty">Brak innych użytkowników.</p>}
       </div>
     </aside>
     <div className="chat-sidebar-resizer" role="separator" aria-orientation="vertical" aria-label="Zmień szerokość panelu czatu" onPointerDown={startSidebarResize} />
     <section className="chat-panel">
       <div className="chat-header">
+        <IconButton className="chat-back-button" label="Wróć do listy" onClick={() => setMobilePane('list')}><ArrowLeft size={18} /></IconButton>
         <div className="chat-header-title-block">
-          <h2 onDoubleClick={canEditConversationTitle ? startTitleEdit : undefined}>{conversationTitle}</h2>
-          {selectedPublicThread && publicThreadAuthorLine && (
-            <p className="chat-header-subtitle-line chat-header-thread-author">{publicThreadAuthorLine}</p>
-          )}
-          {canEditConversationTitle && (
-            titleEditing
-              ? <input
-                ref={titleInputRef}
-                className="chat-header-title-input"
-                type="text"
-                value={titleDraft}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                onKeyDown={handleTitleKeyDown}
-                onBlur={handleTitleBlur}
-                maxLength={120}
-                disabled={savingTitle}
-                aria-label="Temat rozmowy"
-              />
-              : <p
-                className={`chat-header-subtitle-line${conversationSubtitle ? '' : ' chat-header-subtitle-placeholder'}`}
-                onDoubleClick={startTitleEdit}
-              >
-                {conversationSubtitle || 'Dodaj temat rozmowy'}
-              </p>
-          )}
+          {headerEdit === 'thread'
+            ? <input
+              ref={titleInputRef}
+              className="app-input chat-header-title-input"
+              type="text"
+              value={titleDraft}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onKeyDown={handleTitleKeyDown}
+              onBlur={handleTitleBlur}
+              maxLength={120}
+              disabled={savingTitle}
+              aria-label="Nazwa kanału"
+            />
+            : <h2>{isChannelView && <Hash size={18} className="chat-nav-hash" />}<span>{conversationTitle}</span></h2>}
+          {selectedPublicThread && publicThreadAuthorLine && headerEdit !== 'thread' && <p className="chat-header-subtitle-line">{publicThreadAuthorLine}</p>}
+          {headerEdit === 'topic'
+            ? <input
+              ref={titleInputRef}
+              className="app-input chat-header-title-input"
+              type="text"
+              value={titleDraft}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              onKeyDown={handleTitleKeyDown}
+              onBlur={handleTitleBlur}
+              maxLength={120}
+              disabled={savingTitle}
+              placeholder="Temat rozmowy"
+              aria-label="Temat rozmowy"
+            />
+            : conversationSubtitle && canEditConversationTitle && <p className="chat-header-subtitle-line" onDoubleClick={() => startHeaderEdit('topic')}>{conversationSubtitle}</p>}
         </div>
-        {selectedConversationUuid && !selectedPublicThread && <AppButton variant="secondary" size="sm" className="chat-delete-conversation-button" onClick={() => setDeleteConversationConfirm(true)}>Usuń rozmowę</AppButton>}
-        {!selectedConversationUuid && !selectedPublicThread && isAdmin && <AppButton variant="secondary" size="sm" className="chat-delete-conversation-button" onClick={() => setClearPublicConfirm(true)}>Wyczyść historię</AppButton>}
+        {visibleHeaderMenuItems.length > 0 && <IconButton className="chat-header-more" label="Więcej" onClick={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          setContextMenu({ type: 'header', x: rect.right - 220, y: rect.bottom + 6, target: event.currentTarget });
+        }}><MoreHorizontal size={16} /></IconButton>}
       </div>
       {deleteThreadConfirm && <div className="chat-confirm-delete">
-        <div><strong>Czy na pewno chcesz usunąć wątek?</strong><span>Wątek i jego wiadomości zostaną trwale usunięte dla wszystkich.</span></div>
+        <div><strong>Czy na pewno chcesz usunąć kanał?</strong><span>Kanał i jego wiadomości zostaną trwale usunięte dla wszystkich.</span></div>
         <AppButton variant="secondary" size="sm" onClick={() => setDeleteThreadConfirm(false)} disabled={deletingThread}>Anuluj</AppButton>
         <AppButton variant="danger" size="sm" onClick={removePublicThread} disabled={deletingThread}>Usuń</AppButton>
       </div>}
@@ -1117,67 +1260,100 @@ export default function ChatModule({
           const previousMessage = index > 0 ? messages[index - 1] : null;
           const showDateSeparator = shouldShowChatDateSeparator(message, previousMessage);
           const dateSeparatorLabel = showDateSeparator ? formatChatDateSeparator(message.created_at) : '';
-          const canDeleteMessage = message.sender_user_id === currentUserId && !message.deleted_at;
-          const authorName = resolveChatMessageAuthor(message, profilesById);
-          const authorColor = resolveChatMessageAuthorColor(message, profilesById);
+          const isOwn = message.sender_user_id === currentUserId;
+          const startsGroup = showDateSeparator || !isSameChatGroup(message, previousMessage);
+          const content = message.deleted_at ? { quote: '', text: message.message, links: [] } : parseChatMessageContent(message.message);
           return <React.Fragment key={message.id}>
             {showDateSeparator && dateSeparatorLabel && (
               <div className="chat-date-separator" role="separator" aria-label={dateSeparatorLabel}>
                 <span>{dateSeparatorLabel}</span>
               </div>
             )}
-            <article className={`chat-message ${message.sender_user_id === currentUserId ? 'is-own' : ''}`.trim()} style={{ '--chat-author-color': authorColor }} onContextMenu={(event) => openMessageContextMenu(event, message)}>
-              <div className="chat-message-meta">
-                <strong>{authorName}</strong>
-                <span>{formatChatTime(message.created_at)}</span>
-              </div>
-              <p>{message.message}</p>
-              {canDeleteMessage && <button type="button" className="chat-delete-button" onClick={() => removeMessage(message)}>Usuń</button>}
+            {startsGroup && <div className={`chat-msg-meta ${isOwn ? 'is-own' : ''}`.trim()}>
+              {!isOwn && <strong>{resolveChatMessageAuthor(message, profilesById)}</strong>}
+              <span>{formatChatClock(message.created_at)}</span>
+            </div>}
+            <article
+              className={`chat-msg ${isOwn ? 'is-own' : ''}${message.deleted_at ? ' is-deleted' : ''}`}
+              onContextMenu={(event) => openMessageContextMenu(event, message)}
+              onClick={isNarrow ? (event) => openMessageContextMenu(event, message) : undefined}
+            >
+              {content.quote && <div className="chat-msg-quote">{content.quote}</div>}
+              {content.text && <p>{content.text}</p>}
+              {content.links.map((link) => <ChatLinkTile key={`${link.type}:${link.id}`} link={link} onOpen={openLinkedRecord} />)}
+              {!message.deleted_at && !isNarrow && <span className="chat-msg-actions">
+                {canCreate && <IconButton label="Odpowiedz" onClick={(event) => { event.stopPropagation(); replyToMessage(message); }}><Reply size={14} /></IconButton>}
+                {isOwn && <IconButton label="Usuń wiadomość" onClick={(event) => { event.stopPropagation(); removeMessage(message); }}><Trash2 size={14} /></IconButton>}
+              </span>}
             </article>
           </React.Fragment>;
         })}
         {!messages.length && <EmptyState title="Brak wiadomości" description="Napisz pierwszą wiadomość poniżej." />}
       </div>
       <div className="chat-composer">
-        <AppTextarea
-          ref={draftRef}
-          className="chat-composer-input"
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={handleDraftKeyDown}
-          placeholder={canCreate ? 'Napisz wiadomość...' : 'Masz dostęp tylko do odczytu.'}
-          disabled={!canCreate || sending}
-          rows={1}
-        />
-        <AppButton variant="primary" onClick={sendMessage} disabled={!canCreate || sending || !draft.trim()}><Send size={15} />Wyślij</AppButton>
+        {(replyTo || pendingLinks.length > 0) && <div className="chat-composer-attachments">
+          {replyTo && <div className="chat-composer-chip chat-composer-reply">
+            <Reply size={14} />
+            <span>{replyTo.quoteLine.slice(2)}</span>
+            <IconButton label="Usuń cytat" onClick={() => setReplyTo(null)}><X size={14} /></IconButton>
+          </div>}
+          {pendingLinks.map((link) => <div key={`${link.type}:${link.id}`} className="chat-composer-chip">
+            <Link2 size={14} />
+            <span>{CHAT_LINK_TYPES[link.type]?.label} {link.title}</span>
+            <IconButton label="Usuń link" onClick={() => setPendingLinks((current) => current.filter((item) => !(item.type === link.type && item.id === link.id)))}><X size={14} /></IconButton>
+          </div>)}
+        </div>}
+        {linkPickerOpen && <ChatLinkPicker onPick={addPendingLink} onClose={() => setLinkPickerOpen(false)} allowedModuleIds={allowedModuleIds} />}
+        <div className="chat-composer-row">
+          {canCreate && <IconButton className="chat-link-button" label="Podlinkuj zlecenie, wypożyczenie lub klienta" onClick={() => setLinkPickerOpen((current) => !current)} disabled={sending}><Link2 size={16} /></IconButton>}
+          <AppTextarea
+            ref={draftRef}
+            className="chat-composer-input"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={handleDraftKeyDown}
+            placeholder={canCreate ? 'Napisz wiadomość...' : 'Masz dostęp tylko do odczytu.'}
+            disabled={!canCreate || sending}
+            rows={1}
+          />
+          <AppButton variant="primary" className="chat-send-button" onClick={sendMessage} disabled={!canCreate || sending || (!draft.trim() && !pendingLinks.length)} aria-label="Wyślij"><Send size={15} /><span className="chat-send-label">Wyślij</span></AppButton>
+        </div>
       </div>
     </section>
+    {contextMenu?.type === 'header' && <ChatContextMenu
+      title={conversationTitle}
+      x={contextMenu.x}
+      y={contextMenu.y}
+      target={contextMenu.target}
+      onClose={closeContextMenu}
+      items={visibleHeaderMenuItems}
+    />}
     {contextMenu?.type === 'thread' && contextMenu.thread && <ChatContextMenu
-      title={`# ${contextMenu.thread.title ?? 'Wątek'}`}
-      subtitle="Wątek ogólny"
+      title={`# ${contextMenu.thread.title ?? 'Kanał'}`}
+      subtitle="Kanał"
       x={contextMenu.x}
       y={contextMenu.y}
       target={contextMenu.target}
       onClose={closeContextMenu}
       items={[
-        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => selectConversation(contextMenu.thread.conversation_key) },
+        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => openFromList(contextMenu.thread.conversation_key) },
         { key: 'read', label: 'Oznacz jako przeczytane', icon: Check, visible: (unreadCounts[contextMenu.thread.conversation_key] ?? 0) > 0, onClick: () => markReadFromMenu(contextMenu.thread) },
         { key: 'rename-thread', label: 'Zmień nazwę', icon: Pencil, separator: true, visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin), onClick: () => startThreadRename(contextMenu.thread) },
-        { key: 'delete-thread', label: 'Usuń wątek', icon: Trash2, separator: true, danger: true, visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin), onClick: () => startThreadDeleteFromMenu(contextMenu.thread) }
+        { key: 'delete-thread', label: 'Usuń kanał…', icon: Trash2, separator: true, danger: true, visible: canManagePublicThread(contextMenu.thread, currentUserId, isAdmin), onClick: () => startThreadDeleteFromMenu(contextMenu.thread) }
       ]}
     />}
     {contextMenu?.type === 'private' && contextMenu.conversation && <ChatContextMenu
       title={contextMenu.conversation.partner_name || 'Rozmowa'}
-      subtitle={formatChatConversationMeta(contextMenu.conversation) || 'Rozmowa prywatna'}
+      subtitle={String(contextMenu.conversation.title ?? '').trim() || 'Rozmowa prywatna'}
       x={contextMenu.x}
       y={contextMenu.y}
       target={contextMenu.target}
       onClose={closeContextMenu}
       items={[
-        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => selectConversation(contextMenu.conversation.conversation_key) },
+        { key: 'open', label: 'Otwórz', icon: FolderOpen, onClick: () => openFromList(contextMenu.conversation.conversation_key) },
         { key: 'read', label: 'Oznacz jako przeczytane', icon: Check, visible: (unreadCounts[contextMenu.conversation.conversation_key] ?? 0) > 0, onClick: () => markReadFromMenu(contextMenu.conversation) },
-        { key: 'edit-topic', label: 'Zmień temat', icon: Pencil, separator: true, onClick: () => startPrivateTitleEditFromMenu(contextMenu.conversation) },
-        { key: 'delete-conversation', label: 'Usuń rozmowę', icon: Trash2, separator: true, danger: true, onClick: () => startPrivateDeleteFromMenu(contextMenu.conversation) }
+        { key: 'edit-topic', label: String(contextMenu.conversation.title ?? '').trim() ? 'Zmień temat' : 'Dodaj temat', icon: Pencil, separator: true, onClick: () => startPrivateTitleEditFromMenu(contextMenu.conversation) },
+        { key: 'delete-conversation', label: 'Usuń rozmowę…', icon: Trash2, separator: true, danger: true, onClick: () => startPrivateDeleteFromMenu(contextMenu.conversation) }
       ]}
     />}
     {contextMenu?.type === 'message' && contextMenu.message && <ChatContextMenu
@@ -1189,7 +1365,7 @@ export default function ChatModule({
       onClose={closeContextMenu}
       items={[
         { key: 'reply', label: 'Odpowiedz', icon: Reply, visible: canCreate, onClick: () => replyToMessage(contextMenu.message) },
-        { key: 'copy', label: 'Kopiuj tekst', icon: Copy, onClick: () => copyToClipboard(contextMenu.message.message) },
+        { key: 'copy', label: 'Kopiuj tekst', icon: Copy, onClick: () => copyToClipboard(parseChatMessageContent(contextMenu.message.message).text || contextMenu.message.message) },
         { key: 'delete', label: 'Usuń wiadomość', icon: Trash2, separator: true, danger: true, visible: contextMenu.message.sender_user_id === currentUserId && !contextMenu.message.deleted_at, onClick: () => removeMessage(contextMenu.message) }
       ]}
     />}

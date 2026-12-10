@@ -1,7 +1,8 @@
 import { getChatMessageConversationId } from '../services/chatService';
+import { chatMessagePreviewText } from './chatContent.js';
 
 export function previewChatMessageText(value, limit = 96) {
-  const text = String(value ?? '').replace(/\s+/g, ' ').trim();
+  const text = chatMessagePreviewText(value).replace(/\s+/g, ' ').trim();
   if (text.length <= limit) return text;
   return `${text.slice(0, limit - 1)}…`;
 }

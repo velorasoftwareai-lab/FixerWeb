@@ -824,6 +824,8 @@ export function App() {
           <ModuleKeepAlive moduleId="chat" activeModule={activeModule} mounted={allowedModuleIds.has('chat') && visitedModuleIds.has('chat')}>
             <ChatModule
               isActive={activeModule === 'chat'}
+              onNavigate={navigateToModule}
+              allowedModuleIds={allowedModuleIds}
               currentUser={currentUser}
               permissions={chatPermissions}
               isAdmin={isAdmin}
