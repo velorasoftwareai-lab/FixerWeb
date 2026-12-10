@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Bell, Save, Trash2 } from 'lucide-react';
 import { AppInput, AppSelect, AppTextarea, ColorSwatchPicker, ButtonPrimary, ButtonSecondary, FormField, AppNotice } from '../../design-system';
 import { CALENDAR_EVENT_COLORS, CALENDAR_MANUAL_KINDS, getManualEventKind, addCalendarDays, addCalendarInputMinutes, calendarInputDayDistance, toCalendarDate, toCalendarDateTimeInputValue, toIsoDateValue } from './calendarHelpers.js';
@@ -39,6 +39,10 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
     };
   });
   const [formError, setFormError] = useState('');
+  // Blokada wielokrotnego zapisu: kolejne kliknięcia „Zapisz”, zanim baza odpowie, nic nie robią
+  // (na telefonie przy wolnym połączeniu każde stuknięcie dodawało osobny, identyczny wpis).
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const update = (key, value) => {
     setFormError('');
     setForm((current) => ({ ...current, [key]: value }));
@@ -94,7 +98,8 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
       return next;
     });
   };
-  const submit = () => {
+  const submit = async () => {
+    if (savingRef.current) return;
     if (kindForm.person && !form.person_id) { setFormError('Wybierz osobę.'); return; }
     if (kindForm.titleRequired && !form.title.trim()) { setFormError(`Pole „${kindForm.titleLabel}” jest wymagane.`); return; }
     if (!form.start_at || !form.end_at) { setFormError('Podaj datę rozpoczęcia i zakończenia.'); return; }
@@ -109,7 +114,14 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
       delete payload.kind;
       delete payload.person_id;
     }
-    onSave(payload);
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSave(payload);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const titleField = <FormField label={kindForm.titleLabel} required={kindForm.titleRequired}><AppInput autoFocus value={form.title} onChange={(event) => update('title', event.target.value)} /></FormField>;
@@ -121,7 +133,7 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
     eyebrow="Kalendarz"
     title={event ? kindForm.editTitle : kindForm.newTitle}
     onClose={onClose}
-    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit} disabled={saving}><Save size={16} />{saving ? 'Zapisywanie…' : 'Zapisz'}</ButtonPrimary></>}
   >
     <div className="calendar-event-form">
       {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}
