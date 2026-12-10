@@ -8,7 +8,8 @@ export function getMemberDisplayName(member) {
 export function getMemberInitials(member) {
   const name = getMemberDisplayName(member);
   const parts = name.split(/\s+/).filter(Boolean);
-  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 2);
+  // Jedno słowo → jedna litera („Mariusz” → M), imię i nazwisko → dwie (JK). Tak samo w całym programie.
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.slice(0, 1);
   return letters.toUpperCase();
 }
 

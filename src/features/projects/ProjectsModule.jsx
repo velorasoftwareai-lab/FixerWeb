@@ -24,7 +24,7 @@ import { ProjectTaskInspectorPanel, SimpleTaskDetailsPanel } from './ProjectInsp
 import { TaskDoneToggle } from './ProjectTaskComments.jsx';
 import { generateNextProjectNumber } from './ProjectTaskEditor.jsx';
 import { PROJECTS_COLUMNS_SPLIT_KEY, PROJECTS_LEFT_COLLAPSED_KEY, PROJECTS_THREE_COLUMN_MIN_WIDTH, PROJECT_DETAILS_COLLAPSED_KEY, PROJECT_DETAILS_DEFAULT_WIDTH, PROJECT_DETAILS_LAYOUT_BUFFER, PROJECT_DETAILS_WIDTH_KEY, PROJECT_LIST_SYNC_FIELDS, PROJECT_TASK_PANEL_SYNC_FIELDS, clampProjectColumnsSplit, clampProjectDetailsWidth, getSavedProjectColumnsSplit, getSavedProjectDetailsCollapsed, getSavedProjectDetailsWidth, getSavedProjectsLeftCollapsed } from './projectLayout.js';
-import { ProjectTableTitle, WorkTypeBadge } from './projectUi.jsx';
+import { ProjectTableTitle, WorkTypeBadge, resolveProjectAccentColor } from './projectUi.jsx';
 import { buildWorkRowActions } from './workMenu.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
@@ -1529,8 +1529,8 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
               const activeClass = stackOpen && row.work_key === selectedProjectKey ? 'active-row' : '';
               return `${typeClass} ${activeClass}`.trim();
             }}
-            getRowStyle={(row) => row._workType === 'project' && normalizeAccentColor(row._source?.accent_color)
-              ? { '--work-row-accent': normalizeAccentColor(row._source.accent_color) }
+            getRowStyle={(row) => row._workType === 'project' && resolveProjectAccentColor(row._source)
+              ? { '--work-row-accent': resolveProjectAccentColor(row._source) }
               : undefined}
             onRowClick={selectWorkItem} onOpen={openWorkItem} onDelete={canDeleteProjects ? deleteWorkItem : null} openLabel="Otwórz" deleteLabel="Usuń" />
         </section>

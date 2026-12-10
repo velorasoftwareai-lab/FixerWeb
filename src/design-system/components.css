@@ -501,7 +501,8 @@
 
 .ds-status-pill.has-custom-color{
   background:color-mix(in srgb,var(--ds-status-color) 17%,transparent);
-  color:var(--ds-status-color);
+  /* Ciemne motywy: rozjaśniony kolor statusu, żeby szary i niebieski były czytelne. */
+  color:color-mix(in srgb,var(--ds-status-color) 60%,white);
 }
 
 .ds-save-status{

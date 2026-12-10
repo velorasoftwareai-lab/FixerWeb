@@ -313,7 +313,7 @@ export function formatStatusLabel(value) {
   return SYSTEM_STATUS_LABELS[key] ?? text;
 }
 
-export function StatusPill({ value, label, tone = 'auto', color = '', className = '' }) {
+export function StatusPill({ value, label, tone = 'auto', color = '', className = '', trailing = null }) {
   const text = label ?? formatStatusLabel(value);
   const lower = text.toLowerCase();
   const resolvedTone = tone === 'auto'
@@ -328,7 +328,7 @@ export function StatusPill({ value, label, tone = 'auto', color = '', className 
     tone={customColor ? 'neutral' : resolvedTone}
     className={joinClassNames('ds-status-pill', customColor ? 'has-custom-color' : `tone-${resolvedTone}`, className)}
     style={customColor ? { '--ds-status-color': customColor } : undefined}
-  >{text}</AppBadge>;
+  >{text}{trailing}</AppBadge>;
 }
 
 export function EmptyState({ className = '', title, description, action = null }) {

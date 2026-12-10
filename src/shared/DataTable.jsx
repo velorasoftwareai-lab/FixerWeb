@@ -611,7 +611,7 @@ export function DataTable({ columns, rows, storageKey, loading = false, onOpen, 
         const badgeValue = badgeColumn ? row[badgeColumn.key] : null;
         const customRowClass = typeof getRowClassName === 'function' ? getRowClassName(row) : '';
         const overdue = Number(row._overdueDays) > 0 || row._rowTone === 'overdue';
-        return <button type="button" role="listitem" key={getRowKey(row, index)} className={`data-card ${overdue ? 'is-overdue' : ''} ${customRowClass}`.trim()} onClick={(event) => openRow(row, event)}>
+        return <button type="button" role="listitem" key={getRowKey(row, index)} className={`data-card ${overdue ? 'is-overdue' : ''} ${customRowClass}`.trim()} style={typeof getRowStyle === 'function' ? getRowStyle(row) : undefined} onClick={(event) => openRow(row, event)}>
           <span className="data-card-top">
             <strong className="data-card-title">{plain(titleColumn, row) || '—'}</strong>
             {badgeValue ? <StatusPill value={badgeValue} /> : null}

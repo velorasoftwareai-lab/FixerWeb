@@ -1,3 +1,4 @@
+import { getMemberInitials } from '../services/teamService.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronsUpDown, LogOut, PanelLeft, Settings } from 'lucide-react';
 import { modules } from './navigation.js';
@@ -25,7 +26,7 @@ function UserMenu({ user, collapsed, colorTheme, onChangeColorTheme, onOpenSetti
 
   return <div className="user-menu" ref={ref}>
     <button type="button" className={`user-card user-card-button ${open ? 'is-open' : ''}`} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-haspopup="menu" title="Konto, motyw, wylogowanie">
-      <div className="avatar" style={{ '--user-avatar-color': userColor, '--user-avatar-text-color': userTextColor }}>{user.name[0]?.toUpperCase() ?? 'U'}</div>
+      <div className="avatar" style={{ '--user-avatar-color': userColor, '--user-avatar-text-color': userTextColor }}>{getMemberInitials({ full_name: user.name })}</div>
       {!collapsed && <div className="user-card-text"><strong>{user.name}</strong><span>{user.role}</span></div>}
       {!collapsed && <ChevronsUpDown size={15} className="user-card-chevron" />}
     </button>

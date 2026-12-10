@@ -87,9 +87,9 @@
   --fw-color-danger: #b42318;
   --fw-color-danger-bg: #fee4e2;
   --fw-color-danger-text: #9f1d14;
-  --fw-color-info: #6d28d9;
-  --fw-color-info-bg: #ede9fe;
-  --fw-color-info-text: #5b21b6;
+  --fw-color-info: #1d4ed8;
+  --fw-color-info-bg: #dbeafe;
+  --fw-color-info-text: #1e40af;
 
   /* --- Dawne nazwy: wskazują na skalę powyżej (nie dodawać nowych) --- */
   --fw-space-1: var(--fw-gap-1);
@@ -226,9 +226,9 @@
   --fw-color-danger: #fb7185;
   --fw-color-danger-bg: rgba(239, 68, 68, .16);
   --fw-color-danger-text: #fecaca;
-  --fw-color-info: #a78bfa;
-  --fw-color-info-bg: rgba(139, 92, 246, .18);
-  --fw-color-info-text: #ddd6fe;
+  --fw-color-info: #60a5fa;
+  --fw-color-info-bg: rgba(59, 130, 246, .18);
+  --fw-color-info-text: #bfdbfe;
   --fw-shadow-panel: 0 8px 24px rgba(0, 0, 0, .18);
   --fw-shadow-modal: 0 18px 54px rgba(0, 0, 0, .38);
   --fw-shadow-menu: 0 14px 34px rgba(0, 0, 0, .30);
@@ -266,9 +266,9 @@
   --fw-color-danger: #fda4af;
   --fw-color-danger-bg: rgba(239, 68, 68, .20);
   --fw-color-danger-text: #fecaca;
-  --fw-color-info: #c4b5fd;
-  --fw-color-info-bg: rgba(139, 92, 246, .24);
-  --fw-color-info-text: #ede9fe;
+  --fw-color-info: #93c5fd;
+  --fw-color-info-bg: rgba(59, 130, 246, .24);
+  --fw-color-info-text: #dbeafe;
   --fw-shadow-panel: 0 8px 24px rgba(15, 23, 42, .16);
   --fw-shadow-modal: 0 18px 54px rgba(15, 23, 42, .32);
   --fw-shadow-menu: 0 12px 28px rgba(15, 23, 42, .24);
