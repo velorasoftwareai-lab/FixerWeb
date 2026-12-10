@@ -1,3 +1,4 @@
+import { getMemberInitials } from '../services/teamService.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronRight, Copy, FolderOpen, Hash, Pencil, Plus, Reply, Send, Trash2 } from 'lucide-react';
@@ -92,7 +93,7 @@ function formatChatConversationMeta(conversation) {
 }
 
 function getChatInitial(value) {
-  return getChatUserDisplayName(value).trim().slice(0, 1).toUpperCase() || 'U';
+  return getMemberInitials({ full_name: getChatUserDisplayName(value) }) || 'U';
 }
 
 function getReadableAvatarTextColor(backgroundColor) {

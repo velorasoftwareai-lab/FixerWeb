@@ -2,37 +2,37 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { formatStatusLabel, StatusPill as DesignSystemStatusPill } from '../design-system';
 import { displayWorkStatus, normalizeWorkStatus } from '../services/projectsService';
+import { APP_COLOR_PALETTE, toPaletteColor } from './colorPalette.js';
 
 /* ── Global status colour system ── */
 export const STATUS_COLORS_STORAGE_KEY = 'fixer-status-colors';
 
-export const STATUS_COLOR_PALETTE = [
-  { id: 'blue', label: 'Niebieski', hex: '#3b82f6' },
-  { id: 'indigo', label: 'Indygo', hex: '#6366f1' },
-  { id: 'violet', label: 'Fioletowy', hex: '#8b5cf6' },
-  { id: 'teal', label: 'Morski', hex: '#14b8a6' },
-  { id: 'green', label: 'Zielony', hex: '#22c55e' },
-  { id: 'lime', label: 'Limonkowy', hex: '#84cc16' },
-  { id: 'yellow', label: 'Żółty', hex: '#eab308' },
-  { id: 'orange', label: 'Pomarańczowy', hex: '#f97316' },
-  { id: 'red', label: 'Czerwony', hex: '#ef4444' },
-  { id: 'rose', label: 'Różowy', hex: '#f43f5e' },
-  { id: 'gray', label: 'Szary', hex: '#64748b' },
-  { id: 'slate', label: 'Łupkowy', hex: '#94a3b8' }
-];
+// Ten sam zestaw kolorów co notatki i projekty (src/shared/colorPalette.js).
+export const STATUS_COLOR_PALETTE = APP_COLOR_PALETTE.map((item) => ({ id: item.id, label: item.label, hex: item.color }));
 
+const BLUE = '#3B82F6';
+const GREEN = '#22C55E';
+const YELLOW = '#EAB308';
+const ORANGE = '#F97316';
+const RED = '#EF4444';
+const GRAY = '#64748B';
+const SLATE = '#94A3B8';
+
+// Znaczenie koloru jest wszędzie takie samo:
+// szary = nowe / jeszcze nie ruszone, niebieski = w trakcie, pomarańczowy = czeka / wstrzymane,
+// zielony = gotowe / zakończone, czerwony = problem, jasnoszary = zamknięte / bez znaczenia.
 export const DEFAULT_STATUS_COLORS = {
-  'przyjęte': '#3b82f6', 'w diagnozie': '#6366f1', 'oczekuje na części': '#f97316',
-  'w naprawie': '#8b5cf6', 'gotowe do odbioru': '#22c55e', 'wydane': '#14b8a6',
-  'dostępny': '#22c55e', 'wypożyczony': '#3b82f6', 'rezerwacja': '#f97316',
-  'serwis': '#6366f1', 'uszkodzony': '#ef4444', 'wycofany': '#64748b', 'składnik zestawu': '#94a3b8',
-  'aktywne': '#3b82f6', 'częściowo zwrócone': '#f97316', 'zwrócone': '#22c55e', 'zwrócony': '#22c55e', 'wydany': '#3b82f6', 'zagubiony': '#ef4444', 'wymaga serwisu': '#f97316', 'po terminie': '#ef4444',
-  'do zrobienia': '#3b82f6', 'w toku': '#8b5cf6', 'w trakcie': '#8b5cf6', 'wstrzymane': '#f97316', 'oczekuje': '#f97316', 'zakończone': '#22c55e', 'zrobione': '#22c55e',
-  'anulowane': '#ef4444',
-  'niski': '#22c55e', 'normalny': '#94a3b8', 'wysoki': '#f97316', 'pilny': '#ef4444', 'pilne': '#ef4444',
-  'stały': '#22c55e', 'nowy': '#3b82f6', 'vip': '#eab308', 'problematyczny': '#ef4444', 'pracownik': '#6366f1',
-  'planowany': '#3b82f6', 'wstrzymany': '#f97316', 'zakończony': '#22c55e',
-  'nie zwrócono': '#64748b', 'zwrócono': '#22c55e', 'zwrócono · uwaga': '#f97316', 'przeterminowane': '#ef4444'
+  'przyjęte': GRAY, 'w diagnozie': BLUE, 'oczekuje na części': ORANGE,
+  'w naprawie': BLUE, 'gotowe do odbioru': GREEN, 'wydane': SLATE,
+  'dostępny': GREEN, 'wypożyczony': BLUE, 'rezerwacja': ORANGE,
+  'serwis': YELLOW, 'uszkodzony': RED, 'wycofany': GRAY, 'składnik zestawu': SLATE,
+  'aktywne': BLUE, 'częściowo zwrócone': ORANGE, 'zwrócone': GREEN, 'zwrócony': GREEN, 'wydany': BLUE, 'zagubiony': RED, 'wymaga serwisu': ORANGE, 'po terminie': RED,
+  'do zrobienia': GRAY, 'w toku': BLUE, 'w trakcie': BLUE, 'wstrzymane': ORANGE, 'oczekuje': ORANGE, 'zakończone': GREEN, 'zrobione': GREEN,
+  'anulowane': RED,
+  'niski': GREEN, 'normalny': SLATE, 'wysoki': ORANGE, 'pilny': RED, 'pilne': RED,
+  'stały': GREEN, 'nowy': BLUE, 'vip': YELLOW, 'problematyczny': RED, 'pracownik': GRAY,
+  'planowany': GRAY, 'wstrzymany': ORANGE, 'zakończony': GREEN,
+  'nie zwrócono': GRAY, 'zwrócono': GREEN, 'zwrócono · uwaga': ORANGE, 'przeterminowane': RED
 };
 
 export function formatSystemStatusLabel(value) {
@@ -60,14 +60,14 @@ export function resolveStatusColorHex(value) {
   const normalized = normalizeWorkStatus(value);
   const candidates = [text.toLowerCase().trim(), normalized.toLowerCase().trim(), String(value ?? '').toLowerCase().trim()];
   for (const candidate of candidates) {
-    if (candidate && colors[candidate]) return colors[candidate];
+    if (candidate && colors[candidate]) return toPaletteColor(colors[candidate]);
   }
   return null;
 }
 
-export function StatusPill({ value }) {
+export function StatusPill({ value, trailing = null }) {
   const text = formatSystemStatusLabel(value);
-  return <DesignSystemStatusPill value={value} label={text} color={resolveStatusColorHex(value)} />;
+  return <DesignSystemStatusPill value={value} label={text} color={resolveStatusColorHex(value)} trailing={trailing} />;
 }
 
 export function renderEquipmentStatusCell(row) {
@@ -97,7 +97,7 @@ export function StatusColorPicker({ statusName, currentHex, onSelect }) {
     return () => document.removeEventListener('mousedown', close);
   }, [open]);
 
-  const hex = currentHex ?? DEFAULT_STATUS_COLORS[statusName.toLowerCase()] ?? '#94a3b8';
+  const hex = toPaletteColor(currentHex ?? DEFAULT_STATUS_COLORS[statusName.toLowerCase()]) ?? SLATE;
   return <>
     <button type="button" ref={ref} className="status-color-swatch" style={{ background: hex }} onClick={openPicker} title={`Kolor statusu: ${statusName}`} aria-label="Zmień kolor" />
     {open && createPortal(

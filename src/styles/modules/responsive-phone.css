@@ -20,6 +20,9 @@
   text-align:left;font:inherit;cursor:pointer;
 }
 .app-shell .data-card:active{background:var(--fw-color-hover)}
+/* Kolor rekordu (notatka, projekt) = pasek z lewej, jak w liście na komputerze. */
+.app-shell .data-card.notes-row-color-custom{border-left:3px solid var(--note-accent)}
+.app-shell .data-card.work-row-project[style*="--work-row-accent"]{border-left:3px solid var(--work-row-accent)}
 .app-shell .data-card.is-overdue{border-left:3px solid var(--fw-color-danger)}
 .data-card-top{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-2);min-width:0}
 .data-card-top .status-pill,.data-card-top .app-status-pill{flex:0 0 auto;white-space:nowrap}
@@ -101,4 +104,11 @@
 @media (max-width: 640px){
   .app-shell .phone-only{display:inline}
   .app-shell .ds-modal-footer:not(:has(> :not(.phone-hide))){display:none}
+}
+
+/* Notatka na telefonie: pinezka i kolory w jednym rzędzie (bez napisu „Kolor”). */
+@media (max-width: 640px){
+  .app-shell .notes-details-color-control{padding-left:0;border-left:0;gap:var(--fw-gap-1)}
+  .app-shell .notes-details-color-control > span{display:none}
+  .app-shell .notes-details-color-control .ds-color-picker{gap:6px;flex-wrap:nowrap}
 }

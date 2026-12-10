@@ -107,7 +107,7 @@ export function StyleGuidePanel() {
       </div>
     </GuideSection>
 
-    <GuideSection title="Statusy i komunikaty" hint="Kolor zawsze znaczy to samo: zielony dobrze, żółty uwaga, czerwony problem, fioletowy w toku.">
+    <GuideSection title="Statusy i komunikaty" hint="Kolor zawsze znaczy to samo: zielony dobrze, żółty uwaga, czerwony problem, niebieski w toku.">
       <div className="style-guide-row">
         <StatusPill label="Dostępny" tone="success" />
         <StatusPill label="Zwrot dziś" tone="warning" />
