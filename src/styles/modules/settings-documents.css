@@ -2451,3 +2451,10 @@
   }
 }
 
+/* Podgląd wydruku: wybór elementów tylko dla tego wydruku */
+.document-preview-toolbar .document-preview-elements-toggle{display:inline-flex;align-items:center;gap:var(--fw-gap-1);margin-left:auto}
+.document-preview-elements{display:flex;flex-direction:column;gap:var(--fw-gap-2);max-height:40vh;overflow:auto;margin:0 0 var(--fw-gap-2);padding:var(--fw-gap-3);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface)}
+.document-preview-elements-head{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-2);flex-wrap:wrap;color:var(--fw-color-text-muted);font-size:var(--fw-text-xs)}
+.document-preview-elements-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:var(--fw-gap-3)}
+.document-preview-elements-groups h4{margin:0 0 var(--fw-gap-1);font-size:var(--fw-text-xs);font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--fw-color-text-muted)}
+.document-preview-elements .settings-check{font-size:var(--fw-text-sm)}
