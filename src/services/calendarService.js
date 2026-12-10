@@ -2,10 +2,8 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const LOCAL_CALENDAR_EVENTS_KEY = 'fixer-calendar-events';
 
-const calendarColumns = `
-  id, title, description, start_at, end_at, all_day, color, location,
-  created_at, updated_at
-`;
+// '*' — także kolumny dodane później (kind, person_id z 055), bez błędu, gdy bazy jeszcze ich nie mają.
+const calendarColumns = '*';
 
 function readLocalEvents() {
   try {
@@ -21,8 +19,15 @@ function writeLocalEvents(rows) {
   return rows;
 }
 
+// Rodzaj wpisu: event (zwykłe wydarzenie), info, vacation (urlop), block (blokada czasu), day_off (dzień wolny firmy).
+const MANUAL_EVENT_KINDS = ['event', 'info', 'vacation', 'block', 'day_off'];
+
 function normalizeManualEvent(event) {
+  const kind = MANUAL_EVENT_KINDS.includes(event.kind) ? event.kind : 'event';
+  const personId = ['vacation', 'block'].includes(kind) ? (event.person_id || null) : null;
   return {
+    // Nowe zwykłe wydarzenie zapisuje się bez nowych pól, więc działa także na bazie bez migracji 055.
+    ...(kind !== 'event' || Object.prototype.hasOwnProperty.call(event, 'person_id') ? { kind, person_id: personId } : {}),
     title: String(event.title ?? '').trim(),
     description: String(event.description ?? '').trim(),
     start_at: event.start_at || null,
@@ -97,4 +102,19 @@ export async function deleteCalendarManualEvent(id, event = null) {
 
   const { error } = await supabase.from('calendar_events').delete().eq('id', id);
   return { error, local: false };
+}
+
+// Czy baza ma kolumny z migracji 055 (rodzaj wpisu i osoba). Bez nich wybór rodzaju jest ukryty.
+let kindSupportPromise = null;
+export function checkCalendarKindSupport() {
+  if (!isSupabaseConfigured) return Promise.resolve(true);
+  if (!kindSupportPromise) {
+    kindSupportPromise = supabase
+      .from('calendar_events')
+      .select('kind, person_id')
+      .limit(1)
+      .then(({ error }) => !error)
+      .catch(() => false);
+  }
+  return kindSupportPromise;
 }

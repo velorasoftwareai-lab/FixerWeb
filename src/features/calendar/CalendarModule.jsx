@@ -6,10 +6,12 @@ import { AppButton, AppSelect, ButtonPrimary, ButtonSecondary, EmptyState } from
 import { fetchRentals, updateRentalPlannedReturnDate } from '../../services/rentalsService';
 import { fetchServiceOrders } from '../../services/serviceOrdersService';
 import { fetchOrganizerTasks } from '../../services/organizerService';
-import { createCalendarManualEvent, deleteCalendarManualEvent, fetchCalendarManualEvents, updateCalendarManualEvent } from '../../services/calendarService';
+import { checkCalendarKindSupport, createCalendarManualEvent, deleteCalendarManualEvent, fetchCalendarManualEvents, updateCalendarManualEvent } from '../../services/calendarService';
+import { fetchTeamMembers } from '../../services/teamService.js';
+import { polishHoliday } from './holidays.js';
 import { fetchAllProjectTasks, fetchProjects } from '../../services/projectsService';
 import { CalendarManualEventEditor } from './CalendarManualEventEditor.jsx';
-import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_EXPORT_COLUMNS, CALENDAR_EXPORT_TABLE_KEY, CALENDAR_SOURCES, CALENDAR_SOURCE_SETTINGS_STORAGE_KEY, CALENDAR_VIEWS, CALENDAR_VIEW_STORAGE_KEY, DEFAULT_CALENDAR_SOURCE_COLORS, addCalendarDays, buildCalendarEvents, buildCalendarGridEventLayout, formatCalendarRange, getCalendarEventColor, getCalendarRange, getCalendarSettings, getCalendarSourceSettings, getDefaultCalendarSources, isSameCalendarDay, toCalendarDate, toIsoDateValue } from './calendarHelpers.js';
+import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_DAY_MARK_KINDS, CALENDAR_EXPORT_COLUMNS, CALENDAR_EXPORT_TABLE_KEY, CALENDAR_SOURCES, CALENDAR_SOURCE_SETTINGS_STORAGE_KEY, CALENDAR_VIEWS, CALENDAR_VIEW_STORAGE_KEY, DEFAULT_CALENDAR_SOURCE_COLORS, addCalendarDays, buildCalendarEvents, buildCalendarGridEventLayout, formatCalendarRange, getCalendarEventColor, getCalendarRange, getCalendarSettings, getCalendarSourceSettings, getDefaultCalendarSources, isSameCalendarDay, isWeekendDate, toCalendarDate, toIsoDateValue } from './calendarHelpers.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { formatServiceDateTime } from '../service/ServiceOrderEditor.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
@@ -37,6 +39,8 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   const [projectRows, setProjectRows] = useState([]);
   const [projectTaskRows, setProjectTaskRows] = useState([]);
   const [manualRows, setManualRows] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [kindsSupported, setKindsSupported] = useState(false);
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
@@ -48,14 +52,18 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const loadCalendar = async () => {
     setLoading(true);
-    const [organizerResult, rentalsResult, serviceResult, projectsResult, projectTasksResult, manualResult] = await Promise.all([
+    const [organizerResult, rentalsResult, serviceResult, projectsResult, projectTasksResult, manualResult, teamResult, kindSupport] = await Promise.all([
       fetchOrganizerTasks(),
       fetchRentals(),
       fetchServiceOrders(),
       fetchProjects(),
       fetchAllProjectTasks(),
-      fetchCalendarManualEvents()
+      fetchCalendarManualEvents(),
+      fetchTeamMembers(),
+      checkCalendarKindSupport()
     ]);
+    setTeamMembers(teamResult.data ?? []);
+    setKindsSupported(kindSupport);
     setOrganizerRows(organizerResult.data ?? []);
     setRentalsRows(rentalsResult.data ?? []);
     setServiceRows(serviceResult.data ?? []);
@@ -121,7 +129,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     });
   };
 
-  const allEvents = useMemo(() => buildCalendarEvents({ organizerRows, projectRows, projectTaskRows, rentalsRows, serviceRows, manualRows }), [organizerRows, projectRows, projectTaskRows, rentalsRows, serviceRows, manualRows]);
+  const allEvents = useMemo(() => buildCalendarEvents({ organizerRows, projectRows, projectTaskRows, rentalsRows, serviceRows, manualRows, teamMembers }), [organizerRows, projectRows, projectTaskRows, rentalsRows, serviceRows, manualRows, teamMembers]);
   const { start, end } = getCalendarRange(anchorDate, view);
   const calendarFilterOptions = useMemo(() => ({
     types: [...new Set(allEvents.map((event) => event.typeLabel).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pl')),
@@ -139,10 +147,25 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   }));
   const days = Array.from({ length: Math.round((end - start) / (24 * 60 * 60 * 1000)) }, (_, index) => addCalendarDays(start, index));
   const usesRangeBars = view === 'month' || view === 'week';
+  // Informacje i dni wolne firmy nie są paskami: pokazują się pod numerem dnia (jak święta).
+  const isDayMark = (event) => event.source === 'manual' && CALENDAR_DAY_MARK_KINDS.includes(event.kind);
+  const markEvents = visibleEvents.filter(isDayMark);
+  const barEvents = visibleEvents.filter((event) => !isDayMark(event));
+  const coversDay = (event, dayKey) => event.dateKey <= dayKey && (event.endDateKey || event.dateKey) >= dayKey;
   const eventsByDay = (day) => {
     const dayKey = toIsoDateValue(day);
-    return visibleEvents.filter((event) => event.dateKey <= dayKey && (event.endDateKey || event.dateKey) >= dayKey);
+    return barEvents.filter((event) => coversDay(event, dayKey));
   };
+  const getDayMarks = (day) => {
+    const dayKey = toIsoDateValue(day);
+    const marks = markEvents.filter((event) => coversDay(event, dayKey));
+    return {
+      holiday: polishHoliday(dayKey),
+      daysOff: marks.filter((event) => event.kind === 'day_off'),
+      infos: marks.filter((event) => event.kind === 'info')
+    };
+  };
+  const countMarkLines = (marks) => (marks.holiday ? 1 : 0) + marks.daysOff.length + marks.infos.length;
   // Miesiąc: wydarzenia dłuższe niż tydzień idą na osobny pasek nad kalendarzem (oś czasu),
   // żeby nie powtarzały się w każdym tygodniu i nie zasłaniały pojedynczych terminów.
   const isLongEvent = (event) => {
@@ -150,8 +173,12 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     const endDay = toCalendarDate(event.endDateKey || event.dateKey);
     return Boolean(startDay && endDay) && Math.round((endDay - startDay) / 86400000) >= 7;
   };
-  const longEvents = view === 'month' ? visibleEvents.filter(isLongEvent) : [];
-  const gridEvents = view === 'month' ? visibleEvents.filter((event) => !isLongEvent(event)) : visibleEvents;
+  const longEvents = view === 'month' ? barEvents.filter(isLongEvent) : [];
+  const gridEvents = view === 'month' ? barEvents.filter((event) => !isLongEvent(event)) : barEvents;
+  // Ile linijek (święto, dzień wolny, informacje) zajmuje nagłówek w każdym tygodniu: o tyle niżej idą paski.
+  const maxMarkLines = view === 'month' ? 2 : 3;
+  const weekMarkLines = Array.from({ length: Math.ceil(days.length / 7) }, (_, weekIndex) =>
+    Math.min(maxMarkLines, Math.max(0, ...days.slice(weekIndex * 7, weekIndex * 7 + 7).map((day) => countMarkLines(getDayMarks(day))))));
   const gridEventLayout = usesRangeBars
     ? buildCalendarGridEventLayout(days, gridEvents, view === 'week' ? 18 : MONTH_EVENT_LANES)
     : { segments: [], hiddenByDay: [] };
@@ -294,6 +321,18 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     </div>;
   };
 
+  // Święto (czerwone), dzień wolny firmy i informacje — krótkie linijki pod numerem dnia.
+  const renderDayMarks = (marks, maxLines = null) => {
+    const lines = [
+      ...(marks.holiday ? [<span key="holiday" className="calendar-day-mark is-holiday" title={marks.holiday}>{marks.holiday}</span>] : []),
+      ...marks.daysOff.map((event) => <button key={event.id} type="button" className="calendar-day-mark is-holiday" onClick={() => openEvent(event)} onContextMenu={(domEvent) => openEventMenu(domEvent, event)} title={`${event.typeLabel}: ${event.title}`}>{event.title}</button>),
+      ...marks.infos.map((event) => <button key={event.id} type="button" className="calendar-day-mark is-info" onClick={() => openEvent(event)} onContextMenu={(domEvent) => openEventMenu(domEvent, event)} title={`${event.typeLabel}: ${event.title}`}>{event.title}</button>)
+    ];
+    if (!lines.length) return null;
+    const shown = maxLines === null ? lines : lines.slice(0, maxLines);
+    return <div className="calendar-day-marks">{shown}</div>;
+  };
+
   const renderGrid = () => <>
   {renderLongStrip()}
   {view === 'month' && <div className="calendar-month-weekdays">{days.slice(0, 7).map((day) => <span key={day.getDay()}>{day.toLocaleDateString('pl-PL', { weekday: 'short' })}</span>)}</div>}
@@ -301,11 +340,15 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     {days.map((day, dayIndex) => {
       const dayEvents = view === 'month' ? gridEvents.filter((event) => event.dateKey <= toIsoDateValue(day) && (event.endDateKey || event.dateKey) >= toIsoDateValue(day)) : eventsByDay(day);
       const visibleDayEvents = usesRangeBars ? [] : dayEvents;
-      const hiddenDayEvents = usesRangeBars ? (gridEventLayout.hiddenByDay[dayIndex] || 0) : 0;
+      const dayMarkLines = countMarkLines(getDayMarks(day));
+      const hiddenDayEvents = usesRangeBars ? (gridEventLayout.hiddenByDay[dayIndex] || 0) + Math.max(0, dayMarkLines - weekMarkLines[Math.floor(dayIndex / 7)]) : 0;
       const outsideMonth = view === 'month' && day.getMonth() !== anchorMonth;
-      const gridPosition = usesRangeBars ? { gridColumn: (dayIndex % 7) + 1, gridRow: Math.floor(dayIndex / 7) + 1 } : undefined;
-      return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))} onContextMenu={(domEvent) => openDayMenu(domEvent, day)}>
+      const marks = getDayMarks(day);
+      const isHoliday = Boolean(marks.holiday || marks.daysOff.length);
+      const gridPosition = usesRangeBars ? { gridColumn: (dayIndex % 7) + 1, gridRow: Math.floor(dayIndex / 7) + 1, '--cal-marks': weekMarkLines[Math.floor(dayIndex / 7)] } : undefined;
+      return <div key={toIsoDateValue(day)} style={gridPosition} className={`calendar-day-cell ${isSameCalendarDay(day, new Date()) ? 'today' : ''} ${outsideMonth ? 'outside-month' : ''} ${isWeekendDate(day) ? 'is-weekend' : ''} ${isHoliday ? 'is-holiday' : ''}`} onDoubleClick={() => setNewEventDate(toIsoDateValue(day))} onContextMenu={(domEvent) => openDayMenu(domEvent, day)}>
         {view === 'month' ? renderMonthDayHead(day) : <div className="calendar-day-head calendar-week-day-head"><span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { weekday: view === 'day' ? 'long' : 'short' })}</span><span className={`calendar-day-number ${isSameCalendarDay(day, new Date()) ? 'is-today' : ''}`.trim()}>{day.getDate()}</span>{view === 'day' && <span className="calendar-weekday">{day.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</span>}</div>}
+        {renderDayMarks(marks, usesRangeBars ? weekMarkLines[Math.floor(dayIndex / 7)] : null)}
         <div className="calendar-day-events">{visibleDayEvents.map(renderEvent)}{hiddenDayEvents > 0 && <button type="button" className="calendar-more-events" onClick={() => openDay(day)}>+{hiddenDayEvents} więcej</button>}{!dayEvents.length && <span className="calendar-empty-slot">+ Dodaj</span>}</div>
       </div>;
     })}
@@ -315,7 +358,8 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
       style: {
         gridColumn: `${segment.startColumn} / ${segment.endColumn + 1}`,
         gridRow: segment.weekIndex + 1,
-        '--calendar-event-lane': segment.lane
+        '--calendar-event-lane': segment.lane,
+        '--cal-marks': weekMarkLines[segment.weekIndex] ?? 0
       }
     }))}
   </div>
@@ -324,13 +368,15 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   const renderAgenda = () => <div className="calendar-agenda">
     {days.map((day) => {
       const dayEvents = eventsByDay(day);
-      if (!dayEvents.length) return null;
-      return <div className="calendar-agenda-day" key={toIsoDateValue(day)}>
+      const marks = getDayMarks(day);
+      if (!dayEvents.length && !countMarkLines(marks)) return null;
+      const isHoliday = Boolean(marks.holiday || marks.daysOff.length);
+      return <div className={`calendar-agenda-day ${isHoliday ? 'is-holiday' : ''}`.trim()} key={toIsoDateValue(day)}>
         <div className="calendar-agenda-date"><strong>{day.toLocaleDateString('pl-PL', { weekday: 'long' })}</strong><span>{day.toLocaleDateString('pl-PL', { day: '2-digit', month: 'long', year: 'numeric' })}</span></div>
-        <div className="calendar-agenda-events">{dayEvents.map(renderEvent)}</div>
+        <div className="calendar-agenda-events">{renderDayMarks(marks)}{dayEvents.map(renderEvent)}</div>
       </div>;
     })}
-    {!visibleEvents.length && <EmptyState title="Brak wydarzeń w wybranym zakresie." description="Dwuklik w widoku dnia, tygodnia lub miesiąca doda wydarzenie ręczne." />}
+    {!visibleEvents.length && !days.some((day) => countMarkLines(getDayMarks(day))) && <EmptyState title="Brak wydarzeń w wybranym zakresie." description="Dwuklik w widoku dnia, tygodnia lub miesiąca doda wydarzenie ręczne." />}
   </div>;
 
   const activeSourceCount = CALENDAR_SOURCES.filter((source) => sources[source.id] !== false).length;
@@ -400,7 +446,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
       {loading && <div className="loading-line">Ładowanie kalendarza...</div>}
       {view === 'agenda' ? renderAgenda() : renderGrid()}
     </section>
-    {(editingManualEvent || newEventDate) && <CalendarManualEventEditor event={editingManualEvent} initialDate={newEventDate} onClose={() => { setEditingManualEvent(null); setNewEventDate(null); }} onSave={saveManualEvent} onDelete={removeManualEvent} />}
+    {(editingManualEvent || newEventDate) && <CalendarManualEventEditor event={editingManualEvent} initialDate={newEventDate} teamMembers={teamMembers} kindsSupported={kindsSupported} onClose={() => { setEditingManualEvent(null); setNewEventDate(null); }} onSave={saveManualEvent} onDelete={removeManualEvent} />}
     {calendarMenu && <ContextMenu x={calendarMenu.x} y={calendarMenu.y} target={calendarMenu.target} onClose={() => setCalendarMenu(null)} {...(calendarMenu.type === 'event' ? buildEventMenu(calendarMenu.event) : buildDayMenu(calendarMenu.dateKey))} />}
     {confirmDialog && <ConfirmDialog title={confirmDialog.title} message={confirmDialog.message} confirmLabel={confirmDialog.confirmLabel} cancelLabel={confirmDialog.cancelLabel} variant={confirmDialog.variant} onConfirm={confirmDialog.onConfirm} onCancel={() => setConfirmDialog(null)} />}
   </div>;
