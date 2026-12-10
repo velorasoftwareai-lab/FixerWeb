@@ -236,6 +236,18 @@
   border-radius: var(--fw-round-md);
 }
 
+/* Telefon: pola wpisywania zawsze 16 px. Przy mniejszych iPhone (Safari) po dotknięciu
+   pola powiększa i przesuwa ekran (np. okno wydarzenia w Kalendarzu, które od razu
+   ustawia kursor w tytule). Wiele modułów ma własne, mniejsze rozmiary pól, dlatego !important.
+   Wyjątek: duży tytuł w oknie zadania (już większy niż 16 px). */
+@media (max-width: 640px) {
+  .app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="hidden"]):not(.project-details-title-input),
+  .app-shell select,
+  .app-shell textarea {
+    font-size: var(--fw-text-base) !important;
+  }
+}
+
 /*
  * STANDARD STATUSÓW I KOMUNIKATÓW
  * Kolor zawsze znaczy to samo w każdym module:
