@@ -144,6 +144,11 @@ ol.terms li { margin-bottom: 1mm; break-inside: avoid; }
 }
 
 function renderSection(section) {
+  if (section.type === 'table' && section.hidePrefix) {
+    const columns = section.columns.filter((column) => !section.hidden?.[`${section.hidePrefix}.${column.key}`]);
+    if (!columns.length) return '';
+    section = { ...section, columns };
+  }
   const title = section.title ? `<h2>${esc(section.title)}</h2>` : '';
   if (section.type === 'table') {
     const head = section.columns.map((column) => `<th${column.align === 'right' ? ' class="r"' : ''}>${esc(column.label)}</th>`).join('');
@@ -177,9 +182,13 @@ export function renderPrintDocumentHtml(doc, { config, look, company = getCompan
     ? `<img src="${esc(company.logoDataUrl)}" alt="">`
     : '';
   const headerExtra = compactLines(String(company.documentHeader ?? '').split('\n'));
-  const facts = (doc.facts ?? []).filter((fact) => fact && String(fact.value ?? '').trim());
-  const parties = doc.parties
-    ? `<div class="parties">${[[config.leftParty, doc.parties.left], [config.rightParty, doc.parties.right]].map(([label, party]) => `<div class="party"><small>${esc(label)}</small><b>${esc(party.name)}</b>${party.lines.map((line) => `<span>${esc(line)}</span>`).join('')}</div>`).join('')}</div>`
+  const hidden = config.hidden ?? {};
+  const facts = (doc.facts ?? []).filter((fact) => fact && !hidden[`fact.${fact.key}`] && String(fact.value ?? '').trim());
+  const partyList = doc.parties
+    ? [[config.leftParty, doc.parties.left, 'party.left'], [config.rightParty, doc.parties.right, 'party.right']].filter(([, , key]) => !hidden[key])
+    : [];
+  const parties = partyList.length
+    ? `<div class="parties">${partyList.map(([label, party]) => `<div class="party"><small>${esc(label)}</small><b>${esc(party.name)}</b>${party.lines.map((line) => `<span>${esc(line)}</span>`).join('')}</div>`).join('')}</div>`
     : '';
   const intro = [doc.introSentence, config.extraText].filter((text) => String(text ?? '').trim()).map((text) => `<p class="intro">${linesHtml(text)}</p>`).join('');
   const footerLeft = compactLines([
@@ -187,6 +196,10 @@ export function renderPrintDocumentHtml(doc, { config, look, company = getCompan
     look?.showBankAccount !== false && company.bankAccount ? `Konto: ${company.bankAccount}` : ''
   ]);
   const footerRight = compactLines(String(company.documentFooter ?? '').split('\n'));
+  // Ukryty podpis zostawia puste miejsce, żeby drugi podpis nie zmieniał strony.
+  const signatures = hidden['sig.left'] && hidden['sig.right']
+    ? ''
+    : `<div class="sig"><div>${hidden['sig.left'] ? '' : `<span>${esc(config.signatureLeft)}</span>`}</div><div>${hidden['sig.right'] ? '' : `<span>${esc(config.signatureRight)}</span>`}</div></div>`;
   const docTitle = title || `${config.title} ${doc.number ?? ''}`.trim();
 
   return `<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>${documentCss(accent)}</style></head><body><div class="doc">
@@ -196,7 +209,7 @@ ${facts.length ? `<div class="facts">${facts.map((fact) => `<div><small>${esc(fa
 ${intro}
 ${parties}
 ${(doc.sections ?? []).map(renderSection).join('\n')}
-<div class="sig"><div><span>${esc(config.signatureLeft)}</span></div><div><span>${esc(config.signatureRight)}</span></div></div>
+${signatures}
 <footer class="ft"><div>${footerLeft.map(esc).join('<br>')}</div><div>${footerRight.map(esc).join('<br>')}</div></footer>
 </div></body></html>`;
 }
@@ -277,10 +290,10 @@ export function buildRentalPrintDocument(kindId, rental, config) {
       number: rental?.rental_number || '—',
       date: start || formatAgreementDate(getLocalIsoDate()),
       facts: [
-        { label: 'Wydanie', value: start },
-        { label: 'Planowany zwrot', value: planned },
-        { label: 'Liczba dni', value: days === null ? '' : String(days || 1) },
-        { label: isFree ? 'Rozliczenie' : 'Kaucja', value: isFree ? 'Bezpłatne' : (totals.deposit > 0 ? money(totals.deposit) : 'Brak') }
+        { key: 'start', label: 'Wydanie', value: start },
+        { key: 'planned', label: 'Planowany zwrot', value: planned },
+        { key: 'days', label: 'Liczba dni', value: days === null ? '' : String(days || 1) },
+        { key: 'deposit', label: isFree ? 'Rozliczenie' : 'Kaucja', value: isFree ? 'Bezpłatne' : (totals.deposit > 0 ? money(totals.deposit) : 'Brak') }
       ],
       introSentence: config.sections.intro ? `Umowa zawarta${city ? ` w ${city}` : ''} dnia ${start || formatAgreementDate(getLocalIsoDate())} pomiędzy stronami:` : '',
       parties,
@@ -298,10 +311,10 @@ export function buildRentalPrintDocument(kindId, rental, config) {
       number: rental?.rental_number || '—',
       date: start || formatAgreementDate(getLocalIsoDate()),
       facts: [
-        { label: 'Do umowy', value: rental?.rental_number || '' },
-        { label: 'Data wydania', value: start },
-        { label: 'Planowany zwrot', value: planned },
-        { label: 'Wydał', value: operator }
+        { key: 'agreement', label: 'Do umowy', value: rental?.rental_number || '' },
+        { key: 'start', label: 'Data wydania', value: start },
+        { key: 'planned', label: 'Planowany zwrot', value: planned },
+        { key: 'operator', label: 'Wydał', value: operator }
       ],
       parties,
       sections
@@ -330,6 +343,8 @@ export function buildRentalPrintDocument(kindId, rental, config) {
     sections.push({
       type: 'table',
       title: 'Sprzęt pozostający u klienta',
+      hidePrefix: 'remaining',
+      hidden: config.hidden,
       columns: [{ key: 'lp', label: 'Lp.' }, { key: 'name', label: 'Nazwa' }, { key: 'serial', label: 'Nr seryjny' }, { key: 'planned', label: 'Termin zwrotu' }],
       rows: remaining.map((item, index) => ({ lp: String(index + 1), name: getRentalAgreementColumnValue('name', item, index), serial: getRentalAgreementColumnValue('serial', item, index), planned: formatAgreementDate(item.planned_return_date || rental?.planned_return_date) }))
     });
@@ -340,11 +355,11 @@ export function buildRentalPrintDocument(kindId, rental, config) {
     number: returnNumberFor(rental),
     date: returnDate,
     facts: [
-      { label: 'Do umowy', value: rental?.rental_number || '' },
-      { label: 'Data zwrotu', value: returnDate },
-      { label: 'Po terminie', value: lateDays === null ? '' : (lateDays > 0 ? `${lateDays} dni` : 'Nie') },
-      { label: 'Przyjął', value: operator },
-      { label: 'Zwrot', value: remaining.length ? `Częściowy (${returned.length} z ${items.length})` : 'Całość' }
+      { key: 'agreement', label: 'Do umowy', value: rental?.rental_number || '' },
+      { key: 'returnDate', label: 'Data zwrotu', value: returnDate },
+      { key: 'late', label: 'Po terminie', value: lateDays === null ? '' : (lateDays > 0 ? `${lateDays} dni` : 'Nie') },
+      { key: 'operator', label: 'Przyjął', value: operator },
+      { key: 'scope', label: 'Zwrot', value: remaining.length ? `Częściowy (${returned.length} z ${items.length})` : 'Całość' }
     ],
     parties: { left: companyBlock(company), right: clientBlock(client) },
     sections
@@ -402,7 +417,7 @@ export function buildServicePrintDocument(kindId, order, config, client = null) 
   const total = Number(order?.total_cost) || 0;
   const costRows = estimateRows(order);
 
-  if (config.sections.device) sections.push({ type: 'table', title: 'Urządzenie', columns: deviceColumns, rows: [device] });
+  if (config.sections.device) sections.push({ type: 'table', title: 'Urządzenie', hidePrefix: 'device', hidden: config.hidden, columns: deviceColumns, rows: [device] });
 
   if (kindId === 'serviceIntake') {
     if (config.sections.fault) sections.push({ type: 'text', title: 'Zgłoszona usterka', text: order?.fault_description });
@@ -415,10 +430,10 @@ export function buildServicePrintDocument(kindId, order, config, client = null) 
       number: serviceDocumentNumber(kindId, order),
       date: accepted || formatAgreementDate(getLocalIsoDate()),
       facts: [
-        { label: 'Przyjął', value: operator },
-        { label: 'Data przyjęcia', value: accepted },
-        { label: 'Planowany termin', value: planned },
-        { label: 'Typ zgłoszenia', value: order?.claim_type || '' }
+        { key: 'operator', label: 'Przyjął', value: operator },
+        { key: 'accepted', label: 'Data przyjęcia', value: accepted },
+        { key: 'planned', label: 'Planowany termin', value: planned },
+        { key: 'claimType', label: 'Typ zgłoszenia', value: order?.claim_type || '' }
       ],
       parties,
       sections
@@ -434,7 +449,7 @@ export function buildServicePrintDocument(kindId, order, config, client = null) 
       if (String(order?.parts_materials ?? '').trim()) sections.push({ type: 'text', title: 'Użyte części i materiały', text: order.parts_materials });
     }
     if (config.sections.costs && (costRows.length || total > 0)) {
-      sections.push({ type: 'table', title: 'Koszt naprawy', columns: [{ key: 'lp', label: 'Lp.' }, { key: 'name', label: 'Pozycja' }, { key: 'amount', label: 'Kwota', align: 'right' }], rows: costRows, emptyText: 'Bez rozbicia na pozycje.', summary: [{ label: 'Do zapłaty', value: money(total), total: true }] });
+      sections.push({ type: 'table', title: 'Koszt naprawy', hidePrefix: 'cost', hidden: config.hidden, columns: [{ key: 'lp', label: 'Lp.' }, { key: 'name', label: 'Pozycja' }, { key: 'amount', label: 'Kwota', align: 'right' }], rows: costRows, emptyText: 'Bez rozbicia na pozycje.', summary: [{ label: 'Do zapłaty', value: money(total), total: true }] });
     }
     if (config.sections.terms) sections.push({ type: 'terms', title: 'Oświadczenia', items: config.terms });
     if (config.sections.notes) sections.push({ type: 'text', title: 'Uwagi', text: order?.notes, hideEmpty: true });
@@ -442,10 +457,10 @@ export function buildServicePrintDocument(kindId, order, config, client = null) 
       number: serviceDocumentNumber(kindId, order),
       date: released,
       facts: [
-        { label: 'Wydał', value: operator },
-        { label: 'Przyjęto', value: accepted },
-        { label: 'Wydano', value: released },
-        { label: 'Do zapłaty', value: total > 0 ? money(total) : (order?.claim_type === 'Gwarancyjna' ? 'Gwarancja' : '0,00 zł') }
+        { key: 'operator', label: 'Wydał', value: operator },
+        { key: 'accepted', label: 'Przyjęto', value: accepted },
+        { key: 'released', label: 'Wydano', value: released },
+        { key: 'toPay', label: 'Do zapłaty', value: total > 0 ? money(total) : (order?.claim_type === 'Gwarancyjna' ? 'Gwarancja' : '0,00 zł') }
       ],
       parties,
       sections
@@ -454,17 +469,17 @@ export function buildServicePrintDocument(kindId, order, config, client = null) 
 
   // Kosztorys
   if (config.sections.diagnosis) sections.push({ type: 'text', title: 'Diagnoza', text: order?.diagnosis || order?.fault_description });
-  sections.push({ type: 'table', title: 'Pozycje kosztorysu', columns: [{ key: 'lp', label: 'Lp.' }, { key: 'name', label: 'Pozycja' }, { key: 'amount', label: 'Kwota', align: 'right' }], rows: costRows, emptyText: 'Kosztorys nie ma jeszcze pozycji.', summary: [{ label: 'Razem', value: money(total), total: true }] });
+  sections.push({ type: 'table', title: 'Pozycje kosztorysu', hidePrefix: 'cost', hidden: config.hidden, columns: [{ key: 'lp', label: 'Lp.' }, { key: 'name', label: 'Pozycja' }, { key: 'amount', label: 'Kwota', align: 'right' }], rows: costRows, emptyText: 'Kosztorys nie ma jeszcze pozycji.', summary: [{ label: 'Razem', value: money(total), total: true }] });
   if (config.sections.terms) sections.push({ type: 'terms', title: 'Warunki kosztorysu', items: config.terms });
   const today = formatAgreementDate(getLocalIsoDate());
   return {
     number: serviceDocumentNumber(kindId, order),
     date: today,
     facts: [
-      { label: 'Zlecenie', value: order?.service_number || '' },
-      { label: 'Sporządził', value: operator },
-      { label: 'Status', value: order?.estimate_status || '' },
-      { label: 'Razem', value: money(total) }
+      { key: 'order', label: 'Zlecenie', value: order?.service_number || '' },
+      { key: 'operator', label: 'Sporządził', value: operator },
+      { key: 'status', label: 'Status', value: order?.estimate_status || '' },
+      { key: 'total', label: 'Razem', value: money(total) }
     ],
     parties,
     sections

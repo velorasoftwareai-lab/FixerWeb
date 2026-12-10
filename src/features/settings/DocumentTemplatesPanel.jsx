@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Palette, Printer, RotateCcw, Save } from 'lucide-react';
 import { AppButton, AppInput, AppNotice, AppTextarea, FormField } from '../../design-system';
 import { buildPrintDocumentHtml, getSamplePrintRecord } from '../../documents/printDocument.js';
-import { DEFAULT_DOCUMENT_ACCENT, EQUIPMENT_COLUMN_OPTIONS, PRINT_DOCUMENT_KINDS, getPrintDocumentKind, getPrintDocumentSettings, normalizePrintDocumentConfig, normalizePrintDocumentSettings, persistPrintDocumentSettings } from '../../documents/printDocumentSettings.js';
+import { DEFAULT_DOCUMENT_ACCENT, EQUIPMENT_COLUMN_OPTIONS, PRINT_DOCUMENT_KINDS, getHideableGroups, getPrintDocumentKind, getPrintDocumentSettings, normalizePrintDocumentConfig, normalizePrintDocumentSettings, persistPrintDocumentSettings } from '../../documents/printDocumentSettings.js';
 import { printHtmlInIframe } from '../../shared/exportTable.js';
 import { askConfirm } from '../../shared/dialogs.jsx';
 
@@ -62,6 +62,13 @@ export function DocumentTemplatesPanel({ onDirtyChange, onOpenCompany }) {
     docs: { ...current.docs, [kind.id]: { ...current.docs[kind.id], [key]: value } }
   }));
   const toggleIn = (group, key) => updateDoc(group, { ...config[group], [key]: !config[group][key] });
+  // Zaznaczone = widoczne na wydruku (tak samo jak w „Co pokazać na dokumencie”).
+  const toggleHidden = (key) => {
+    const next = { ...(config.hidden ?? {}) };
+    if (next[key]) delete next[key];
+    else next[key] = true;
+    updateDoc('hidden', next);
+  };
 
   const save = async () => {
     setSaving(true);
@@ -175,6 +182,12 @@ export function DocumentTemplatesPanel({ onDirtyChange, onOpenCompany }) {
               {EQUIPMENT_COLUMN_OPTIONS.map((column) => <label key={column.key} className="settings-check compact-check"><input type="checkbox" checked={Boolean(config.columns[column.key])} onChange={() => toggleIn('columns', column.key)} />{column.label}</label>)}
             </div>
           </section>}
+          {getHideableGroups(kind.id).map((group) => <section key={group.title} className="settings-flat-section">
+            <h4 className="settings-flat-title">{group.title}</h4>
+            <div className="doc-tpl-checks">
+              {group.items.map(([key, label]) => <label key={key} className="settings-check compact-check"><input type="checkbox" checked={!config.hidden?.[key]} onChange={() => toggleHidden(key)} />{label}</label>)}
+            </div>
+          </section>)}
         </>}
       </div>
 
