@@ -9,6 +9,7 @@ import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
 import { createProjectTask, deleteProjectTask, createProjectSection, updateProjectSection, deleteProjectSection, fetchProjectSections, fetchProjectAllComments, fetchProjectTasks, WORK_STATUSES, WORK_DONE_STATUS, isCompletedStatus, normalizeAccentColor, reorderProjectTasksInSection, updateProjectTask } from '../../services/projectsService';
 import { DEFAULT_WORK_PRIORITIES } from '../../services/workDictionariesService';
 import { TaskDoneToggle } from './ProjectTaskComments.jsx';
+import { TaskCommentsBadge } from './TaskCommentsBadge.jsx';
 import { ProjectTaskEditor } from './ProjectTaskEditor.jsx';
 import { AppRowContextMenu, ProjectColorPicker, ProjectSectionContextMenu, ProjectSectionRenameModal, getDefaultProjectSectionAccentColor, getProjectSectionHeadStyle, resolveProjectAccentColor } from './projectUi.jsx';
 import { ConfirmDialog } from '../../shared/dialogs.jsx';
@@ -34,6 +35,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
   const [sections, setSections] = useState([]);
   const [commentCounts, setCommentCounts] = useState({});
   const [latestComments, setLatestComments] = useState({});
+  const [taskComments, setTaskComments] = useState({});
   const [collapsedSections, setCollapsedSections] = useState(new Set());
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState('');
@@ -68,9 +70,11 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     ]);
     const counts = {};
     const latest = {};
+    const byTask = {};
     (commentsResult.data ?? []).forEach((comment) => {
       const tid = String(comment.task_id);
       counts[tid] = (counts[tid] ?? 0) + 1;
+      (byTask[tid] ??= []).push(comment);
       const currentTime = new Date(latest[tid]?.created_at ?? latest[tid]?.updated_at ?? 0).getTime();
       const commentTime = new Date(comment.created_at ?? comment.updated_at ?? 0).getTime();
       if (!latest[tid] || commentTime >= currentTime) latest[tid] = comment;
@@ -81,6 +85,8 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     setSections(sectionsResult.data ?? []);
     setCommentCounts(counts);
     setLatestComments(latest);
+    Object.values(byTask).forEach((list) => list.sort((a, b) => new Date(b.created_at ?? b.updated_at ?? 0).getTime() - new Date(a.created_at ?? a.updated_at ?? 0).getTime()));
+    setTaskComments(byTask);
     setLoading(false);
   };
 
@@ -129,6 +135,12 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
         return next;
       });
       setLatestComments((current) => {
+        if (!Object.prototype.hasOwnProperty.call(current, removedId)) return current;
+        const next = { ...current };
+        delete next[removedId];
+        return next;
+      });
+      setTaskComments((current) => {
         if (!Object.prototype.hasOwnProperty.call(current, removedId)) return current;
         const next = { ...current };
         delete next[removedId];
@@ -710,14 +722,13 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
           onClick={() => handleSectionItemMainClick(task)}
           onDoubleClick={(event) => handleSectionItemMainDoubleClick(event, task)}
           onKeyDown={(event) => { if (event.key === 'Enter') openEditSectionItem(task); }}
-          title={taskInspectorOpen ? 'Klik — pokaż w inspektorze, prawy klik — menu' : 'Dwuklik — szczegóły, prawy klik — menu'}
         >
           <strong>{task.title}</strong>
           <span className="project-detail-task-meta">{task.status || '—'}{task.due_date ? ` · ${formatDashboardDate(task.due_date)}` : ''}</span>
           {latestComment?.body && <span className="project-detail-task-comment-preview">{latestComment.author ? `${latestComment.author}: ` : ''}{latestComment.body}</span>}
         </button>
         {team.supported && task.assignee_id && <UserAvatar member={findMember(team.members, task.assignee_id)} />}
-        {hasComments && <button type="button" className="project-detail-task-comments has-comments" onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label={`Komentarze: ${comments}`} title="Otwórz komentarze"><MessageSquare size={14} />{comments}</button>}
+        {hasComments && <TaskCommentsBadge count={comments} comments={taskComments[taskKey] ?? []} onOpenAll={() => onOpenTask?.(task, { focusComments: true })} />}
       </div>
     </div>;
   };
@@ -799,7 +810,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
                 </button>
                 <div className="project-status-card-foot">
                   <span>{task.due_date ? formatDashboardDate(task.due_date) : ''}</span>
-                  {comments > 0 && <button type="button" className="project-detail-task-comments has-comments" onClick={(event) => { event.stopPropagation(); onOpenTask?.(task, { focusComments: true }); }} aria-label={`Komentarze: ${comments}`} title="Otwórz komentarze"><MessageSquare size={14} />{comments}</button>}
+                  {comments > 0 && <TaskCommentsBadge count={comments} comments={taskComments[taskKey] ?? []} onOpenAll={() => onOpenTask?.(task, { focusComments: true })} />}
                   {member && <UserAvatar member={member} />}
                 </div>
               </div>;
@@ -881,7 +892,6 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
             <div
               className="project-detail-section-head is-colored"
               style={getProjectSectionHeadStyle(section, colorTheme)}
-              title="Kliknij prawym przyciskiem, aby otworzyć menu sekcji"
               onDragOver={(event) => updateTaskDragTarget(event, sid, sectionTasks.length)}
               onDrop={(event) => finishTaskDrop(event, sid, sectionTasks)}
               onContextMenu={(event) => openSectionMenu(event, section)}
