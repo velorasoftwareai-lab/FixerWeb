@@ -1857,3 +1857,62 @@ body.resizing-project-task-inspector *{
 .app-shell .project-inspector-panel .project-details-header strong + span{margin-top:var(--fw-gap-1);color:var(--fw-color-text-muted);font-size:var(--fw-text-sm)}
 .app-shell .project-details-toolbar .project-task-save-status{margin-left:auto}
 .app-shell .project-details-toolbar{display:flex;align-items:center;gap:var(--fw-gap-2);flex-wrap:wrap}
+
+/* Okno zadania = ten sam wygląd co inne okna (kartoteki): nagłówek bez tła z linią pod spodem,
+   treść i nagłówek od tej samej krawędzi, akcje i „Zapisz” w stopce na dole okna. */
+.app-shell .project-task-window .project-inspector-panel .project-details-header{
+  margin:0 var(--fw-gap-5);
+  padding:var(--fw-gap-4) 0 var(--fw-gap-3);
+  background:transparent;
+  border-bottom:1px solid var(--fw-color-border);
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:var(--fw-gap-4);
+}
+.app-shell .project-task-window .project-inspector-panel .project-details-header .project-details-type{
+  margin:0 0 3px!important;
+  font-size:var(--fw-text-xs);
+  font-weight:var(--fw-weight-medium);
+  letter-spacing:.08em;
+}
+.app-shell .project-task-window .project-inspector-panel .project-details-body{
+  padding:var(--fw-gap-3) var(--fw-gap-5) 0;
+}
+/* Tytuł zadania w nagłówku: wygląda jak tytuł, po najechaniu/kliknięciu staje się polem do edycji. */
+.app-shell .project-details-header input.project-details-title-input{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:0 0 0 -7px;
+  padding:1px 6px;
+  border:1px solid transparent;
+  border-radius:var(--fw-round-md);
+  background:transparent;
+  color:var(--fw-color-text-strong);
+  font:inherit;
+  font-size:var(--fw-font-size-modal-title);
+  font-weight:700;
+  line-height:1.25;
+  text-overflow:ellipsis;
+  cursor:text;
+}
+@media (hover:hover){.app-shell .project-details-header input.project-details-title-input:hover{border-color:var(--fw-color-border);background:var(--fw-color-hover)}}
+.app-shell .project-details-header input.project-details-title-input:focus{outline:0;border-color:var(--fw-color-primary-border);background:var(--fw-color-surface);box-shadow:0 0 0 3px var(--fw-color-primary-soft)}
+.app-shell .project-details-header input.project-details-title-input::placeholder{color:var(--fw-color-text-muted);font-weight:var(--fw-weight-medium)}
+.app-shell .project-details-header .project-details-title-input + span{margin-top:2px}
+/* Stopka: Oznacz jako zakończone, Usuń po lewej; stan zapisu i Zapisz po prawej. */
+.app-shell .project-inspector-panel .project-details-footer{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--fw-gap-2);
+  justify-content:flex-start;
+  margin:0 10px;
+  padding:var(--fw-gap-3) 0 var(--fw-gap-3);
+  border-top:1px solid var(--fw-color-border);
+}
+.app-shell .project-task-window .project-inspector-panel .project-details-footer{margin:0 var(--fw-gap-5);padding-bottom:var(--fw-gap-4)}
+@media (max-width:640px){.app-shell .project-inspector-panel .project-details-footer{flex-wrap:nowrap}}
+.app-shell .project-inspector-panel .project-details-footer .project-task-save-status{margin-left:auto}
+/* Siatka pól: pole bez pary zajmuje cały wiersz (bez pustego miejsca obok). */
+.app-shell .project-inspector-grid > :last-child:nth-child(odd){grid-column:1 / -1}

@@ -112,6 +112,7 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
     onSave(payload);
   };
 
+  const titleField = <FormField label={kindForm.titleLabel} required={kindForm.titleRequired}><AppInput autoFocus value={form.title} onChange={(event) => update('title', event.target.value)} /></FormField>;
   return <ResizableModalFrame
     className="calendar-event-modal"
     storageKey="fixer-calendar-event-modal-v3"
@@ -127,8 +128,9 @@ export function CalendarManualEventEditor({ event, initialDate, initialKind = 'e
       {kindsSupported && <div className="calendar-event-form-row">
         <FormField label="Rodzaj"><AppSelect value={form.kind} onChange={(event) => changeKind(event.target.value)}>{CALENDAR_MANUAL_KINDS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</AppSelect></FormField>
         {kindForm.person && <FormField label="Kto" required><AssigneeSelect members={teamMembers} value={form.person_id} onChange={(value) => update('person_id', value || '')} emptyLabel="Wybierz osobę" /></FormField>}
+        {!kindForm.person && titleField}
       </div>}
-      <FormField label={kindForm.titleLabel} required={kindForm.titleRequired}><AppInput autoFocus value={form.title} onChange={(event) => update('title', event.target.value)} /></FormField>
+      {(!kindsSupported || kindForm.person) && titleField}
       {!kindForm.allDayOnly && <label className="settings-check calendar-all-day-check"><input type="checkbox" checked={form.all_day} onChange={(event) => toggleAllDay(event.target.checked)} />{form.kind === 'block' ? 'Cały dzień' : 'Wydarzenie całodniowe'}</label>}
       <div className="calendar-event-form-row">
         <FormField label={form.all_day ? 'Data rozpoczęcia' : 'Start'} required>
