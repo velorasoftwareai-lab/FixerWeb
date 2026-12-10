@@ -106,6 +106,7 @@
 .app-shell .user-card-text{flex:1 1 auto;min-width:0}
 .app-shell .user-card-text strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app-shell .user-card-chevron{flex:0 0 auto;color:var(--fw-color-text-muted)}
+.app-shell .user-card-icon{flex:0 0 auto;margin:0 auto;color:var(--fw-color-text-muted)}
 .app-shell .user-menu-popover{position:absolute;left:0;bottom:calc(100% + var(--fw-gap-2));z-index:130;width:max(100%,240px);display:flex;flex-direction:column;gap:2px;padding:var(--fw-gap-2);border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);background:var(--fw-color-surface);box-shadow:var(--fw-shadow-menu)}
 .app-shell .user-menu-label{padding:var(--fw-gap-1) var(--fw-gap-2);font-size:var(--fw-text-xs);font-weight:600;color:var(--fw-color-text-muted)}
 .app-shell .user-menu-themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--fw-gap-1);margin-bottom:var(--fw-gap-1)}

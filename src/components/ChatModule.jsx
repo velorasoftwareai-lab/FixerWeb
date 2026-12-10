@@ -1,4 +1,3 @@
-import { getMemberInitials } from '../services/teamService.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, ChevronRight, Copy, FolderOpen, Hash, Pencil, Plus, Reply, Send, Trash2 } from 'lucide-react';
@@ -90,21 +89,6 @@ function formatChatConversationMeta(conversation) {
   const title = String(conversation?.title ?? '').trim();
   if (title) return title;
   return formatChatTime(conversation?.created_at);
-}
-
-function getChatInitial(value) {
-  return getMemberInitials({ full_name: getChatUserDisplayName(value) }) || 'U';
-}
-
-function getReadableAvatarTextColor(backgroundColor) {
-  const raw = String(backgroundColor ?? '').trim();
-  const hex = /^#([0-9a-f]{6})$/i.test(raw) ? raw.slice(1) : '2563EB';
-  const r = parseInt(hex.slice(0, 2), 16) / 255;
-  const g = parseInt(hex.slice(2, 4), 16) / 255;
-  const b = parseInt(hex.slice(4, 6), 16) / 255;
-  const convert = (channel) => channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  const luminance = 0.2126 * convert(r) + 0.7152 * convert(g) + 0.0722 * convert(b);
-  return luminance > 0.48 ? '#0F172A' : '#FFFFFF';
 }
 
 const CHAT_SIDEBAR_MIN_WIDTH = 248;
@@ -1056,7 +1040,6 @@ export default function ChatModule({
             const meta = formatChatConversationMeta(conversation);
             return <button key={conversation.id} type="button" className={`chat-conversation ${selectedConversationId === conversation.conversation_key ? 'active' : ''}`} onClick={() => selectConversation(conversation.conversation_key)} onContextMenu={(event) => openPrivateConversationContextMenu(event, conversation)}>
               <span className="chat-conversation-user">
-                <span className="chat-user-avatar" style={{ '--chat-user-color': conversation.partner_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(conversation.partner_color) }}>{getChatInitial({ full_name: conversation.partner_name })}</span>
                 <span className="chat-conversation-lines"><strong>{conversation.partner_name}</strong>{meta && <small>{meta}</small>}</span>
               </span>
               {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
@@ -1070,7 +1053,6 @@ export default function ChatModule({
         <div className="chat-contacts-list">
           {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => { setSelectedContactId(user.id); openConversationWithContact(user); }}>
             <span className="chat-conversation-user">
-              <span className="chat-user-avatar" style={{ '--chat-user-color': user.user_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(user.user_color) }}>{getChatInitial(user)}</span>
               <span>{getChatUserDisplayName(user)}</span>
             </span>
           </button>)}

@@ -81,7 +81,7 @@ Kolor zawsze znaczy to samo:
 - Znaczenie statusu: szary = nowe / nieruszone, niebieski = w trakcie, pomarańczowy = czeka / wstrzymane, zielony = gotowe / zakończone, czerwony = problem, jasnoszary = zamknięte.
 - Wybór koloru rekordu tylko `ItemColorPicker` (`src/shared/ItemColorPicker.jsx`), bez własnego koloru spoza zestawu. Stare, dowolne kolory z bazy są pokazywane jako najbliższy kolor z zestawu (`toPaletteColor`), dane się nie zmieniają.
 - Kolor rekordu pokazuje jeden znacznik: pasek 3 px z lewej (lista, karty, telefon). Status pokazuje tylko etykieta `StatusPill`; strzałka zmiany statusu jest w środku etykiety.
-- Inicjały osoby: `getMemberInitials` (jedno słowo → 1 litera, imię i nazwisko → 2), wszędzie tak samo.
+- Osoba (menu, zadania, czat): samo imię, bez kółka z inicjałami. Zwinięte menu: ikona osoby.
 
 ## 5. Odstępy, zaokrąglenia, kolory
 
