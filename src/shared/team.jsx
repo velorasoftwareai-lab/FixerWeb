@@ -1,30 +1,16 @@
 import React from 'react';
 import { AppSelect, AppTextarea } from '../design-system';
-import { getMemberDisplayName, getMemberInitials } from '../services/teamService.js';
+import { getMemberDisplayName } from '../services/teamService.js';
 
-function readableTextColor(background) {
-  const raw = String(background ?? '').trim();
-  const hex = /^#([0-9a-f]{6})$/i.test(raw) ? raw.slice(1) : '2563eb';
-  const channel = (i) => {
-    const value = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-  return luminance > 0.48 ? 'rgb(15, 23, 42)' : 'rgb(255, 255, 255)';
-}
-
-// Kółko z inicjałami w kolorze użytkownika. Puste kółko = nikt nie przypisany.
-export function UserAvatar({ member, size = 'sm', showName = false, emptyLabel = 'Nieprzypisane' }) {
+// Osoba odpowiedzialna: samo imię, bez kółka z literą (decyzja Mike'a 10.12.2026).
+// Nikt nie przypisany: emptyLabel (np. „—”), tylko gdy showName.
+export function UserAvatar({ member, showName = false, emptyLabel = 'Nieprzypisane' }) {
   if (!member) {
-    return <span className={`user-avatar-chip is-empty user-avatar-${size}`} title={emptyLabel}>
-      <span className="user-avatar" aria-hidden="true" />
-      {showName && <span className="user-avatar-name">{emptyLabel}</span>}
-    </span>;
+    return showName ? <span className="user-avatar-chip is-empty"><span className="user-avatar-name">{emptyLabel}</span></span> : null;
   }
   const name = getMemberDisplayName(member);
-  return <span className={`user-avatar-chip user-avatar-${size}`} title={name}>
-    <span className="user-avatar" style={{ background: member.user_color, color: readableTextColor(member.user_color) }} aria-hidden="true">{getMemberInitials(member)}</span>
-    {showName && <span className="user-avatar-name">{name}</span>}
+  return <span className="user-avatar-chip" title={name}>
+    <span className="user-avatar-name">{name}</span>
   </span>;
 }
 
@@ -119,7 +105,6 @@ export function MentionTextarea({ value, onChange, onKeyDown, members: membersPr
         className={`mention-option ${index === activeIndex ? 'is-active' : ''}`}
         onMouseDown={(event) => { event.preventDefault(); insertMention(member); }}
       >
-        <UserAvatar member={member} />
         <span>{getMemberDisplayName(member)}</span>
       </button>)}
     </div>}
