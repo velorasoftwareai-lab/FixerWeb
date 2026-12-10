@@ -1050,6 +1050,22 @@ body.resizing-project-task-inspector *{
   flex:0 0 auto;
   min-height:auto;
 }
+/* Zasada okien: komentarze nie są ściskane ani ucinane. Sekcja ma pełną wysokość treści,
+   przewija się cały panel (okno zadania najpierw samo rośnie do wysokości ekranu). */
+.project-inspector-panel .project-task-inline-comments-panel{
+  flex:1 0 auto;
+  min-height:auto;
+}
+.project-inspector-panel .project-task-inline-comments-panel .project-comments-list{
+  flex:0 0 auto;
+  min-height:auto;
+  overflow:visible;
+}
+.project-inspector-panel .project-task-inspector-layout{
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
 .project-comments-section-label{
   flex:0 0 auto;
   color:var(--fw-color-text-soft);

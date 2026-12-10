@@ -3,8 +3,8 @@
   width:auto;
   max-width:calc(100vw - 32px);
   max-height:calc(100vh - 32px);
-  min-width:860px;
-  min-height:560px;
+  min-width:min(860px, calc(100vw - 32px));
+  min-height:min(560px, calc(100vh - 32px));
   display:flex;
   flex-direction:column;
   overflow:hidden;
