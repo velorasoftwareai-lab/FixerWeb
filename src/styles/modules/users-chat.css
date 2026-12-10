@@ -16,7 +16,7 @@
 .users-active-toggle{min-height:var(--fw-control-md);margin:0;display:flex;align-items:center;gap:8px;color:var(--fw-color-text-soft);font-weight:700}
 .users-active-toggle input{accent-color:rgb(var(--fw-accent-500-rgb))}
 .users-password-section{display:grid;gap:12px}
-.users-password-form{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr)) auto;gap:12px;align-items:end}
+.users-password-form{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:12px;align-items:end}
 .users-admin-save-row{justify-content:flex-end}
 .permissions-grid{--permissions-module-col:minmax(190px,2fr);--permissions-action-col:minmax(82px,1fr);display:grid;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg);overflow:hidden}
 .permissions-grid-header,.permissions-grid-row{display:grid;grid-template-columns:var(--permissions-module-col) repeat(4,var(--permissions-action-col));align-items:center}

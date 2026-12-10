@@ -187,9 +187,26 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
       setError('Ten email jest już przypisany do innego użytkownika.');
       return;
     }
+    const nextPassword = passwordForm.password;
+    const changePassword = Boolean(nextPassword || passwordForm.repeatPassword);
+    if (changePassword) {
+      if (!nextPassword || !passwordForm.repeatPassword) {
+        setPasswordNotice('Podaj i powtórz nowe hasło.');
+        return;
+      }
+      if (nextPassword !== passwordForm.repeatPassword) {
+        setPasswordNotice('Hasła muszą być identyczne.');
+        return;
+      }
+      if (nextPassword.length < 6) {
+        setPasswordNotice('Hasło musi mieć co najmniej 6 znaków.');
+        return;
+      }
+    }
     setSaving(true);
     setError('');
     setNotice('');
+    setPasswordNotice('');
     try {
       await updateAdminUser({
         userId: selectedProfile.id,
@@ -204,9 +221,13 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
         const rows = Object.entries(permissionMap).map(([permission_key, allowed]) => ({ permission_key, allowed }));
         await saveAdminUserPermissions(selectedProfile.id, rows);
       }
+      if (changePassword) {
+        await updateAdminUserPassword(selectedProfile.id, nextPassword);
+        setPasswordForm({ password: '', repeatPassword: '' });
+      }
       await loadUsers();
       setSelectedUserId(selectedProfile.id);
-      setNotice('Dane użytkownika zostały zapisane.');
+      setNotice(changePassword ? 'Dane użytkownika i nowe hasło zostały zapisane.' : 'Dane użytkownika zostały zapisane.');
     } catch (saveError) {
       setError(saveError.message || 'Nie udało się zapisać użytkownika.');
     } finally {
@@ -238,36 +259,6 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
 
   const togglePermission = (permissionKey) => {
     setPermissionMap((current) => ({ ...current, [permissionKey]: !current[permissionKey] }));
-  };
-
-  const submitPasswordChange = async (event) => {
-    event.preventDefault();
-    if (!selectedProfile) return;
-    const password = passwordForm.password;
-    if (!password || !passwordForm.repeatPassword) {
-      setPasswordNotice('Podaj i powtórz nowe hasło.');
-      return;
-    }
-    if (password !== passwordForm.repeatPassword) {
-      setPasswordNotice('Hasła muszą być identyczne.');
-      return;
-    }
-    if (password.length < 6) {
-      setPasswordNotice('Hasło musi mieć co najmniej 6 znaków.');
-      return;
-    }
-    setSaving(true);
-    setPasswordNotice('');
-    setError('');
-    try {
-      await updateAdminUserPassword(selectedProfile.id, password);
-      setPasswordForm({ password: '', repeatPassword: '' });
-      setPasswordNotice('Hasło zostało zmienione.');
-    } catch (passwordError) {
-      setPasswordNotice(passwordError.message || 'Nie udało się zmienić hasła.');
-    } finally {
-      setSaving(false);
-    }
   };
 
   return <div className="users-permissions-panel">
@@ -341,18 +332,17 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
           <section className="settings-form-section users-password-section">
             <div className="settings-section-title">
               <h4>Zmień hasło</h4>
-              <p className="muted">Hasło jest zmieniane przez bezpieczną funkcję administracyjną.</p>
+              <p className="muted">Zostaw puste, jeśli nie zmieniasz hasła. Nowe hasło zapisze się przyciskiem „Zapisz użytkownika”.</p>
             </div>
-            <form className="users-password-form" onSubmit={submitPasswordChange}>
+            <div className="users-password-form">
               <FormField label="Nowe hasło">
                 <AppInput type="password" value={passwordForm.password} onChange={(event) => updatePasswordForm('password', event.target.value)} minLength={6} autoComplete="new-password" />
               </FormField>
               <FormField label="Powtórz hasło">
                 <AppInput type="password" value={passwordForm.repeatPassword} onChange={(event) => updatePasswordForm('repeatPassword', event.target.value)} minLength={6} autoComplete="new-password" />
               </FormField>
-              <AppButton variant="secondary" size="sm" type="submit" disabled={saving}>Zmień hasło</AppButton>
-            </form>
-            {passwordNotice && <AppNotice variant={passwordNotice === 'Hasło zostało zmienione.' ? 'info' : 'warning'}>{passwordNotice}</AppNotice>}
+            </div>
+            {passwordNotice && <AppNotice variant="warning">{passwordNotice}</AppNotice>}
           </section>
 
           <section className="settings-form-section">
@@ -388,6 +378,8 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
             <AppButton variant="secondary" size="sm" onClick={() => {
               setUserForm(normalizeUserForm(selectedProfile));
               setPermissionMap(permissionsToMap(selectedPermissions));
+              setPasswordForm({ password: '', repeatPassword: '' });
+              setPasswordNotice('');
               setNotice('');
               setError('');
             }} disabled={saving}>Cofnij zmiany</AppButton>
