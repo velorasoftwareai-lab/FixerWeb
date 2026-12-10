@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { ArrowRightFromLine, CalendarPlus, ChevronDown, ChevronRight, Copy, Download, FileText, FolderOpen, ListPlus, Plus, Trash2, UserRound, Wrench } from 'lucide-react';
 import { ContextMenu, copyToClipboard, extendBaseDate, shiftIsoDate } from '../../shared/ContextMenu.jsx';
@@ -175,7 +175,18 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     changeView('day');
   };
 
+  // Drugie zabezpieczenie przed dublami: póki jeden zapis trwa, następny nie wysyła niczego do bazy.
+  const manualSaveInFlight = useRef(false);
   const saveManualEvent = async (event) => {
+    if (manualSaveInFlight.current) return;
+    manualSaveInFlight.current = true;
+    try {
+      await saveManualEventNow(event);
+    } finally {
+      manualSaveInFlight.current = false;
+    }
+  };
+  const saveManualEventNow = async (event) => {
     const result = event.id || event.localId
       ? await updateCalendarManualEvent(event.id ?? event.localId, event)
       : await createCalendarManualEvent(event);

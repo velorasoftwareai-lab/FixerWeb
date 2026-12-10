@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Bell, Save, Trash2 } from 'lucide-react';
 import { AppInput, AppTextarea, ColorSwatchPicker, ButtonPrimary, ButtonSecondary, FormField, AppNotice } from '../../design-system';
 import { CALENDAR_EVENT_COLORS, addCalendarDays, addCalendarInputMinutes, calendarInputDayDistance, toCalendarDate, toCalendarDateTimeInputValue, toIsoDateValue } from './calendarHelpers.js';
@@ -26,6 +26,10 @@ export function CalendarManualEventEditor({ event, initialDate, onClose, onSave,
     };
   });
   const [formError, setFormError] = useState('');
+  // Blokada wielokrotnego zapisu: kolejne kliknięcia „Zapisz”, zanim baza odpowie, nic nie robią
+  // (na telefonie przy wolnym połączeniu każde stuknięcie dodawało osobny, identyczny wpis).
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const update = (key, value) => {
     setFormError('');
     setForm((current) => ({ ...current, [key]: value }));
@@ -63,7 +67,8 @@ export function CalendarManualEventEditor({ event, initialDate, onClose, onSave,
       };
     });
   };
-  const submit = () => {
+  const submit = async () => {
+    if (savingRef.current) return;
     if (!form.title.trim()) { setFormError('Tytuł wydarzenia jest wymagany.'); return; }
     if (!form.start_at || !form.end_at) { setFormError('Podaj datę rozpoczęcia i zakończenia.'); return; }
     const start = toCalendarDate(form.start_at);
@@ -71,7 +76,14 @@ export function CalendarManualEventEditor({ event, initialDate, onClose, onSave,
     if (!start || !end) { setFormError('Podany termin jest nieprawidłowy.'); return; }
     if (end < start) { setFormError('Koniec wydarzenia nie może być wcześniejszy niż jego początek.'); return; }
     setFormError('');
-    onSave({ ...event, ...form, start_at: start.toISOString(), end_at: end.toISOString() });
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      await onSave({ ...event, ...form, start_at: start.toISOString(), end_at: end.toISOString() });
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   return <ResizableModalFrame
@@ -82,7 +94,7 @@ export function CalendarManualEventEditor({ event, initialDate, onClose, onSave,
     eyebrow="Kalendarz"
     title={event ? 'Wydarzenie ręczne' : 'Nowe wydarzenie'}
     onClose={onClose}
-    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>{event && <ButtonSecondary className="danger-action" onClick={() => onDelete(event)}><Trash2 size={15} />Usuń</ButtonSecondary>}<ButtonPrimary onClick={submit} disabled={saving}><Save size={16} />{saving ? 'Zapisywanie…' : 'Zapisz'}</ButtonPrimary></>}
   >
     <div className="calendar-event-form">
       {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}
