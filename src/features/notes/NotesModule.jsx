@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Copy, FilePlus2, FolderOpen, Palette, Pin, PinOff, Plus, Trash2, List, Columns3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Copy, FilePlus2, FolderOpen, Palette, Pin, PinOff, Plus, StickyNote, Trash2, List, Columns3 } from 'lucide-react';
 import { ContextMenu, copyToClipboard } from '../../shared/ContextMenu.jsx';
-import { AppButton, AppInput, SaveStatusIndicator, ButtonSecondary, FormField, EmptyState, AppSearchInput } from '../../design-system';
+import { AppButton, AppInput, SaveStatusIndicator, FormField, EmptyState, AppSearchInput } from '../../design-system';
 import { createNote, deleteNote, fetchNotes, NOTE_COLORS, NOTE_STATUSES, reorderNotes, updateNote } from '../../services/notesService';
 import NoteRichTextEditor from '../../components/NoteRichTextEditor.jsx';
 import { noteContentPreviewText, noteMatchesSearch } from '../../utils/noteContent.js';
@@ -168,8 +168,8 @@ export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, o
       </div>
       <div className="notes-details-footer">
         <div className="notes-details-actions">
+          <AppButton variant="secondary" className="notes-form-action-button danger-action" onClick={() => onDelete?.(note)} disabled={busy || saveStatus === 'saving'}><Trash2 size={16} />Usuń</AppButton>
           <SaveStatusIndicator status={saveStatus} className="notes-save-status" />
-          <ButtonSecondary className="notes-form-action-button" onClick={() => onDelete?.(note)} disabled={busy || saveStatus === 'saving'}><Trash2 size={16} />Usuń</ButtonSecondary>
         </div>
       </div>
     </div>;
@@ -191,19 +191,19 @@ export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, o
 
   if (collapsed) {
     return <aside className="project-details-collapsed" onClick={onToggleCollapse}>
-      <button type="button" onClick={(event) => { event.stopPropagation(); onToggleCollapse(); }} title="Pokaż szczegóły"><ChevronRight size={15} /><span>Szczegóły</span></button>
+      <button type="button" onClick={(event) => { event.stopPropagation(); onToggleCollapse(); }} title="Pokaż szczegóły"><ChevronLeft size={15} /><span>Szczegóły</span></button>
     </aside>;
   }
 
   return <aside className="project-details-panel notes-details-panel" style={{ width: `${width}px` }}>
     <div className="project-details-splitter" onMouseDown={onResizeStart} title="Zmień szerokość panelu" />
-    <div className="project-details-header">
-      <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronLeft size={15} /></button>
-      <div>
-        <span className="project-details-type">Notatka</span>
+    <div className="project-details-header notes-details-header">
+      <div className="notes-details-heading">
+        <span className="notes-details-eyebrow">Notatka</span>
         <strong>{note ? (String(form.title ?? '').trim() || 'Notatka bez tytułu') : 'Wybierz notatkę'}</strong>
         {note && <span>Edycja: {note.updated_at ? formatDashboardDate(note.updated_at) : '—'}</span>}
       </div>
+      <button type="button" className="project-icon-action" onClick={onToggleCollapse} aria-label="Zwiń panel" title="Zwiń panel"><ChevronRight size={15} /></button>
     </div>
     {!note && <div className="notes-details-empty"><EmptyState title="Wybierz notatkę z listy lub kart." /></div>}
     {note && renderBody()}
@@ -212,7 +212,7 @@ export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, o
 
 export function NotesBoardCard({ note, selected, onSelect, onContextMenu = null }) {
   const title = String(note.title ?? '').trim() || 'Notatka bez tytułu';
-  const preview = noteContentPreviewText(note.content).slice(0, 120);
+  const preview = noteContentPreviewText(note.content, { keepLines: true }).slice(0, 400);
   return <button type="button" className={`notes-board-card ${noteColorClass(note.note_color, 'notes-card-color')} ${selected ? 'is-selected' : ''}`.trim()} style={noteColorStyle(note.note_color)} onClick={() => onSelect(note)} onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(event, note); } : undefined}>
     <strong>{title}</strong>
     {preview && <span>{preview}</span>}
@@ -223,14 +223,17 @@ export function NotesBoardCard({ note, selected, onSelect, onContextMenu = null 
 export function NotesBoardView({ notes, selectedNoteId, onSelectNote, onNoteContextMenu = null }) {
   const pinnedNotes = notes.filter((note) => note.pinned);
   const remainingNotes = notes.filter((note) => !note.pinned);
-  const columns = [
-    { id: 'pinned', label: '📌 Przypięte', items: pinnedNotes },
-    { id: 'remaining', label: '📝 Pozostałe', items: remainingNotes }
-  ];
+  // Kolumna „Przypięte” pokazuje się tylko, gdy są przypięte notatki; inaczej wszystkie karty mają całą szerokość.
+  const columns = pinnedNotes.length
+    ? [
+      { id: 'pinned', label: 'Przypięte', icon: Pin, items: pinnedNotes },
+      { id: 'remaining', label: 'Pozostałe', icon: StickyNote, items: remainingNotes }
+    ]
+    : [{ id: 'remaining', label: 'Wszystkie', icon: StickyNote, items: remainingNotes }];
 
-  return <div className="notes-board notes-board-two-columns">
+  return <div className={`notes-board ${columns.length === 2 ? 'notes-board-two-columns' : 'notes-board-single-column'}`}>
     {columns.map((column) => <section className="notes-board-column" key={column.id}>
-      <header><strong>{column.label}</strong><span>{column.items.length}</span></header>
+      <header><strong><column.icon size={14} aria-hidden="true" />{column.label}</strong><span>{column.items.length}</span></header>
       <div className="notes-board-column-list">
         {column.items.map((note) => <NotesBoardCard key={note.id ?? note.localId} note={note} selected={String(note.id ?? note.localId) === String(selectedNoteId)} onSelect={onSelectNote} onContextMenu={onNoteContextMenu} />)}
         {!column.items.length && <div className="notes-board-empty">Brak notatek.</div>}
