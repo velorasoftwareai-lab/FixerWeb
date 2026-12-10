@@ -581,7 +581,9 @@ th.expand-cell{cursor:default}
 .expanded-set-panel .table-shell .table-scroll,
 .table-shell.table-shell-nested .table-scroll{flex:none;min-height:0;max-height:none;overflow:auto;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-lg);background:rgba(15,23,42,.38)}
 .expanded-set-panel .table-scroll thead th,
-.table-shell.table-shell-nested .table-scroll thead th{z-index:2;font-size:var(--fw-text-xs);text-transform:uppercase;letter-spacing:.045em}
+.table-shell.table-shell-nested .table-scroll thead th{z-index:2}
+.expanded-content-row .table-shell-nested td{padding:8px 10px!important}
+.rental-item-status-returned{color:var(--fw-color-text-muted)}
 .expanded-set-panel .table-scroll table,
 .table-shell.table-shell-nested .table-scroll table{font-size:var(--fw-text-sm)}
 .app-shell.theme-light .expanded-set-panel .table-shell .table-scroll,
