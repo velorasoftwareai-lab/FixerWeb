@@ -196,7 +196,7 @@ async function logAction(db, entry) {
 const FIELD_LABELS = {
   title: 'tytuł', description: 'opis', status: 'status', priority: 'priorytet', due_date: 'termin', reminder_at: 'przypomnienie',
   name: 'nazwa', phone: 'telefon', email: 'e-mail', street: 'ulica', building_number: 'nr budynku', postal_code: 'kod pocztowy',
-  city: 'miasto', nip: 'NIP', contact_person: 'osoba kontaktowa', notes: 'uwagi', type: 'rodzaj', start_at: 'termin', location: 'miejsce'
+  city: 'miasto', nip: 'NIP', contact_person: 'osoba kontaktowa', notes: 'uwagi', type: 'rodzaj', start_at: 'termin', location: 'miejsce', section_id: 'sekcja'
 };
 
 function changedFields(patch) {
@@ -498,11 +498,16 @@ async function projectDetails(db, args) {
   const today = localDate();
   const p = await q(db.from('projects').select('*').eq('id', text(args.id)).maybeSingle());
   if (!p) throw new UserError('Nie znaleziono projektu o takim id. Najpierw użyj lista_projektow.');
-  const tasks = await q(db.from('project_tasks').select('*').eq('project_id', p.id).eq('archived', false).order('sort_order', { ascending: true, nullsFirst: false }));
+  const [tasks, sections] = await Promise.all([
+    q(db.from('project_tasks').select('*').eq('project_id', p.id).eq('archived', false).order('sort_order', { ascending: true, nullsFirst: false })),
+    projectSections(db, p.id)
+  ]);
   const clients = await clientNames(db, [p.client_id]);
+  const sectionName = Object.fromEntries(sections.map((s) => [s.id, s.name]));
   return {
     projekt: clean({ id: p.id, numer: p.project_number, nazwa: p.name, opis: short(p.description, 800), klient: clients[p.client_id]?.name, status: p.status, priorytet: p.priority, start: p.start_date, termin: p.due_date }),
-    zadania: tasks.map((t) => taskOut(t, today))
+    sekcje: sections.map((s) => ({ id: s.id, nazwa: s.name, zadan: tasks.filter((t) => t.section_id === s.id).length })),
+    zadania: tasks.map((t) => clean({ ...taskOut(t, today), sekcja: sectionName[t.section_id] ?? 'Bez sekcji' }))
   };
 }
 
@@ -765,13 +770,43 @@ async function appendNote(db, args) {
   return { zapisano: true };
 }
 
+async function projectSections(db, projectId) {
+  return q(db.from('project_task_sections').select('id, name, sort_order').eq('project_id', projectId).order('sort_order', { ascending: true }).order('created_at', { ascending: true }));
+}
+
+// Sekcja po nazwie (bez względu na wielkość liter) albo po id. Pusty tekst = bez sekcji.
+async function resolveSection(db, projectId, value) {
+  const wanted = text(value);
+  if (!wanted) return null;
+  const sections = await projectSections(db, projectId);
+  const lower = wanted.toLocaleLowerCase('pl');
+  const found = sections.find((s) => s.id === wanted) ?? sections.find((s) => String(s.name ?? '').trim().toLocaleLowerCase('pl') === lower);
+  if (!found) {
+    const names = sections.map((s) => s.name).join(', ');
+    throw new UserError(names ? `W tym projekcie nie ma sekcji „${wanted}”. Sekcje: ${names}.` : `Ten projekt nie ma sekcji. Sekcje zakłada się w samym Fixerze.`);
+  }
+  return found;
+}
+
+// Kolejność jak w programie: nowe lub przeniesione zadanie trafia na koniec sekcji.
+async function nextTaskOrder(db, projectId, sectionId) {
+  let query = db.from('project_tasks').select('sort_order').eq('project_id', projectId);
+  query = sectionId ? query.eq('section_id', sectionId) : query.is('section_id', null);
+  const rows = await q(query);
+  const orders = rows.map((r) => Number(r.sort_order)).filter(Number.isFinite);
+  return orders.length ? Math.max(...orders) + 10 : 10;
+}
+
 async function addProjectTask(db, args) {
   const p = await q(db.from('projects').select('id, name').eq('id', text(args.projekt_id)).maybeSingle());
   if (!p) throw new UserError('Nie znaleziono projektu. Najpierw użyj lista_projektow.');
   const title = text(args.tytul);
   if (!title) throw new UserError('Podaj tytuł zadania.');
+  const section = await resolveSection(db, p.id, args.sekcja);
   const row = {
     project_id: p.id,
+    section_id: section?.id ?? null,
+    sort_order: await nextTaskOrder(db, p.id, section?.id ?? null),
     title,
     description: text(args.opis),
     status: 'Do zrobienia',
@@ -779,8 +814,8 @@ async function addProjectTask(db, args) {
     due_date: optionalDate(args.termin, 'termin'),
     archived: false
   };
-  const created = await insertRecord(db, 'dodaj_zadanie_projektu', 'project_tasks', row, `Nowe zadanie w projekcie ${p.name}: ${title}`);
-  return { zapisano: true, zadanie: taskOut(created, localDate()) };
+  const created = await insertRecord(db, 'dodaj_zadanie_projektu', 'project_tasks', row, `Nowe zadanie w projekcie ${p.name}${section ? ` (sekcja ${section.name})` : ''}: ${title}`);
+  return { zapisano: true, zadanie: clean({ ...taskOut(created, localDate()), sekcja: section?.name ?? 'Bez sekcji' }) };
 }
 
 async function updateProjectTask(db, args) {
@@ -792,9 +827,24 @@ async function updateProjectTask(db, args) {
   if (args.termin !== undefined) patch.due_date = optionalDate(args.termin, 'termin');
   if (args.priorytet !== undefined) patch.priority = oneOf(args.priorytet, WORK_PRIORITIES, 'priorytet');
   if (args.tytul !== undefined) patch.title = text(args.tytul);
-  if (!Object.keys(patch).length) throw new UserError('Nie podano, co zmienić.');
+  let section = null;
+  if (args.sekcja !== undefined) {
+    const task = await q(db.from('project_tasks').select('id, project_id, section_id').eq('id', text(args.id)).maybeSingle());
+    if (!task) throw new UserError('Nie znaleziono zadania. Najpierw użyj szczegoly_projektu.');
+    section = await resolveSection(db, task.project_id, args.sekcja);
+    const target = section?.id ?? null;
+    if ((task.section_id ?? null) !== target) {
+      patch.section_id = target;
+      patch.sort_order = await nextTaskOrder(db, task.project_id, target);
+    }
+  }
+  if (!Object.keys(patch).length) {
+    if (args.sekcja !== undefined) return { zapisano: false, uwaga: `Zadanie już jest w sekcji ${section?.name ?? 'Bez sekcji'}.` };
+    throw new UserError('Nie podano, co zmienić.');
+  }
   const after = await updateRecord(db, 'zmien_zadanie_projektu', 'project_tasks', text(args.id), patch, (b) => `Zadanie w projekcie „${b.title}”: ${statusChange(b, patch)}`);
-  return { zapisano: true, zadanie: taskOut(after, localDate()) };
+  const out = taskOut(after, localDate());
+  return { zapisano: true, zadanie: args.sekcja !== undefined ? clean({ ...out, sekcja: section?.name ?? 'Bez sekcji' }) : out };
 }
 
 // ---------------------------------------------------------------------------
@@ -825,7 +875,7 @@ export const TOOLS = [
   { name: 'szukaj_sprzetu', title: 'Szukaj sprzętu w magazynie', description: 'Sprzęt z magazynu ze statusem i informacją, czy jest wypożyczony. Z parametrem data mówi, czy będzie wolny tego dnia (według terminów zwrotu). Tylko podgląd.', inputSchema: obj({ szukaj: S('Nazwa, marka, model, nr seryjny lub inwentarzowy'), data: S(`Sprawdź dostępność na ten dzień (${DATE})`), limit: N('Ile wyników, domyślnie 20') }, ['szukaj']), annotations: READ, run: searchEquipment },
   { name: 'szukaj_notatek', title: 'Szukaj notatek', description: 'Notatki z modułu Notatki (bez tekstu: ostatnio zmienione).', inputSchema: obj({ szukaj: S('Szukany tekst'), limit: N('Ile wyników, domyślnie 15') }), annotations: READ, run: searchNotes },
   { name: 'lista_projektow', title: 'Lista projektów', description: 'Projekty z modułu Projekty.', inputSchema: obj({ zakres: E(['otwarte', 'wszystkie'], 'Domyślnie otwarte'), szukaj: S('Nazwa lub numer projektu'), limit: N('Ile wyników, domyślnie 30') }), annotations: READ, run: listProjects },
-  { name: 'szczegoly_projektu', title: 'Szczegóły projektu', description: 'Projekt z listą jego zadań.', inputSchema: obj({ id: S(ID) }, ['id']), annotations: READ, run: projectDetails },
+  { name: 'szczegoly_projektu', title: 'Szczegóły projektu', description: 'Projekt z listą jego sekcji i zadań (przy każdym zadaniu nazwa sekcji).', inputSchema: obj({ id: S(ID) }, ['id']), annotations: READ, run: projectDetails },
   { name: 'historia_asystenta', title: 'Historia zmian asystenta', description: 'Ostatnie zmiany w Fixerze wykonane przez asystenta.', inputSchema: obj({ limit: N('Ile wpisów, domyślnie 20') }), annotations: READ, run: activityHistory },
 
   { name: 'dodaj_zadanie', title: 'Dodaj zadanie', description: 'Dodaje zadanie w module Zadania. Przypomnienie (data i godzina) przyjdzie też na Telegram.', inputSchema: obj({ tytul: S('Tytuł zadania'), opis: S('Opis'), termin: S(DATE), przypomnienie: S('Data i godzina przypomnienia, RRRR-MM-DD GG:MM (czas polski)'), priorytet: E(WORK_PRIORITIES, 'Domyślnie Normalny'), kategoria: S('Kategoria, np. Ogólne') }, ['tytul']), annotations: WRITE, run: addTask },
@@ -842,8 +892,8 @@ export const TOOLS = [
   { name: 'zmien_klienta', title: 'Zmień dane klienta', description: 'Poprawia dane klienta (tylko podane pola).', inputSchema: obj({ id: S(ID), nazwa: S('Nazwa'), rodzaj: E(CLIENT_TYPES, 'Rodzaj'), telefon: S('Telefon'), email: S('E-mail'), ulica: S('Ulica'), nr_budynku: S('Numer budynku'), kod_pocztowy: S('Kod pocztowy'), miasto: S('Miasto'), nip: S('NIP'), osoba_kontaktowa: S('Osoba kontaktowa'), uwagi: S('Uwagi (zastępuje dotychczasowe)') }, ['id']), annotations: WRITE, run: updateClient },
   { name: 'dodaj_notatke', title: 'Dodaj notatkę', description: 'Tworzy notatkę w module Notatki.', inputSchema: obj({ tytul: S('Tytuł'), tresc: S('Treść') }, ['tytul']), annotations: WRITE, run: addNote },
   { name: 'dopisz_do_notatki', title: 'Dopisz do notatki', description: 'Dopisuje tekst na końcu istniejącej notatki. Niczego nie kasuje.', inputSchema: obj({ id: S(ID), tresc: S('Tekst do dopisania') }, ['id', 'tresc']), annotations: WRITE, run: appendNote },
-  { name: 'dodaj_zadanie_projektu', title: 'Dodaj zadanie w projekcie', description: 'Dodaje zadanie do projektu.', inputSchema: obj({ projekt_id: S(ID), tytul: S('Tytuł'), opis: S('Opis'), termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Domyślnie Normalny') }, ['projekt_id', 'tytul']), annotations: WRITE, run: addProjectTask },
-  { name: 'zmien_zadanie_projektu', title: 'Zmień zadanie w projekcie', description: 'Zmienia status, termin, priorytet lub tytuł zadania w projekcie.', inputSchema: obj({ id: S(ID), status: E(WORK_STATUSES, 'Status'), termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Priorytet'), tytul: S('Tytuł') }, ['id']), annotations: WRITE, run: updateProjectTask }
+  { name: 'dodaj_zadanie_projektu', title: 'Dodaj zadanie w projekcie', description: 'Dodaje zadanie do projektu, także do wybranej sekcji (nazwy sekcji pokazuje szczegoly_projektu). Bez sekcji = Bez sekcji.', inputSchema: obj({ projekt_id: S(ID), sekcja: S('Nazwa sekcji, np. Oprogramowanie (albo jej id)'), tytul: S('Tytuł'), opis: S('Opis'), termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Domyślnie Normalny') }, ['projekt_id', 'tytul']), annotations: WRITE, run: addProjectTask },
+  { name: 'zmien_zadanie_projektu', title: 'Zmień zadanie w projekcie', description: 'Zmienia status, termin, priorytet lub tytuł zadania w projekcie albo przenosi je do innej sekcji tego projektu.', inputSchema: obj({ id: S(ID), sekcja: S('Przenieś do sekcji o tej nazwie (albo id); pusty tekst = Bez sekcji'), status: E(WORK_STATUSES, 'Status'), termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Priorytet'), tytul: S('Tytuł') }, ['id']), annotations: WRITE, run: updateProjectTask }
 ];
 
 const INSTRUCTIONS = `Fixer to program firmy do wypożyczania i serwisu sprzętu. Odpowiadaj po polsku, krótko.

@@ -6,7 +6,7 @@ Funkcja to jeden plik, żeby dało się go wkleić w edytorze funkcji w panelu S
 ## Co potrafi
 
 - Odczyt: podsumowanie dnia, szukanie wszędzie, zadania, wypożyczenia, serwis, kalendarz, klienci, magazyn (tylko podgląd), notatki, projekty, historia asystenta.
-- Zmiany: zadania (dodaj, zmień, komentarz), wypożyczenia (przedłuż termin, dopisz uwagę), serwis (nowe zlecenie, wpis postępu, status), kalendarz (dodaj, zmień), klienci (dodaj, zmień), notatki (dodaj, dopisz), zadania w projektach (dodaj, zmień).
+- Zmiany: zadania (dodaj, zmień, komentarz), wypożyczenia (przedłuż termin, dopisz uwagę), serwis (nowe zlecenie, wpis postępu, status), kalendarz (dodaj, zmień), klienci (dodaj, zmień), notatki (dodaj, dopisz), zadania w projektach (dodaj, także do wybranej sekcji; zmień, także przenieś do innej sekcji).
 - **Brak usuwania** i brak dostępu do ustawień, użytkowników, uprawnień i kopii zapasowych.
 - Każda zmiana trafia do tabeli `ai_activity_log` (stan przed i po). W programie: Ustawienia → Asystent AI (tylko administrator, tylko odczyt).
 - Przypomnienia na Telegram: poranne podsumowanie (domyślnie od 7:00 czasu polskiego) i przypomnienia z pola „przypomnienie” w zadaniach i zadaniach projektów.

@@ -64,6 +64,7 @@ class Builder {
   lte(col, value) { this.filters.push((r) => r[col] != null && r[col] <= value); return this; }
   gt(col, value) { this.filters.push((r) => r[col] != null && r[col] > value); return this; }
   gte(col, value) { this.filters.push((r) => r[col] != null && r[col] >= value); return this; }
+  is(col, value) { this.filters.push((r) => (r[col] ?? null) === value); return this; }
   in(col, values) { this.filters.push((r) => values.includes(r[col])); return this; }
   ilike(col, pattern) { this.filters.push((r) => likeToRegex(pattern).test(String(r[col] ?? ''))); return this; }
   not(col, op, value) {

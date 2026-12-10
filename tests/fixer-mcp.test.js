@@ -344,3 +344,65 @@ describe('sekrety zapisane w bazie', () => {
     expect((await runReminders(db)).note).toBe('Przypomnienia wyłączone.');
   });
 });
+
+describe('sekcje projektu', () => {
+  const PROJ = '66666666-6666-4666-8666-666666666666';
+  const SEC_HW = '77777777-7777-4777-8777-777777777777';
+  const SEC_SW = '88888888-8888-4888-8888-888888888888';
+  function seedProject() {
+    const db = seed();
+    db.tables.projects.push({ id: PROJ, name: 'Rack Solaris', status: 'W toku', archived: false });
+    db.tables.project_task_sections = [
+      { id: SEC_HW, project_id: PROJ, name: 'Sprzęt', sort_order: 10, created_at: '2026-12-01' },
+      { id: SEC_SW, project_id: PROJ, name: 'Oprogramowanie', sort_order: 20, created_at: '2026-12-01' }
+    ];
+    db.tables.project_tasks.push(
+      { id: 'pt1', project_id: PROJ, section_id: SEC_HW, title: 'Szafa', status: 'Do zrobienia', sort_order: 10, archived: false },
+      { id: 'pt2', project_id: PROJ, section_id: SEC_SW, title: 'Instalacja', status: 'Do zrobienia', sort_order: 30, archived: false }
+    );
+    return db;
+  }
+
+  it('szczegoly_projektu pokazuje sekcje i sekcję przy zadaniu', async () => {
+    const { data } = await call(seedProject(), 'szczegoly_projektu', { id: PROJ });
+    expect(data.sekcje).toEqual([
+      { id: SEC_HW, nazwa: 'Sprzęt', zadan: 1 },
+      { id: SEC_SW, nazwa: 'Oprogramowanie', zadan: 1 }
+    ]);
+    expect(data.zadania.map((t) => t.sekcja)).toEqual(['Sprzęt', 'Oprogramowanie']);
+  });
+
+  it('dodaje zadanie na koniec wskazanej sekcji (nazwa bez względu na wielkość liter)', async () => {
+    const db = seedProject();
+    const { data } = await call(db, 'dodaj_zadanie_projektu', { projekt_id: PROJ, sekcja: 'oprogramowanie', tytul: 'Licencje' });
+    expect(data.zadanie.sekcja).toBe('Oprogramowanie');
+    const row = db.tables.project_tasks.find((t) => t.title === 'Licencje');
+    expect(row.section_id).toBe(SEC_SW);
+    expect(row.sort_order).toBe(40);
+    expect(db.tables.ai_activity_log.at(-1).summary).toBe('Nowe zadanie w projekcie Rack Solaris (sekcja Oprogramowanie): Licencje');
+  });
+
+  it('bez sekcji działa jak dotąd, a nieznana sekcja daje listę dostępnych', async () => {
+    const db = seedProject();
+    await call(db, 'dodaj_zadanie_projektu', { projekt_id: PROJ, tytul: 'Luźne' });
+    expect(db.tables.project_tasks.find((t) => t.title === 'Luźne').section_id).toBeNull();
+    const bad = await call(db, 'dodaj_zadanie_projektu', { projekt_id: PROJ, sekcja: 'Sieć', tytul: 'X' });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toContain('Sprzęt, Oprogramowanie');
+    expect(db.tables.project_tasks.find((t) => t.title === 'X')).toBeUndefined();
+  });
+
+  it('przenosi zadanie do innej sekcji i do Bez sekcji', async () => {
+    const db = seedProject();
+    const { data } = await call(db, 'zmien_zadanie_projektu', { id: 'pt1', sekcja: 'Oprogramowanie' });
+    expect(data.zadanie.sekcja).toBe('Oprogramowanie');
+    const row = db.tables.project_tasks.find((t) => t.id === 'pt1');
+    expect(row.section_id).toBe(SEC_SW);
+    expect(row.sort_order).toBe(40);
+    expect(db.tables.ai_activity_log.at(-1).summary).toBe('Zadanie w projekcie „Szafa”: sekcja');
+    await call(db, 'zmien_zadanie_projektu', { id: 'pt1', sekcja: '' });
+    expect(row.section_id).toBeNull();
+    const same = await call(db, 'zmien_zadanie_projektu', { id: 'pt2', sekcja: 'Oprogramowanie' });
+    expect(same.data.zapisano).toBe(false);
+  });
+});
