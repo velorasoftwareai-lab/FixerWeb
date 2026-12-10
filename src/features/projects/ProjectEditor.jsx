@@ -437,7 +437,6 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
             return <div key={sid} className="project-section-block">
               <div
                 className="project-section-toggle"
-                title="Kliknij prawym przyciskiem, aby otworzyć menu sekcji"
                 onClick={() => toggleSectionCollapse(sid)}
                 onContextMenu={(e) => openSectionMenu(e, section)}
               >

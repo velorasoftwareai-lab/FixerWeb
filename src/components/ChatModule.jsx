@@ -1067,7 +1067,7 @@ export default function ChatModule({
       <div className="chat-sidebar-section chat-contacts-section">
         <h3>Osoby</h3>
         <div className="chat-contacts-list">
-          {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => { setSelectedContactId(user.id); openConversationWithContact(user); }} title="Kliknij, aby napisać">
+          {contacts.map((user) => <button key={user.id} type="button" className={`chat-conversation chat-contact ${selectedContactId === user.id ? 'active' : ''}`} onClick={() => { setSelectedContactId(user.id); openConversationWithContact(user); }}>
             <span className="chat-conversation-user">
               <span className="chat-user-avatar" style={{ '--chat-user-color': user.user_color || '#2563EB', '--chat-user-text-color': getReadableAvatarTextColor(user.user_color) }}>{getChatInitial(user)}</span>
               <span>{getChatUserDisplayName(user)}</span>

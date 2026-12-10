@@ -720,7 +720,6 @@ function TaskTitleInput({ value, onChange, readOnly = false }) {
     onChange={(event) => onChange(event.target.value)}
     placeholder="Nazwa zadania"
     aria-label="Nazwa zadania"
-    title="Kliknij, aby zmienić nazwę"
   />;
 }
 
