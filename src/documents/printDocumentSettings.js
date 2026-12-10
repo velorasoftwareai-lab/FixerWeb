@@ -194,6 +194,49 @@ export const PRINT_DOCUMENT_KINDS = [
   }
 ];
 
+// Pojedyncze elementy, które można ukryć na wydruku (pola paska informacji, ramki stron,
+// podpisy, kolumny mniejszych tabel). Szablon zostaje ten sam, znika tylko wybrany element.
+const COMMON_HIDEABLE = [
+  { title: 'Strony i podpisy', items: [['party.left', 'Ramka firmy'], ['party.right', 'Ramka klienta'], ['sig.left', 'Podpis po lewej'], ['sig.right', 'Podpis po prawej']] }
+];
+const SERVICE_DEVICE_COLUMNS = [['device.name', 'Urządzenie'], ['device.brandModel', 'Marka / model'], ['device.serial', 'Nr seryjny']];
+
+export const PRINT_DOCUMENT_HIDEABLE = {
+  rentalAgreement: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.start', 'Wydanie'], ['fact.planned', 'Planowany zwrot'], ['fact.days', 'Liczba dni'], ['fact.deposit', 'Kaucja / rozliczenie']] }
+  ],
+  issueProtocol: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.agreement', 'Do umowy'], ['fact.start', 'Data wydania'], ['fact.planned', 'Planowany zwrot'], ['fact.operator', 'Wydał']] }
+  ],
+  returnProtocol: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.agreement', 'Do umowy'], ['fact.returnDate', 'Data zwrotu'], ['fact.late', 'Po terminie'], ['fact.operator', 'Przyjął'], ['fact.scope', 'Zwrot (całość / częściowy)']] },
+    { title: 'Kolumny tabeli „Sprzęt pozostający u klienta”', items: [['remaining.lp', 'Lp.'], ['remaining.name', 'Nazwa'], ['remaining.serial', 'Nr seryjny'], ['remaining.planned', 'Termin zwrotu']] }
+  ],
+  serviceIntake: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.operator', 'Przyjął'], ['fact.accepted', 'Data przyjęcia'], ['fact.planned', 'Planowany termin'], ['fact.claimType', 'Typ zgłoszenia']] },
+    { title: 'Kolumny tabeli urządzenia', items: [...SERVICE_DEVICE_COLUMNS, ['device.accessories', 'Akcesoria']] }
+  ],
+  serviceRelease: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.operator', 'Wydał'], ['fact.accepted', 'Przyjęto'], ['fact.released', 'Wydano'], ['fact.toPay', 'Do zapłaty']] },
+    { title: 'Kolumny tabeli urządzenia', items: SERVICE_DEVICE_COLUMNS },
+    { title: 'Kolumny tabeli kosztów', items: [['cost.lp', 'Lp.'], ['cost.name', 'Pozycja'], ['cost.amount', 'Kwota']] }
+  ],
+  serviceEstimate: [
+    { title: 'Pasek informacji pod nagłówkiem', items: [['fact.order', 'Zlecenie'], ['fact.operator', 'Sporządził'], ['fact.status', 'Status'], ['fact.total', 'Razem']] },
+    { title: 'Kolumny tabeli urządzenia', items: SERVICE_DEVICE_COLUMNS },
+    { title: 'Kolumny pozycji kosztorysu', items: [['cost.lp', 'Lp.']] }
+  ]
+};
+
+export function getHideableGroups(kindId) {
+  return [...(PRINT_DOCUMENT_HIDEABLE[kindId] ?? []), ...COMMON_HIDEABLE];
+}
+
+export function normalizeHiddenElements(kindId, value) {
+  const allowed = getHideableGroups(kindId).flatMap((group) => group.items.map(([key]) => key));
+  return Object.fromEntries(allowed.filter((key) => value?.[key] === true).map((key) => [key, true]));
+}
+
 export const PRINT_DOCUMENT_KIND_IDS = PRINT_DOCUMENT_KINDS.map((kind) => kind.id);
 
 export function getPrintDocumentKind(kindId) {
@@ -234,7 +277,8 @@ export function normalizePrintDocumentConfig(kindId, value = {}) {
     rightParty: cleanText(value.rightParty, defaults.rightParty),
     signatureLeft: cleanText(value.signatureLeft, defaults.signatureLeft),
     signatureRight: cleanText(value.signatureRight, defaults.signatureRight),
-    sections
+    sections,
+    hidden: normalizeHiddenElements(kind.id, value?.hidden)
   };
   if (kind.hasColumns) {
     config.columns = Object.fromEntries(EQUIPMENT_COLUMN_OPTIONS.map(({ key }) => [key, value?.columns?.[key] ?? defaults.columns[key] ?? false]));
