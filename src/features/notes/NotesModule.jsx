@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Copy, FilePlus2, FolderOpen, Palette, Pin, PinOff, Plus, StickyNote, Trash2, List, Columns3 } from 'lucide-react';
 import { ContextMenu, copyToClipboard } from '../../shared/ContextMenu.jsx';
 import { AppButton, AppInput, SaveStatusIndicator, FormField, EmptyState, AppSearchInput } from '../../design-system';
-import { createNote, deleteNote, fetchNotes, NOTE_COLORS, NOTE_STATUSES, reorderNotes, updateNote } from '../../services/notesService';
+import { createNote, deleteNote, fetchNotes, NOTE_STATUSES, reorderNotes, updateNote } from '../../services/notesService';
 import NoteRichTextEditor from '../../components/NoteRichTextEditor.jsx';
 import { noteContentPreviewText, noteMatchesSearch } from '../../utils/noteContent.js';
 import { NOTES_TABLE_KEY } from '../../app/storageKeys.js';
@@ -13,45 +13,24 @@ import { ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
 import { useStoredState } from '../../shared/storage.js';
 import { humanizeError } from '../../shared/validation.js';
 import { useMediaQuery } from '../../shared/useMediaQuery.js';
+import { ItemColorPicker } from '../../shared/ItemColorPicker.jsx';
+import { APP_COLOR_PALETTE, toPaletteColor } from '../../shared/colorPalette.js';
 
 // Telefon i tablet (menu ☰): notatka otwiera się na pełnym ekranie zamiast panelu z boku.
 export const NOTES_FULLSCREEN_QUERY = '(max-width: 1024px)';
 
 export function NoteColorPicker({ value, onChange, disabled = false }) {
-  const legacyColors = {
-    default: '#64748B',
-    blue: '#3B82F6',
-    green: '#22C55E',
-    yellow: '#EAB308',
-    orange: '#F97316',
-    red: '#EF4444',
-    purple: '#A855F7',
-    gray: '#64748B'
-  };
-  const normalizedValue = /^#[0-9a-f]{6}$/i.test(String(value ?? ''))
-    ? String(value).toUpperCase()
-    : legacyColors[value] ?? legacyColors.default;
-  return <input
-    type="color"
-    className="system-color-input"
-    value={normalizedValue}
-    onChange={(event) => onChange?.(event.target.value.toUpperCase())}
-    disabled={disabled}
-    aria-label="Wybierz kolor notatki"
-    title="Wybierz kolor notatki"
-  />;
+  return <ItemColorPicker value={value} onChange={(color) => onChange?.(color || 'default')} disabled={disabled} label="Kolor notatki" />;
 }
 
+// Kolor notatki = pasek z lewej (lista i karty), zawsze z zestawu kolorów programu.
 export function noteColorClass(noteColor, prefix) {
-  if (/^#[0-9a-f]{6}$/i.test(String(noteColor ?? ''))) return `${prefix}-custom`;
-  const color = NOTE_COLORS.some((item) => item.id === noteColor) ? noteColor : 'default';
-  return `${prefix}-${color}`;
+  return toPaletteColor(noteColor) ? `${prefix}-custom` : `${prefix}-default`;
 }
 
 export function noteColorStyle(noteColor) {
-  return /^#[0-9a-f]{6}$/i.test(String(noteColor ?? ''))
-    ? { '--note-accent': String(noteColor).toUpperCase() }
-    : undefined;
+  const color = toPaletteColor(noteColor);
+  return color ? { '--note-accent': color } : undefined;
 }
 
 export function NoteDetailsPanel({ note, collapsed, fullscreen = false, width, onResizeStart, onToggleCollapse, onSave, onDelete, onRegisterSave, onColorPreview, busy = false }) {
@@ -436,7 +415,7 @@ export function NotatkiModule({ isActive = false }) {
   };
   const noteQuickItems = (note) => [
     { key: 'pin', label: note.pinned ? 'Odepnij' : 'Przypnij', icon: note.pinned ? PinOff : Pin, separator: true, onClick: () => patchNote(note, { pinned: !note.pinned }) },
-    { key: 'color', label: 'Kolor', icon: Palette, items: NOTE_COLORS.map((color) => ({ key: `color:${color.id}`, label: color.label, active: (note.note_color ?? 'default') === color.id, onClick: () => patchNote(note, { note_color: color.id }) })) }
+    { key: 'color', label: 'Kolor', icon: Palette, items: [{ id: 'default', label: 'Bez koloru', color: 'default' }, ...APP_COLOR_PALETTE].map((color) => ({ key: `color:${color.id}`, label: color.label, active: (toPaletteColor(note.note_color) ?? 'default') === color.color, onClick: () => patchNote(note, { note_color: color.color }) })) }
   ];
   const noteMenuTitle = (note) => ({ title: String(note.title ?? '').trim() || 'Notatka bez tytułu', subtitle: [note.pinned ? 'Przypięta' : 'Notatka', note.updated_at ? `zmieniona ${formatDashboardDate(note.updated_at)}` : ''].filter(Boolean).join(' · ') });
   const noteCopyText = (note) => noteContentPreviewText(note.content);

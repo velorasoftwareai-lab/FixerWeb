@@ -68,12 +68,20 @@ Kolor zawsze znaczy to samo:
 | `success` | zielony | dostępny, zwrócone, gotowe, zapisano |
 | `warning` | żółty | zwrot dziś, czeka na części, uwaga |
 | `danger` | czerwony | po terminie, uszkodzony, błąd |
-| `info` | fioletowy | wydane, w toku, informacja |
+| `info` | niebieski | wydane, w toku, informacja |
 | `neutral` | szary | archiwum, brak |
 
 - Status w tabeli lub kartotece: `StatusPill` (`tone` albo automatycznie z nazwy).
 - Komunikat: `AppNotice variant="info|success|warning|error"`.
 - Kolor akcentu (granatowy) **nie** jest kolorem statusu — tylko akcje i zaznaczenie.
+
+## 4a. Kolory oznaczeń (statusy, notatki, projekty, sekcje)
+
+- Jeden zestaw kolorów dla całego programu: `src/shared/colorPalette.js` (niebieski, zielony, żółty, pomarańczowy, czerwony, szary, jasnoszary). Bez fioletu, indygo, turkusu i różu.
+- Znaczenie statusu: szary = nowe / nieruszone, niebieski = w trakcie, pomarańczowy = czeka / wstrzymane, zielony = gotowe / zakończone, czerwony = problem, jasnoszary = zamknięte.
+- Wybór koloru rekordu tylko `ItemColorPicker` (`src/shared/ItemColorPicker.jsx`), bez własnego koloru spoza zestawu. Stare, dowolne kolory z bazy są pokazywane jako najbliższy kolor z zestawu (`toPaletteColor`), dane się nie zmieniają.
+- Kolor rekordu pokazuje jeden znacznik: pasek 3 px z lewej (lista, karty, telefon). Status pokazuje tylko etykieta `StatusPill`; strzałka zmiany statusu jest w środku etykiety.
+- Inicjały osoby: `getMemberInitials` (jedno słowo → 1 litera, imię i nazwisko → 2), wszędzie tak samo.
 
 ## 5. Odstępy, zaokrąglenia, kolory
 

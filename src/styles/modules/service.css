@@ -166,9 +166,15 @@
 .service-status-trigger:hover .ds-status-pill{
   opacity:.8;
 }
+.service-status-trigger .ds-status-pill{
+  gap:3px;
+}
+/* Strzałka wyboru statusu jest w środku etykiety, w jej kolorze. */
 .service-status-chevron{
-  color:var(--fw-color-text-muted);
+  color:currentColor;
+  opacity:.75;
   flex-shrink:0;
+  margin-right:-2px;
 }
 .service-status-dropdown{
   position:fixed;
@@ -246,7 +252,7 @@
   color:#13265a;
 }
 .app-shell.theme-light .service-status-chevron{
-  color:var(--fw-color-text-muted);
+  color:currentColor;
 }
 .service-record-section{
   background:rgba(15,23,42,.38);

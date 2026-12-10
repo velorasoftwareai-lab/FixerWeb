@@ -45,8 +45,7 @@ export function ServiceStatusCell({ value, statuses, onStatusChange }) {
   return (
     <div className="service-status-cell" onClick={(e) => e.stopPropagation()}>
       <button ref={triggerRef} type="button" className="service-status-trigger" onClick={openDropdown}>
-        <StatusPill value={value} />
-        <ChevronDown size={11} className="service-status-chevron" />
+        <StatusPill value={value} trailing={<ChevronDown size={12} className="service-status-chevron" aria-hidden="true" />} />
       </button>
       {open && createPortal(
         <div ref={dropRef} className={`service-status-dropdown${dropTheme ? ` ${dropTheme}` : ''}`} style={{ top: dropPos.top, left: dropPos.left }} onClick={(e) => e.stopPropagation()}>

@@ -5,22 +5,16 @@ import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AppInput, ButtonPrimary, ButtonSecondary, ModalFrame, FormField } from '../../design-system';
 import { normalizeAccentColor } from '../../services/projectsService';
 import { channelToLinear, hexToRgb } from '../../app/uiTheme.js';
+import { ItemColorPicker } from '../../shared/ItemColorPicker.jsx';
+import { APP_COLOR_PALETTE, toPaletteColor } from '../../shared/colorPalette.js';
 
+// Kolor projektu zawsze z zestawu kolorów programu (stare dowolne kolory → najbliższy z zestawu).
 export function resolveProjectAccentColor(project) {
-  return normalizeAccentColor(project?.accent_color);
+  return toPaletteColor(normalizeAccentColor(project?.accent_color));
 }
 
 export function ProjectColorPicker({ value, onChange, disabled = false }) {
-  const selectedColor = normalizeAccentColor(value) ?? '#64748B';
-  return <input
-    type="color"
-    className="system-color-input"
-    value={selectedColor}
-    onChange={(event) => onChange?.(event.target.value.toUpperCase())}
-    disabled={disabled}
-    aria-label="Wybierz kolor projektu"
-    title="Wybierz kolor projektu"
-  />;
+  return <ItemColorPicker value={value} onChange={(color) => onChange?.(color || '')} disabled={disabled} label="Kolor projektu" />;
 }
 
 export function ProjectTableTitle({ project, title, titleClassName = '' }) {
@@ -37,13 +31,13 @@ export function WorkTypeBadge({ type }) {
 }
 
 export const PROJECT_SECTION_TYPE_ACCENTS = {
-  equipment: '#14B8A6',
-  tasks: '#8B5CF6'
+  equipment: '#22C55E',
+  tasks: '#3B82F6'
 };
 
 export const PROJECT_SECTION_NEUTRAL_ACCENTS = {
-  default: '#475569',
-  unsectioned: '#64748B'
+  default: '#64748B',
+  unsectioned: '#94A3B8'
 };
 
 export const PROJECT_SECTION_TYPE_MATCHERS = [
@@ -68,7 +62,7 @@ export function getDefaultProjectSectionAccentColor(sectionName, options = {}) {
 }
 
 export function resolveSectionHeaderColor(section, options = {}) {
-  const stored = normalizeAccentColor(section?.header_color);
+  const stored = toPaletteColor(normalizeAccentColor(section?.header_color));
   if (stored) return stored;
   return getDefaultProjectSectionAccentColor(section?.name ?? section, options);
 }
@@ -101,17 +95,10 @@ export function getProjectSectionHeadStyle(section, colorTheme = 'dark', options
   };
 }
 
-export const PROJECT_SECTION_COLOR_PRESETS = [
-  { color: '#14B8A6', label: 'Sprzęt' },
-  { color: '#8B5CF6', label: 'Zadania' },
-  { color: '#3B82F6', label: 'Niebieski' },
-  { color: '#22C55E', label: 'Zielony' },
-  { color: '#F97316', label: 'Pomarańczowy' },
-  { color: '#F43F5E', label: 'Różowy' },
-  { color: '#64748B', label: 'Neutralny' }
-];
+// Kolory sekcji = ten sam zestaw co notatki, projekty i statusy.
+export const PROJECT_SECTION_COLOR_PRESETS = APP_COLOR_PALETTE.map((item) => ({ color: item.color, label: item.label }));
 
-export function clampProjectSectionMenuPosition(x, y, menuWidth = 232, menuHeight = 248) {
+export function clampProjectSectionMenuPosition(x, y, menuWidth = 280, menuHeight = 248) {
   const margin = 12;
   const maxX = Math.max(margin, window.innerWidth - menuWidth - margin);
   const maxY = Math.max(margin, window.innerHeight - menuHeight - margin);
@@ -196,26 +183,7 @@ export function ProjectSectionContextMenu({
 
   if (!section) return null;
   const currentColor = resolveSectionHeaderColor(section);
-  const isCustomColor = !PROJECT_SECTION_PRESET_COLORS.includes(currentColor);
   const position = clampProjectSectionMenuPosition(x, y);
-
-  const handleColorPickStart = (event) => {
-    event.stopPropagation();
-    colorPickActiveRef.current = true;
-  };
-
-  const handleColorPickChange = (event) => {
-    event.stopPropagation();
-    const color = normalizeAccentColor(event.target.value);
-    colorPickActiveRef.current = false;
-    if (color) onChangeColor(color);
-  };
-
-  const handleColorPickEnd = () => {
-    window.setTimeout(() => {
-      colorPickActiveRef.current = false;
-    }, 250);
-  };
 
   const runAction = (action) => {
     onClose?.();
@@ -252,24 +220,6 @@ export function ProjectSectionContextMenu({
               aria-pressed={isActive}
             />;
           })}
-          <label
-            className={`project-section-color-add${isCustomColor ? ' is-active' : ''}`}
-            style={isCustomColor ? { '--project-section-color-add-accent': currentColor } : undefined}
-            title="Własny kolor"
-            onMouseDown={handleColorPickStart}
-          >
-            <Plus size={14} aria-hidden="true" />
-            <input
-              type="color"
-              className="project-section-color-input"
-              value={currentColor}
-              onClick={handleColorPickStart}
-              onFocus={handleColorPickStart}
-              onChange={handleColorPickChange}
-              onBlur={handleColorPickEnd}
-              aria-label="Wybierz własny kolor paska"
-            />
-          </label>
         </div>
       </div>}
 
