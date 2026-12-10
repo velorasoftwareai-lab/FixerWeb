@@ -40,14 +40,23 @@ export const RENTAL_SELECTED_EQUIPMENT_COLUMNS = [
 ];
 
 export const RENTAL_EXPANDED_ITEMS_COLUMNS = [
-  { key: 'item_type', label: 'Typ' },
-  { key: 'name', label: 'Nazwa', renderCell: (row) => <strong title={row.name}>{row.name}</strong> },
-  { key: 'brand', label: 'Marka' },
-  { key: 'model', label: 'Model' },
-  { key: 'serial', label: 'Numer seryjny' },
-  { key: 'code_display', label: 'Kod / nr inw.' },
-  { key: 'status', label: 'Status' }
+  { key: 'item_type', label: 'Typ', align: 'left' },
+  { key: 'name', label: 'Nazwa', align: 'left', renderCell: (row) => <span title={row.name}>{row.name}</span> },
+  { key: 'brand', label: 'Marka', align: 'left' },
+  { key: 'model', label: 'Model', align: 'left' },
+  { key: 'serial', label: 'Numer seryjny', align: 'left' },
+  { key: 'code_display', label: 'Kod / nr inw.', align: 'left' },
+  { key: 'status', label: 'Status', align: 'left', renderCell: (row) => row.status === 'Zwrócony' ? <span className="rental-item-status-returned">{row.status}</span> : <StatusPill value={row.status} /> }
 ];
+
+const RENTAL_EXPANDED_ALWAYS_VISIBLE = new Set(['name', 'status']);
+
+export function getRentalExpandedItemColumns(rows = []) {
+  return RENTAL_EXPANDED_ITEMS_COLUMNS.filter((column) => RENTAL_EXPANDED_ALWAYS_VISIBLE.has(column.key) || rows.some((row) => {
+    const value = String(row[column.key] ?? '').trim();
+    return value && value !== '—';
+  }));
+}
 
 export function formatRentalStatus(status) {
   if (status === 'partially_returned') return 'Częściowo zwrócone';

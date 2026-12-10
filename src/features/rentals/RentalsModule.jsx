@@ -13,7 +13,7 @@ import { RentalEditor } from './RentalEditor.jsx';
 import { RentalReturnModal } from './RentalReturnModal.jsx';
 import { buildRentalExpandedItemRows, canCreateRentalAgreement } from './rentalAgreement.js';
 import { findUnavailableRentalEquipment, getEquipmentUnavailableForRentalMessage } from './rentalAvailability.js';
-import { RENTALS_TABLE_COLUMNS, RENTALS_TABLE_KEY, RENTAL_EXPANDED_ITEMS_COLUMNS, RENTAL_EXPANDED_ITEMS_TABLE_KEY, formatRentalStatus, getLocalIsoDate, getRentalItemBrand, getRentalItemModel, getRentalOverdueDays, summarizeDistinctValues } from './rentalHelpers.jsx';
+import { RENTALS_TABLE_COLUMNS, RENTALS_TABLE_KEY, RENTAL_EXPANDED_ITEMS_TABLE_KEY, getRentalExpandedItemColumns, formatRentalStatus, getLocalIsoDate, getRentalItemBrand, getRentalItemModel, getRentalOverdueDays, summarizeDistinctValues } from './rentalHelpers.jsx';
 import { buildManualRentalItems, buildRentalItemsFromEquipmentSelection, getRentalBaseItems, getRentalItemEquipmentId } from './rentalMoney.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
@@ -346,6 +346,7 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     const rental = row._rental ?? row;
     const items = rental.rental_items ?? [];
     if (!items.length) return <div className="expanded-set-empty">Brak pozycji w wypożyczeniu.</div>;
+    const itemRows = buildRentalExpandedItemRows(items);
     return <div className="expanded-set-panel">
       <div className="expanded-set-header"><strong>Pozycje wypożyczenia</strong><span>{items.length} pozycji</span></div>
       <DataTable
@@ -353,8 +354,8 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
         showLpColumn={false}
         enableSelectionActions={false}
         storageKey={RENTAL_EXPANDED_ITEMS_TABLE_KEY}
-        columns={RENTAL_EXPANDED_ITEMS_COLUMNS}
-        rows={buildRentalExpandedItemRows(items)}
+        columns={getRentalExpandedItemColumns(itemRows)}
+        rows={itemRows}
       />
     </div>;
   };
