@@ -44,7 +44,7 @@ export function ServiceStatusCell({ value, statuses, onStatusChange }) {
 
   return (
     <div className="service-status-cell" onClick={(e) => e.stopPropagation()}>
-      <button ref={triggerRef} type="button" className="service-status-trigger" onClick={openDropdown} title="Kliknij, aby zmienić status">
+      <button ref={triggerRef} type="button" className="service-status-trigger" onClick={openDropdown}>
         <StatusPill value={value} />
         <ChevronDown size={11} className="service-status-chevron" />
       </button>
