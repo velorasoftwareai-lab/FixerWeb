@@ -125,6 +125,12 @@
 .notes-list-panel .notes-board.notes-board-two-columns{
   grid-template-columns:repeat(2,minmax(0,1fr));
 }
+.notes-list-panel .notes-board.notes-board-single-column{
+  grid-template-columns:minmax(0,1fr);
+}
+.notes-board-single-column .notes-board-column-list{
+  grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+}
 .notes-module-page{
   --notes-color-blue:#6b86d9;
   --notes-color-green:#4ade80;
@@ -155,6 +161,9 @@
   color:var(--fw-color-text-soft);
 }
 .notes-board-column header strong{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
   font-size:var(--fw-text-sm);
   font-weight:600;
   line-height:1.2;
@@ -177,7 +186,9 @@
 }
 .notes-board-card{
   position:relative;
-  display:grid;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
   gap:5px;
   width:100%;
   padding:11px 11px 9px;
@@ -193,9 +204,9 @@
   content:'';
   position:absolute;
   top:0;
+  bottom:0;
   left:0;
-  right:0;
-  height:3px;
+  width:3px;
   pointer-events:none;
 }
 .notes-card-color-default::before{
@@ -218,8 +229,15 @@
   color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   line-height:1.4;
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:3;
+  overflow:hidden;
 }
 .notes-board-card em{
+  margin-top:auto;
   color:var(--fw-color-text-muted);
   font-size:var(--fw-text-xs);
   font-style:normal;
@@ -285,7 +303,8 @@
 .notes-details-panel .notes-details-footer{
   flex:0 0 auto;
   margin-top:auto;
-  padding-top:8px;
+  padding-top:var(--fw-gap-3);
+  border-top:1px solid var(--fw-color-border);
 }
 .notes-details-panel .notes-details-meta-grid{
   display:grid;
@@ -318,15 +337,15 @@
 }
 .notes-details-panel .notes-details-actions{
   display:flex;
-  justify-content:flex-end;
+  justify-content:flex-start;
   align-items:center;
   gap:10px;
   width:100%;
 }
 .notes-save-status{
-  flex:1 1 auto;
+  flex:0 1 auto;
   min-width:0;
-  margin-right:auto;
+  margin-left:auto;
 }
 .notes-pin-indicator{
   display:inline-flex;
@@ -414,7 +433,6 @@
 .app-shell.theme-light .notes-board-card.is-selected{
   background:var(--fw-color-primary-soft);
   border-color:rgba(30, 58, 138,.28);
-  box-shadow:inset 3px 0 0 rgba(30, 58, 138,.55);
 }
 .app-shell.theme-light .notes-details-panel .project-details-toolbar .project-icon-action.is-active{
   color:var(--fw-color-primary-2);
@@ -775,4 +793,49 @@
 }
 .notes-module-page.notes-fullscreen-layout .notes-view-switch button{
   white-space:nowrap;
+}
+
+/* Nagłówek panelu notatki jak w innych oknach: mały napis „NOTATKA” nad tytułem, bez tła,
+   przycisk zwijania w prawym górnym rogu (jak zamykanie okna). */
+.app-shell .notes-details-panel .project-details-header.notes-details-header{
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:flex-start;
+  column-gap:var(--fw-gap-3);
+  margin:0 10px;
+  padding:var(--fw-gap-3) 0;
+  background:transparent;
+  border-bottom:1px solid var(--fw-color-border);
+}
+.app-shell .notes-details-header .notes-details-heading{
+  min-width:0;
+}
+.app-shell .notes-details-header .notes-details-eyebrow{
+  display:block;
+  margin:0 0 3px;
+  color:var(--fw-color-text-muted);
+  font-size:var(--fw-text-xs);
+  font-weight:var(--fw-weight-medium);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.app-shell .notes-details-header .notes-details-heading strong{
+  color:var(--fw-color-text-strong);
+  font-size:var(--fw-text-xl);
+  font-weight:700;
+  line-height:1.25;
+}
+.app-shell .notes-details-header .notes-details-heading strong + span{
+  margin-top:var(--fw-gap-1);
+  color:var(--fw-color-text-muted);
+  font-size:var(--fw-text-sm);
+}
+.notes-board-column header strong svg{
+  flex:0 0 auto;
+  color:var(--fw-color-text-muted);
+}
+/* Jeden znacznik na karcie: kolor notatki = pasek z lewej (jak w widoku Lista),
+   wybrana karta = tło i obramowanie, bez drugiego paska. */
+.app-shell .notes-list-panel .notes-board .notes-board-card.is-selected{
+  box-shadow:none;
+  border-color:var(--fw-color-primary-border);
 }
