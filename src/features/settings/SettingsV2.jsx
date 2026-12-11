@@ -27,6 +27,7 @@ import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_SOURCES, DEFAULT_CALENDAR
 import { DEFAULT_CLIENT_TYPES, getClientTypes, saveClientTypes } from '../clients/clientTypes.js';
 import { formatDocumentAddressLines } from '../rentals/rentalAgreement.js';
 import { DictionaryEditor } from './DictionaryEditor.jsx';
+import { DICTIONARY_RECORD_TARGETS, renameDictionaryValueInRecords } from '../../services/dictionaryRenameService';
 import { DocumentTemplatesPanel } from './DocumentTemplatesPanel.jsx';
 import { StyleGuidePanel } from './StyleGuidePanel.jsx';
 import { DEFAULT_COMPANY_PROFILE, getCompanyProfile, isEmptyCompanyProfile, persistCompanyProfile, saveCompanyProfile } from './companyProfile.js';
@@ -187,15 +188,15 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
 
   const resetOrganizerCategoryItems = async () => {
     setConfirmDialog({
-      title: 'Przywróć kategorie zadań',
-      message: 'Przywrócić domyślną listę kategorii?',
-      confirmLabel: 'Przywróć',
+      title: 'Pozycje domyślne',
+      message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.',
+      confirmLabel: 'Dodaj',
       cancelLabel: 'Anuluj',
       variant: 'warning',
       onConfirm: async () => {
         setConfirmDialog(null);
         const { error } = await resetOrganizerCategories();
-        if (error) { setNotice(`Nie udało się przywrócić domyślnych kategorii: ${error.message}`); return; }
+        if (error) { setNotice(`Nie udało się dodać pozycji domyślnych: ${error.message}`); return; }
         await loadOrganizerSettings();
       }
     });
@@ -467,21 +468,33 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     }
   };
 
-  const saveConfigDictionaryState = (next) => {
+  // Słowniki konfiguracyjne (stany techniczne, typy wypożyczeń, stany zwrotu) są zapisywane
+  // w bazie (app_settings, klucz config_dictionaries), wspólne dla wszystkich urządzeń.
+  const saveConfigDictionaryState = async (next) => {
     const saved = saveConfigDictionaries(next);
     setConfigDictionaries(saved);
+    try {
+      await persistAppSetting(APP_SETTING_KEYS.configDictionaries, saved);
+    } catch (error) {
+      const message = `Nie udało się zapisać słownika w bazie: ${error?.message || 'błąd połączenia'}`;
+      setNotice(message);
+      throw new Error(message);
+    }
   };
 
   const resetConfigDictionary = (key) => {
     setConfirmDialog({
-      title: 'Przywróć listę',
-      message: 'Przywrócić domyślną listę?',
-      confirmLabel: 'Przywróć',
+      title: 'Pozycje domyślne',
+      message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.',
+      confirmLabel: 'Dodaj',
       cancelLabel: 'Anuluj',
       variant: 'warning',
       onConfirm: () => {
         setConfirmDialog(null);
-        saveConfigDictionaryState({ ...configDictionaries, [key]: DEFAULT_CONFIG_DICTIONARIES[key].map((name) => ({ name, active: true })) });
+        const list = normalizeConfigDictionary(key, configDictionaries[key]);
+        const lower = new Set(list.map((item) => item.name.toLocaleLowerCase('pl')));
+        const missing = DEFAULT_CONFIG_DICTIONARIES[key].filter((name) => !lower.has(name.toLocaleLowerCase('pl')));
+        saveConfigDictionaryState({ ...configDictionaries, [key]: [...list, ...missing.map((name) => ({ name, active: true }))] }).catch(() => {});
       }
     });
   };
@@ -607,15 +620,15 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
 
   const resetEquipmentDictionary = async (type) => {
     setConfirmDialog({
-      title: 'Przywróć listę',
-      message: 'Przywrócić domyślną listę?',
-      confirmLabel: 'Przywróć',
+      title: 'Pozycje domyślne',
+      message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.',
+      confirmLabel: 'Dodaj',
       cancelLabel: 'Anuluj',
       variant: 'warning',
       onConfirm: async () => {
         setConfirmDialog(null);
         const { error } = await resetEquipmentDictionaryRecords(type);
-        if (error) { setNotice('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.'); return; }
+        if (error) { setNotice(`Nie udało się zapisać ustawienia: ${error.message}`); return; }
         await loadEquipmentSettings();
       }
     });
@@ -667,18 +680,27 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
 
   const resetServiceDictionary = async (type) => {
     setConfirmDialog({
-      title: 'Przywróć listę',
-      message: 'Przywrócić domyślną listę?',
-      confirmLabel: 'Przywróć',
+      title: 'Pozycje domyślne',
+      message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.',
+      confirmLabel: 'Dodaj',
       cancelLabel: 'Anuluj',
       variant: 'warning',
       onConfirm: async () => {
         setConfirmDialog(null);
         const { error } = await resetServiceDictionaryRecords(type);
-        if (error) { setNotice(`Nie udało się przywrócić domyślnych ustawień Serwisu w Supabase: ${error.message}`); return; }
+        if (error) { setNotice(`Nie udało się dodać pozycji domyślnych: ${error.message}`); return; }
         await loadServiceSettings();
       }
     });
+  };
+
+  // Po zmianie nazwy pozycji: ta sama zmiana w istniejących rekordach i przeniesienie koloru.
+  const applyDictionaryRename = async (targets, oldName, newName) => {
+    const oldKey = String(oldName ?? '').toLowerCase().trim();
+    const hex = statusColors?.[oldKey];
+    if (hex && String(newName ?? '').trim()) onStatusColorChange(String(newName).trim(), hex);
+    const { error } = await renameDictionaryValueInRecords(targets, oldName, newName);
+    if (error) throw error;
   };
 
   const renderEquipmentDictionaryEditor = (type, title, description, items, addLabel) => <DictionaryEditor
@@ -691,13 +713,14 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     onColorChange={onStatusColorChange}
     onAdd={async (name) => {
       const { error } = await addEquipmentDictionaryRecord(type, name, items.length + 1);
-      if (error) throw new Error('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
+      if (error) throw new Error(`Nie udało się zapisać ustawienia: ${error.message}`);
       await loadEquipmentSettings();
     }}
     onEdit={async (item, name) => {
       const { error } = await updateEquipmentDictionaryRecord(item.id, type, name);
-      if (error) throw new Error('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
+      if (error) throw new Error(`Nie udało się zapisać ustawienia: ${error.message}`);
       await loadEquipmentSettings();
+      await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.equipment[type], item.name, name);
     }}
     onDelete={async (item) => {
       if (items.length <= 1) throw new Error('Musi zostać przynajmniej jedna pozycja.');
@@ -710,7 +733,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         onConfirm: async () => {
           setConfirmDialog(null);
           const { error } = await deleteEquipmentDictionaryRecord(item.id, type);
-          if (error) { setNotice('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.'); return; }
+          if (error) { setNotice(`Nie udało się zapisać ustawienia: ${error.message}`); return; }
           await loadEquipmentSettings();
         }
       });
@@ -737,6 +760,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
         const { error } = await updateServiceDictionaryRecord(item.id, type, name);
         if (error) throw new Error(`Nie udało się zapisać ustawienia Serwisu: ${error.message}`);
         await loadServiceSettings();
+        await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.service[type], item.name, name);
       }}
       onDelete={async (item) => {
         if (items.length <= 1) throw new Error('Musi zostać przynajmniej jedna pozycja.');
@@ -782,14 +806,15 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       onAdd={async (name) => saveConfigDictionaryState({ ...configDictionaries, [key]: [...normalizeConfigDictionary(key, configDictionaries[key]), { name, active: true }] })}
       onEdit={async (raw, name) => {
         const list = normalizeConfigDictionary(key, configDictionaries[key]);
-        saveConfigDictionaryState({ ...configDictionaries, [key]: list.map((item, index) => index === raw.index ? { ...item, name } : item) });
+        await saveConfigDictionaryState({ ...configDictionaries, [key]: list.map((item, index) => index === raw.index ? { ...item, name } : item) });
+        await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.config[key], list[raw.index]?.name, name);
       }}
       onToggleActive={async (raw) => {
         const list = normalizeConfigDictionary(key, configDictionaries[key]);
         const activeCount = list.filter((item) => item.active).length;
         const item = list[raw.index];
         if (item.active && activeCount <= 1) throw new Error('Musi zostać przynajmniej jedna aktywna pozycja.');
-        saveConfigDictionaryState({ ...configDictionaries, [key]: list.map((row, index) => index === raw.index ? { ...row, active: !row.active } : row) });
+        await saveConfigDictionaryState({ ...configDictionaries, [key]: list.map((row, index) => index === raw.index ? { ...row, active: !row.active } : row) });
       }}
       onDelete={async (raw) => {
         const list = normalizeConfigDictionary(key, configDictionaries[key]);
@@ -802,7 +827,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
           variant: 'danger',
           onConfirm: () => {
             setConfirmDialog(null);
-            saveConfigDictionaryState({ ...configDictionaries, [key]: list.filter((_, index) => index !== raw.index) });
+            saveConfigDictionaryState({ ...configDictionaries, [key]: list.filter((_, index) => index !== raw.index) }).catch(() => {});
           }
         });
       }}
@@ -811,7 +836,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
   };
 
   const resetTypes = async () => {
-    if (!(await askConfirm({ title: 'Przywrócić domyślną listę?', confirmLabel: 'Przywróć', variant: 'primary' }))) return;
+    if (!(await askConfirm({ title: 'Pozycje domyślne', message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.', confirmLabel: 'Dodaj', variant: 'primary' }))) return;
     const { error, local } = await resetClientTypesRecords(DEFAULT_CLIENT_TYPES);
     if (error) {
       showMessage('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
@@ -837,6 +862,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       const { error } = await updateClientTypeRecord(item.id, name);
       if (error) throw new Error('Nie udało się zapisać ustawienia. Program zachowa lokalną listę zapasową.');
       await loadTypes();
+      await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.clientTypes, item.name, name);
     }}
     onDelete={async (item) => {
       if (clientTypes.length <= 1) throw new Error('Musi zostać przynajmniej jeden status klienta.');
@@ -877,6 +903,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       const { error } = await updateWorkDictionaryRecord(item.id, WORK_DICTIONARY_TYPES.priority, name);
       if (error) throw new Error(error.message || 'Nie udało się zapisać priorytetu.');
       await loadWorkPrioritySettings();
+      await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.workPriority, item.name, name);
     }}
     onToggleActive={async (item) => {
       const { error } = await toggleWorkDictionaryRecordActive(item.id, WORK_DICTIONARY_TYPES.priority);
@@ -917,15 +944,15 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
     }}
     onReset={() => {
       setConfirmDialog({
-        title: 'Przywróć listę',
-        message: 'Przywrócić domyślną listę priorytetów?',
-        confirmLabel: 'Przywróć',
+        title: 'Pozycje domyślne',
+        message: 'Dodać brakujące pozycje domyślne? Twoje pozycje zostaną bez zmian.',
+        confirmLabel: 'Dodaj',
         cancelLabel: 'Anuluj',
         variant: 'warning',
         onConfirm: async () => {
           setConfirmDialog(null);
           const { error } = await resetWorkDictionaryRecords(WORK_DICTIONARY_TYPES.priority);
-          if (error) { setNotice(error.message || 'Nie udało się przywrócić priorytetów.'); return; }
+          if (error) { setNotice(error.message || 'Nie udało się dodać pozycji domyślnych.'); return; }
           await loadWorkPrioritySettings();
         }
       });
@@ -947,6 +974,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       const { error } = await updateOrganizerCategory(item.id, name);
       if (error) throw new Error(`Nie udało się zapisać kategorii: ${error.message}`);
       await loadOrganizerSettings();
+      await applyDictionaryRename(DICTIONARY_RECORD_TARGETS.organizerCategories, item.name, name);
     }}
     onDelete={async (item) => {
       if (organizerCategoryItems.length <= 1) throw new Error('Musi zostać przynajmniej jedna kategoria.');
