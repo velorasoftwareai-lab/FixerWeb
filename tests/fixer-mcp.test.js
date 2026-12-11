@@ -164,6 +164,18 @@ describe('serwer MCP Fixera — narzędzia', () => {
     expect((await call(db, 'dodaj_zlecenie_serwisowe', { klient_id: 'zly', urzadzenie: 'A', usterka: 'B' })).isError).toBe(true);
   });
 
+  it('typ zgłoszenia: domyślnie Pogwarancyjna, można ustawić Gwarancyjna i poprawić później', async () => {
+    const db = seed();
+    const plain = await call(db, 'dodaj_zlecenie_serwisowe', { klient_id: CLIENT, urzadzenie: 'Kamera', usterka: 'Nie działa' });
+    expect(plain.data.zlecenie.typ_zgloszenia).toBe('Pogwarancyjna');
+    const warranty = await call(db, 'dodaj_zlecenie_serwisowe', { klient_id: CLIENT, urzadzenie: 'Stream Deck', usterka: 'Wada fabryczna', typ_zgloszenia: 'gwarancyjna' });
+    expect(warranty.data.zlecenie.typ_zgloszenia).toBe('Gwarancyjna');
+    expect(db.tables.service_orders.find((o) => o.id === warranty.data.zlecenie.id).claim_type).toBe('Gwarancyjna');
+    expect((await call(db, 'dodaj_zlecenie_serwisowe', { klient_id: CLIENT, urzadzenie: 'A', usterka: 'B', typ_zgloszenia: 'Reklamacja' })).isError).toBe(true);
+    const fixed = await call(db, 'uzupelnij_zlecenie', { id_lub_numer: plain.data.zlecenie.numer, typ_zgloszenia: 'Gwarancyjna' });
+    expect(fixed.data.zlecenie.typ_zgloszenia).toBe('Gwarancyjna');
+  });
+
   it('zmienia status zlecenia i dopisuje to do postępu', async () => {
     const db = seed();
     const r = await call(db, 'zmien_status_zlecenia', { id_lub_numer: 'SER/2026/11/25', status: 'Gotowe do odbioru' });
