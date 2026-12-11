@@ -144,6 +144,8 @@
 .app-shell .settings-v3 .dictionary-editor-add .app-input{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm)}
 .app-shell .settings-v3 .dictionary-editor-add .dictionary-icon-button.add{width:var(--fw-control-sm);height:var(--fw-control-sm);min-height:0;flex:0 0 auto}
 .app-shell .settings-v3 .dictionary-editor-list{display:flex;flex-direction:column;gap:0;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-sm);overflow:hidden}
+/* Słownik pokazuje wszystkie pozycje: bez limitu wysokości (wcześniej lista była ucinana i ostatnie pozycje były niewidoczne). */
+.app-shell .settings-v3 .dictionary-editor .dictionary-list.dictionary-editor-list{max-height:none}
 .app-shell .settings-v3 .dictionary-editor-row{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-2);min-height:32px;height:auto;padding:2px var(--fw-gap-1) 2px var(--fw-gap-2);margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .app-shell .settings-v3 .dictionary-editor-row + .dictionary-editor-row{border-top:1px solid var(--fw-color-border)}
 .app-shell .settings-v3 .dictionary-editor-row:hover{background:var(--fw-color-hover)}
