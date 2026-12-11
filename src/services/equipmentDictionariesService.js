@@ -1,4 +1,4 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { APP_SETTING_KEYS, persistAppSetting } from './appSettingsService';
 
 export const DEFAULT_EQUIPMENT_CATEGORIES = ['Kamera', 'Obiektyw', 'Audio', 'Mikser Video', 'Streaming', 'Oświetlenie', 'Komputer', 'Akcesoria', 'Zestaw'];
 export const DEFAULT_EQUIPMENT_STATUSES = ['Dostępny', 'Wypożyczony', 'Rezerwacja', 'Serwis', 'Uszkodzony', 'Wycofany', 'Składnik zestawu'];
@@ -27,12 +27,20 @@ function writeLocal(next) {
   localStorage.setItem(storageKey, JSON.stringify(next));
 }
 
-function localRows(type) {
-  return readLocal()[type].map((name, index) => ({ id: `${type}-${name}`, dictionary_type: type, name, sort_order: index + 1 }));
+// Słowniki sprzętu są zapisywane w bazie (app_settings, klucz equipment_dictionaries),
+// wspólne dla wszystkich urządzeń. localStorage to tylko kopia robocza, którą
+// przy starcie programu wypełnia hydrateAppSettings.
+async function persist() {
+  try {
+    await persistAppSetting(APP_SETTING_KEYS.equipmentDictionaries, readLocal());
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error(String(error?.message ?? error)) };
+  }
 }
 
-function localFallbackResult(payload = {}) {
-  return { ...payload, error: null, local: true };
+function localRows(type) {
+  return readLocal()[type].map((name, index) => ({ id: `${type}-${name}`, dictionary_type: type, name, sort_order: index + 1 }));
 }
 
 function addLocal(type, value) {
@@ -59,9 +67,13 @@ function deleteLocal(id, type) {
   writeLocal({ ...current, [type]: next.length ? next : fallback });
 }
 
+// „Domyślne” dodaje brakujące pozycje domyślne na koniec listy, niczego nie usuwa.
 function resetLocal(type) {
   const current = readLocal();
-  writeLocal({ ...current, [type]: defaultsByType(type) });
+  const list = current[type] ?? [];
+  const lower = new Set(list.map((item) => item.toLocaleLowerCase('pl')));
+  const missing = defaultsByType(type).filter((item) => !lower.has(item.toLocaleLowerCase('pl')));
+  writeLocal({ ...current, [type]: [...list, ...missing] });
 }
 
 export function getLocalEquipmentDictionaryNames(type) {
@@ -69,100 +81,29 @@ export function getLocalEquipmentDictionaryNames(type) {
 }
 
 export async function fetchEquipmentDictionary(type) {
-  if (!isSupabaseConfigured) return { data: localRows(type), error: null };
-
-  const { data, error } = await supabase
-    .from('equipment_dictionaries')
-    .select(columns)
-    .eq('dictionary_type', type)
-    .order('sort_order', { ascending: true })
-    .order('name', { ascending: true });
-
-  if (error) return localFallbackResult({ data: localRows(type) });
-  const rows = data?.length ? data : localRows(type);
-  return { data: rows, error: null };
+  return { data: localRows(type), error: null };
 }
 
-export async function addEquipmentDictionaryRecord(type, name, sortOrder) {
+export async function addEquipmentDictionaryRecord(type, name) {
   const value = String(name ?? '').trim();
   if (!value) return { error: null };
-
-  if (!isSupabaseConfigured) {
-    addLocal(type, value);
-    return { error: null, local: true };
-  }
-
-  const { error } = await supabase
-    .from('equipment_dictionaries')
-    .insert({ dictionary_type: type, name: value, sort_order: sortOrder });
-
-  if (error) {
-    addLocal(type, value);
-    return localFallbackResult();
-  }
-  return { error };
+  addLocal(type, value);
+  return persist();
 }
 
 export async function updateEquipmentDictionaryRecord(id, type, name) {
   const value = String(name ?? '').trim();
   if (!value) return { error: null };
-
-  if (!isSupabaseConfigured || String(id).startsWith(`${type}-`)) {
-    updateLocal(id, type, value);
-    return { error: null, local: true };
-  }
-
-  const { error } = await supabase
-    .from('equipment_dictionaries')
-    .update({ name: value, updated_at: new Date().toISOString() })
-    .eq('id', id);
-
-  if (error) {
-    updateLocal(id, type, value);
-    return localFallbackResult();
-  }
-  return { error };
+  updateLocal(id, type, value);
+  return persist();
 }
 
 export async function deleteEquipmentDictionaryRecord(id, type) {
-  if (!isSupabaseConfigured || String(id).startsWith(`${type}-`)) {
-    deleteLocal(id, type);
-    return { error: null, local: true };
-  }
-
-  const { error } = await supabase
-    .from('equipment_dictionaries')
-    .delete()
-    .eq('id', id);
-
-  if (error) {
-    deleteLocal(id, type);
-    return localFallbackResult();
-  }
-  return { error };
+  deleteLocal(id, type);
+  return persist();
 }
 
 export async function resetEquipmentDictionaryRecords(type) {
-  const names = defaultsByType(type);
-  if (!isSupabaseConfigured) {
-    resetLocal(type);
-    return { error: null, local: true };
-  }
-
-  const { error: deleteError } = await supabase
-    .from('equipment_dictionaries')
-    .delete()
-    .eq('dictionary_type', type);
-  if (deleteError) {
-    resetLocal(type);
-    return localFallbackResult();
-  }
-
-  const rows = names.map((name, index) => ({ dictionary_type: type, name, sort_order: index + 1 }));
-  const { error } = await supabase.from('equipment_dictionaries').insert(rows);
-  if (error) {
-    resetLocal(type);
-    return localFallbackResult();
-  }
-  return { error };
+  resetLocal(type);
+  return persist();
 }

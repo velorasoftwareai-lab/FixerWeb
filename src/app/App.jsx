@@ -3,7 +3,7 @@ import { EmptyState } from '../design-system';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import ChatModule from '../components/ChatModule.jsx';
 import { setProjectPermissionChecker } from '../services/projectsService';
-import { hydrateAppSettings, isAppSettingsHydrated, subscribeAppSettings } from '../services/appSettingsService';
+import { APP_SETTING_KEYS, hydrateAppSettings, isAppSettingsHydrated, persistAppSetting, subscribeAppSettings } from '../services/appSettingsService';
 import { loadUserAccess } from '../services/userAccessService';
 import { CHAT_ALL_CONVERSATION_ID, CHAT_GENERAL_LABEL, applyConversationTitleUpdate, buildChatProfilesById, fetchChatConversations, fetchPublicChatThreads, fetchChatReadState, fetchChatUsers, fetchVisibleChatMessages, findLatestUnreadChatConversationId, getChatConversationKey, getChatMessageConversationId, isChatConversationSamePartnerThread, mergeFetchedChatConversations, normalizeChatMessage, resolveChatMessageAuthor, saveChatReadState, sortChatMessages } from '../services/chatService';
 import { InactiveAccountScreen, ModuleKeepAlive } from './AppChrome.jsx';
@@ -149,6 +149,8 @@ export function App() {
     if (hex) { next[key] = hex; } else { delete next[key]; }
     saveStatusColors(next);
     setStatusColors(next);
+    // Kolory statusów są wspólne dla wszystkich urządzeń (zapis w bazie).
+    persistAppSetting(APP_SETTING_KEYS.statusColors, next).catch((error) => console.error('Status colors save failed', error));
   };
 
   useEffect(() => {
@@ -242,6 +244,7 @@ export function App() {
     setAppSettingsReady(false);
     hydrateAppSettings()
       .then(() => {
+        if (!cancelled) setStatusColors(getStatusColors());
         if (!cancelled) setAppSettingsReady(true);
       })
       .catch((error) => {

@@ -302,13 +302,20 @@ export async function deleteOrganizerCategory(id) {
   return { error, local: false };
 }
 
+// „Domyślne” dodaje brakujące kategorie domyślne na koniec listy, niczego nie usuwa.
 export async function resetOrganizerCategories() {
   if (!isSupabaseConfigured) {
-    writeLocal(LOCAL_CATEGORIES_KEY, DEFAULT_ORGANIZER_CATEGORIES);
+    const current = readLocal(LOCAL_CATEGORIES_KEY);
+    const lower = new Set(current.map((name) => String(name).toLocaleLowerCase('pl')));
+    writeLocal(LOCAL_CATEGORIES_KEY, [...current, ...DEFAULT_ORGANIZER_CATEGORIES.filter((name) => !lower.has(name.toLocaleLowerCase('pl')))]);
     return { error: null, local: true };
   }
-  await supabase.from('organizer_categories').delete().neq('id', '00000000-0000-0000-0000-000000000000');
-  const rows = DEFAULT_ORGANIZER_CATEGORIES.map((name, index) => ({ name, sort_order: index + 1 }));
-  const { error } = await supabase.from('organizer_categories').insert(rows);
+  const { data, error: fetchError } = await supabase.from('organizer_categories').select('name, sort_order');
+  if (fetchError) return { error: fetchError, local: false };
+  const existing = new Set((data ?? []).map((row) => String(row.name ?? '').trim().toLocaleLowerCase('pl')));
+  const maxOrder = (data ?? []).reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0);
+  const missing = DEFAULT_ORGANIZER_CATEGORIES.filter((name) => !existing.has(name.toLocaleLowerCase('pl')));
+  if (!missing.length) return { error: null, local: false };
+  const { error } = await supabase.from('organizer_categories').insert(missing.map((name, index) => ({ name, sort_order: maxOrder + index + 1 })));
   return { error, local: false };
 }

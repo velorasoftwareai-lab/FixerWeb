@@ -1,3 +1,5 @@
+import { APP_SETTING_KEYS, persistAppSetting } from './appSettingsService';
+
 export const WORK_DICTIONARY_TYPES = {
   priority: 'priority'
 };
@@ -41,6 +43,17 @@ function writePriorityRows(rows) {
       active: row.active !== false
     }))
   }));
+}
+
+// Priorytety są zapisywane w bazie (app_settings, klucz work_dictionaries), wspólne dla
+// wszystkich urządzeń. localStorage to kopia robocza wypełniana przy starcie programu.
+async function persistPriorities() {
+  try {
+    await persistAppSetting(APP_SETTING_KEYS.workDictionaries, JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'));
+    return { error: null, local: false };
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error('Nie udało się zapisać priorytetów w bazie.'), local: false };
+  }
 }
 
 function toDictionaryRecords(rows) {
@@ -90,7 +103,7 @@ export async function addWorkDictionaryRecord(type, name, sortOrder) {
     return { error: new Error('Taki priorytet już istnieje.'), local: true };
   }
   writePriorityRows([...rows, { name: value, sort_order: sortOrder, active: true }]);
-  return { error: null, local: true };
+  return persistPriorities();
 }
 
 export async function updateWorkDictionaryRecord(id, type, name) {
@@ -102,7 +115,7 @@ export async function updateWorkDictionaryRecord(id, type, name) {
     return { error: new Error('Taki priorytet już istnieje.'), local: true };
   }
   writePriorityRows(rows.map((row) => (row.name === oldName ? { ...row, name: value } : row)));
-  return { error: null, local: true };
+  return persistPriorities();
 }
 
 export async function deleteWorkDictionaryRecord(id, type) {
@@ -112,7 +125,7 @@ export async function deleteWorkDictionaryRecord(id, type) {
   if (rows.length <= 1) return { error: new Error('Musi zostać przynajmniej jedna pozycja.'), local: true };
   const next = rows.filter((row) => row.name !== oldName);
   writePriorityRows(next.length ? next : readPriorityRows());
-  return { error: null, local: true };
+  return persistPriorities();
 }
 
 export async function reorderWorkDictionaryRecords(type, rows) {
@@ -123,7 +136,7 @@ export async function reorderWorkDictionaryRecords(type, rows) {
     name: row.name,
     sort_order: index + 1
   })));
-  return { error: null, local: true };
+  return persistPriorities();
 }
 
 export async function toggleWorkDictionaryRecordActive(id, type) {
@@ -137,11 +150,15 @@ export async function toggleWorkDictionaryRecordActive(id, type) {
     return { error: new Error('Musi zostać przynajmniej jeden aktywny priorytet.'), local: true };
   }
   writePriorityRows(rows.map((row) => (row.name === oldName ? { ...row, active: row.active === false } : row)));
-  return { error: null, local: true };
+  return persistPriorities();
 }
 
 export async function resetWorkDictionaryRecords(type) {
   if (type !== WORK_DICTIONARY_TYPES.priority) return { error: null, local: true };
-  writePriorityRows(DEFAULT_WORK_PRIORITIES.map((name, index) => ({ name, sort_order: index + 1, active: true })));
-  return { error: null, local: true };
+  // „Domyślne” dodaje brakujące priorytety domyślne, niczego nie usuwa.
+  const rows = readPriorityRows();
+  const lower = new Set(rows.map((row) => row.name.toLocaleLowerCase('pl')));
+  const missing = DEFAULT_WORK_PRIORITIES.filter((name) => !lower.has(name.toLocaleLowerCase('pl')));
+  writePriorityRows([...rows, ...missing.map((name, index) => ({ name, sort_order: rows.length + index + 1, active: true }))]);
+  return persistPriorities();
 }

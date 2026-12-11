@@ -139,7 +139,7 @@
 .app-shell .settings-v3 .dictionary-editor-header{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--fw-gap-2);padding:0;margin:0;border:0}
 .app-shell .settings-v3 .dictionary-editor-header h3{margin:0;font-size:var(--fw-text-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fw-color-text-muted)}
 .app-shell .settings-v3 .dictionary-editor-header .muted{margin:2px 0 0;font-size:var(--fw-text-xs);line-height:1.35}
-.app-shell .settings-v3 .dictionary-reset-button{height:26px;min-height:26px;padding:0 var(--fw-gap-2);font-size:var(--fw-text-xs)}
+.app-shell .settings-v3 .dictionary-reset-button{height:26px;min-height:26px;padding:0 var(--fw-gap-2);font-size:var(--fw-text-xs);flex:0 0 auto;width:auto;max-width:none;white-space:nowrap}
 .app-shell .settings-v3 .dictionary-editor-add{display:flex;gap:var(--fw-gap-1);margin:0}
 .app-shell .settings-v3 .dictionary-editor-add .app-input{height:var(--fw-control-sm);min-height:var(--fw-control-sm);font-size:var(--fw-text-sm)}
 .app-shell .settings-v3 .dictionary-editor-add .dictionary-icon-button.add{width:var(--fw-control-sm);height:var(--fw-control-sm);min-height:0;flex:0 0 auto}
