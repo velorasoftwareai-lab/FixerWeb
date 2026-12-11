@@ -64,6 +64,7 @@ class Builder {
   lte(col, value) { this.filters.push((r) => r[col] != null && r[col] <= value); return this; }
   gt(col, value) { this.filters.push((r) => r[col] != null && r[col] > value); return this; }
   gte(col, value) { this.filters.push((r) => r[col] != null && r[col] >= value); return this; }
+  is(col, value) { this.filters.push((r) => (r[col] ?? null) === value); return this; }
   in(col, values) { this.filters.push((r) => values.includes(r[col])); return this; }
   ilike(col, pattern) { this.filters.push((r) => likeToRegex(pattern).test(String(r[col] ?? ''))); return this; }
   not(col, op, value) {
@@ -146,5 +147,18 @@ class Builder {
 export function createFakeDb(tables = {}) {
   const db = { tables: JSON.parse(JSON.stringify(tables)) };
   db.from = (table) => new Builder(db, table);
+  // Funkcje bazy (RPC) używane przez serwer MCP — uproszczone odpowiedniki funkcji z Supabase.
+  db.rpc = async (name, params) => {
+    if (name === 'create_rental_with_items') {
+      const now = new Date().toISOString();
+      const rental = { id: crypto.randomUUID(), created_at: now, updated_at: now, ...params.p_rental };
+      (db.tables.rentals ??= []).push(rental);
+      for (const item of params.p_items ?? []) (db.tables.rental_items ??= []).push({ id: crypto.randomUUID(), rental_id: rental.id, ...item });
+      const ids = new Set((params.p_items ?? []).map((i) => i.equipment_id).filter(Boolean));
+      (db.tables.equipment ?? []).forEach((e) => { if (ids.has(e.id)) e.status = 'Wypożyczony'; });
+      return { data: rental.id, error: null };
+    }
+    return { data: null, error: { message: `fake: brak funkcji ${name}` } };
+  };
   return db;
 }
