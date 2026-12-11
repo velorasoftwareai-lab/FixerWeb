@@ -31,6 +31,9 @@ const CLOSED_SERVICE_STATUSES = ['Wydane', 'Anulowane'];
 const ACTIVE_RENTAL_STATUSES = ['active', 'partially_returned'];
 const RENTAL_STATUS_LABELS = { active: 'wydane', partially_returned: 'częściowo zwrócone', returned: 'zwrócone', draft: 'szkic', cancelled: 'anulowane' };
 const CLIENT_TYPES = ['Firma', 'Osoba prywatna'];
+// Typ zgłoszenia w zleceniu serwisowym — te same wartości co w programie (domyślnie Pogwarancyjna).
+const CLAIM_TYPES = ['Gwarancyjna', 'Pogwarancyjna'];
+const CLAIM_TYPE_INFO = 'Typ zgłoszenia: Gwarancyjna (reklamacja, naprawa w ramach gwarancji) albo Pogwarancyjna (naprawa odpłatna)';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -197,7 +200,7 @@ const FIELD_LABELS = {
   title: 'tytuł', description: 'opis', status: 'status', priority: 'priorytet', due_date: 'termin', reminder_at: 'przypomnienie',
   name: 'nazwa', phone: 'telefon', email: 'e-mail', street: 'ulica', building_number: 'nr budynku', postal_code: 'kod pocztowy',
   city: 'miasto', nip: 'NIP', contact_person: 'osoba kontaktowa', notes: 'uwagi', type: 'rodzaj', start_at: 'termin', location: 'miejsce', section_id: 'sekcja',
-  assignee_id: 'osoba', end_at: 'koniec', start_date: 'start', archived: 'historia', pinned: 'przypięcie', diagnosis: 'diagnoza',
+  assignee_id: 'osoba', end_at: 'koniec', start_date: 'start', archived: 'historia', pinned: 'przypięcie', diagnosis: 'diagnoza', claim_type: 'typ zgłoszenia',
   work_performed: 'wykonane prace', labor_cost: 'koszt robocizny', parts_cost: 'koszt części', other_cost: 'inne koszty', total_cost: 'koszt razem'
 };
 
@@ -267,6 +270,7 @@ function serviceOut(o, clients, today) {
     telefon_klienta: c?.phone,
     status: o.status,
     priorytet: o.priority,
+    typ_zgloszenia: o.claim_type,
     urzadzenie: [o.customer_device_name, o.customer_device_brand, o.customer_device_model].filter(Boolean).join(' '),
     nr_seryjny: o.customer_device_serial,
     przyjeto: o.accepted_date,
@@ -703,6 +707,7 @@ async function addServiceOrder(db, args) {
     service_number: await nextServiceNumber(db),
     status: 'Przyjęte',
     priority: oneOf(args.priorytet, WORK_PRIORITIES, 'priorytet', 'Normalny'),
+    claim_type: oneOf(args.typ_zgloszenia, CLAIM_TYPES, 'typ_zgloszenia', 'Pogwarancyjna'),
     client_id: client.id,
     accepted_date: localDate(),
     planned_date: optionalDate(args.planowany_termin, 'planowany_termin'),
@@ -1276,6 +1281,7 @@ async function registerReturn(db, args) {
 async function completeServiceOrder(db, args) {
   const o = await findServiceOrder(db, args.id_lub_numer);
   const patch = {};
+  if (text(args.typ_zgloszenia)) patch.claim_type = oneOf(args.typ_zgloszenia, CLAIM_TYPES, 'typ_zgloszenia');
   if (args.diagnoza !== undefined) patch.diagnosis = text(args.diagnoza);
   if (args.wykonane_prace !== undefined) patch.work_performed = text(args.wykonane_prace);
   if (args.koszt_robocizny !== undefined) patch.labor_cost = parseMoney(args.koszt_robocizny, 'koszt_robocizny');
@@ -1294,7 +1300,7 @@ async function completeServiceOrder(db, args) {
   const after = await updateRecord(db, 'uzupelnij_zlecenie', 'service_orders', o.id, patch, `Zlecenie ${o.service_number}: ${changedFields(patch)}`);
   return clean({
     zapisano: true,
-    zlecenie: clean({ numer: after.service_number, diagnoza: after.diagnosis, wykonane_prace: after.work_performed, koszt_robocizny: after.labor_cost, koszt_czesci: after.parts_cost, inne_koszty: after.other_cost, koszt_razem: after.total_cost }),
+    zlecenie: clean({ numer: after.service_number, typ_zgloszenia: after.claim_type, diagnoza: after.diagnosis, wykonane_prace: after.work_performed, koszt_robocizny: after.labor_cost, koszt_czesci: after.parts_cost, inne_koszty: after.other_cost, koszt_razem: after.total_cost }),
     uwaga: note
   });
 }
@@ -1339,7 +1345,7 @@ export const TOOLS = [
   { name: 'dodaj_komentarz_do_zadania', title: 'Komentarz do zadania', description: 'Dodaje komentarz do zadania z modułu Zadania albo do zadania w projekcie.', inputSchema: obj({ id: S(ID), tresc: S('Treść komentarza') }, ['id', 'tresc']), annotations: WRITE, run: commentTask },
   { name: 'przedluz_wypozyczenie', title: 'Przedłuż wypożyczenie', description: 'Zmienia termin zwrotu wydanego wypożyczenia (i jego wydanych pozycji).', inputSchema: obj({ id_lub_numer: S('Id albo numer wypożyczenia'), nowy_termin: S(DATE) }, ['id_lub_numer', 'nowy_termin']), annotations: WRITE, run: extendRental },
   { name: 'dodaj_uwage_do_wypozyczenia', title: 'Uwaga do wypożyczenia', description: 'Dopisuje uwagę (z datą) na końcu uwag wypożyczenia. Niczego nie kasuje.', inputSchema: obj({ id_lub_numer: S('Id albo numer wypożyczenia'), tresc: S('Treść uwagi') }, ['id_lub_numer', 'tresc']), annotations: WRITE, run: noteOnRental },
-  { name: 'dodaj_zlecenie_serwisowe', title: 'Nowe zlecenie serwisowe', description: 'Przyjmuje nowe zlecenie serwisowe ze statusem Przyjęte i nadaje numer. Klient musi istnieć (szukaj_klienta / dodaj_klienta).', inputSchema: obj({ klient_id: S(ID), urzadzenie: S('Nazwa urządzenia'), marka: S('Marka'), model: S('Model'), nr_seryjny: S('Numer seryjny'), usterka: S('Opis usterki'), akcesoria: S('Przyjęte akcesoria'), stan_wizualny: S('Uwagi o wyglądzie'), planowany_termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Domyślnie Normalny') }, ['klient_id', 'urzadzenie', 'usterka']), annotations: WRITE, run: addServiceOrder },
+  { name: 'dodaj_zlecenie_serwisowe', title: 'Nowe zlecenie serwisowe', description: 'Przyjmuje nowe zlecenie serwisowe ze statusem Przyjęte i nadaje numer. Klient musi istnieć (szukaj_klienta / dodaj_klienta). Przy reklamacji / naprawie gwarancyjnej ustaw typ_zgloszenia = Gwarancyjna.', inputSchema: obj({ klient_id: S(ID), urzadzenie: S('Nazwa urządzenia'), marka: S('Marka'), model: S('Model'), nr_seryjny: S('Numer seryjny'), usterka: S('Opis usterki'), akcesoria: S('Przyjęte akcesoria'), stan_wizualny: S('Uwagi o wyglądzie'), planowany_termin: S(DATE), priorytet: E(WORK_PRIORITIES, 'Domyślnie Normalny'), typ_zgloszenia: E(CLAIM_TYPES, `${CLAIM_TYPE_INFO}. Domyślnie Pogwarancyjna`) }, ['klient_id', 'urzadzenie', 'usterka']), annotations: WRITE, run: addServiceOrder },
   { name: 'dodaj_wpis_serwisowy', title: 'Wpis postępu w serwisie', description: 'Dodaje wpis do historii postępu zlecenia serwisowego.', inputSchema: obj({ id_lub_numer: S('Id albo numer zlecenia'), wpis: S('Treść wpisu') }, ['id_lub_numer', 'wpis']), annotations: WRITE, run: addServiceProgress },
   { name: 'zmien_status_zlecenia', title: 'Zmień status zlecenia', description: 'Zmienia status zlecenia serwisowego (i opcjonalnie planowany termin). Zmiana trafia też do historii postępu.', inputSchema: obj({ id_lub_numer: S('Id albo numer zlecenia'), status: E(SERVICE_STATUSES, 'Nowy status'), planowany_termin: S(DATE) }, ['id_lub_numer', 'status']), annotations: WRITE, run: changeServiceStatus },
   { name: 'dodaj_wydarzenie', title: 'Dodaj wydarzenie', description: 'Dodaje wpis do kalendarza Fixera: zwykłe wydarzenie, urlop (osoba, cały dzień), blokadę czasu (osoba i powód w tytule) albo dzień wolny firmy (cały dzień). Bez godziny = cały dzień. Kilka dni = data_konca.', inputSchema: obj({ rodzaj: E(Object.keys(EVENT_KINDS), 'Domyślnie wydarzenie'), tytul: S('Tytuł (przy blokadzie: powód; przy urlopie można pominąć)'), data: S(DATE), data_konca: S(`Ostatni dzień, gdy wpis trwa kilka dni (${DATE})`), godzina: S('GG:MM (czas polski)'), godzina_konca: S('GG:MM'), osoba: S('Kto (wymagane przy urlopie i blokadzie)'), miejsce: S('Miejsce'), opis: S('Opis') }, ['data']), annotations: WRITE, run: addEvent },
@@ -1356,7 +1362,7 @@ export const TOOLS = [
   { name: 'zmien_notatke', title: 'Zmień notatkę', description: 'Zmienia tytuł, status (Aktywna / Archiwum) lub przypięcie notatki. Treść dopisuje dopisz_do_notatki.', inputSchema: obj({ id: S(ID), tytul: S('Nowy tytuł'), status: E(NOTE_STATUSES, 'Status'), przypieta: B('true = przypięta, false = odpięta') }, ['id']), annotations: WRITE, run: updateNote },
   { name: 'dodaj_wypozyczenie', title: 'Nowe wypożyczenie', description: 'Wydaje sprzęt klientowi (jak „Nowe wypożyczenie” w programie): nadaje numer, ceny z magazynu, sprzęt dostaje status Wypożyczony. Tylko sprzęt Dostępny (sprawdź szukaj_sprzetu). Przed zapisem potwierdź z użytkownikiem klienta, sprzęt i termin zwrotu.', inputSchema: obj({ klient_id: S(ID), sprzet_id: { type: 'array', items: { type: 'string' }, description: 'Id sprzętu lub zestawów z szukaj_sprzetu' }, od: S(`Data wydania (${DATE}); domyślnie dziś`), termin_zwrotu: S(`${DATE}; domyślnie jak w ustawieniach (7 dni)`), kaucja: S(MONEY), stawka_vat: E(RENTAL_VAT_RATES, 'VAT w %, domyślnie 23'), uwagi: S('Uwagi') }, ['klient_id', 'sprzet_id']), annotations: WRITE, run: addRental },
   { name: 'przyjmij_zwrot', title: 'Przyjmij zwrot', description: 'Rejestruje zwrot sprzętu z wypożyczenia (wszystkiego albo wybranych pozycji); sprzęt wraca do statusu Dostępny. Jak w programie zapytaj użytkownika, czy zamknąć wypożyczenie i przenieść je do historii (zamknij).', inputSchema: obj({ id_lub_numer: S('Id albo numer wypożyczenia'), zamknij: B('true = zamknij i przenieś do historii (gdy wszystko wróciło), false = tylko zarejestruj zwrot'), pozycje: { type: 'array', items: { type: 'string' }, description: 'Nazwy lub nr seryjne zwracanych pozycji; puste = wszystkie wydane' }, stan: S('Stan przy zwrocie, np. Sprawny, Uszkodzony, Brak akcesoriów, Wymaga kontroli, Serwis'), uwagi: S('Uwagi / uszkodzenia') }, ['id_lub_numer', 'zamknij']), annotations: WRITE, run: registerReturn },
-  { name: 'uzupelnij_zlecenie', title: 'Uzupełnij zlecenie serwisowe', description: 'Wpisuje diagnozę, wykonane prace i koszty zlecenia serwisowego (podane pola zastępują dotychczasowe; żeby dopisać, najpierw przeczytaj szczegoly_zlecenia). Koszt razem liczy się sam.', inputSchema: obj({ id_lub_numer: S('Id albo numer zlecenia'), diagnoza: S('Diagnoza'), wykonane_prace: S('Wykonane prace'), koszt_robocizny: S(MONEY), koszt_czesci: S(MONEY), inne_koszty: S(MONEY) }, ['id_lub_numer']), annotations: WRITE, run: completeServiceOrder }
+  { name: 'uzupelnij_zlecenie', title: 'Uzupełnij zlecenie serwisowe', description: 'Wpisuje diagnozę, wykonane prace i koszty zlecenia serwisowego, może też zmienić typ zgłoszenia (podane pola zastępują dotychczasowe; żeby dopisać, najpierw przeczytaj szczegoly_zlecenia). Koszt razem liczy się sam.', inputSchema: obj({ id_lub_numer: S('Id albo numer zlecenia'), diagnoza: S('Diagnoza'), wykonane_prace: S('Wykonane prace'), koszt_robocizny: S(MONEY), koszt_czesci: S(MONEY), inne_koszty: S(MONEY), typ_zgloszenia: E(CLAIM_TYPES, CLAIM_TYPE_INFO) }, ['id_lub_numer']), annotations: WRITE, run: completeServiceOrder }
 ];
 
 const INSTRUCTIONS = `Fixer to program firmy do wypożyczania i serwisu sprzętu. Odpowiadaj po polsku, krótko.

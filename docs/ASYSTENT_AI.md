@@ -12,7 +12,7 @@ Funkcja to jeden plik, żeby dało się go wkleić w edytorze funkcji w panelu S
   - zadania w projektach: dodaj (sekcja, przypomnienie, osoba), zmień (także opis, przypomnienie, osoba, przeniesienie do innej sekcji), komentarz;
   - notatki: dodaj, dopisz, zmień tytuł, status (Aktywna/Archiwum) i przypięcie;
   - wypożyczenia: nowe wypożyczenie (ta sama funkcja bazy `create_rental_with_items` co w programie), przyjęcie zwrotu (całość lub wybrane pozycje, zamknięcie do historii), przedłużenie terminu, uwaga;
-  - serwis: nowe zlecenie, wpis postępu, status, diagnoza, wykonane prace i koszty (koszt razem liczony jak w programie);
+  - serwis: nowe zlecenie (z typem zgłoszenia Gwarancyjna / Pogwarancyjna), wpis postępu, status, diagnoza, wykonane prace i koszty (koszt razem liczony jak w programie), poprawa typu zgłoszenia;
   - kalendarz: wydarzenie, urlop, blokada czasu, dzień wolny firmy, zmiana (także godzina i data końca);
   - klienci: dodaj, zmień.
 - **Brak usuwania** i brak dostępu do ustawień, użytkowników, uprawnień i kopii zapasowych.
