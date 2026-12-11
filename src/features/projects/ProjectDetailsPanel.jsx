@@ -38,6 +38,9 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
   const [taskComments, setTaskComments] = useState({});
   const [collapsedSections, setCollapsedSections] = useState(new Set());
   const [loading, setLoading] = useState(false);
+  // Projekt, którego dane są już na ekranie. Ponowne odświeżenie tego samego projektu
+  // (np. po zaznaczeniu ptaszka) nie chowa listy, więc nic nie miga i nie skacze na górę.
+  const [loadedProjectKey, setLoadedProjectKey] = useState(null);
   const [notice, setNotice] = useState('');
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [taskEditorOpen, setTaskEditorOpen] = useState(false);
@@ -87,6 +90,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     setLatestComments(latest);
     Object.values(byTask).forEach((list) => list.sort((a, b) => new Date(b.created_at ?? b.updated_at ?? 0).getTime() - new Date(a.created_at ?? a.updated_at ?? 0).getTime()));
     setTaskComments(byTask);
+    setLoadedProjectKey(String(projectId));
     setLoading(false);
   };
 
@@ -262,9 +266,12 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     if (!canEditProjectItems) { setNotice('Brak uprawnienia projects.edit.'); return; }
     const tid = task.id ?? task.localId;
     const done = isCompletedStatus(task.status);
-    await updateProjectTask(tid, done
+    const payload = done
       ? { ...task, status: WORK_STATUSES[0], archived: false, completed_at: null }
-      : { ...task, status: WORK_DONE_STATUS, archived: false, completed_at: task.completed_at || new Date().toISOString() });
+      : { ...task, status: WORK_DONE_STATUS, archived: false, completed_at: task.completed_at || new Date().toISOString() };
+    setTasks((current) => current.map((item) => String(item.id ?? item.localId) === String(tid) ? { ...item, ...payload } : item));
+    const result = await updateProjectTask(tid, payload);
+    if (result?.error) setNotice(humanizeError(result.error, 'Błąd zmiany statusu zadania'));
     await loadPanelData();
   };
 
@@ -275,6 +282,7 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
     return String(a?.created_at ?? '').localeCompare(String(b?.created_at ?? ''));
   };
 
+  const showPanelLoading = loading && loadedProjectKey !== String(projectId);
   const displayTasks = tasks.filter((task) => !task.archived || isCompletedStatus(task.status));
   const tasksBySection = (sectionId) => displayTasks
     .filter((task) => String(task.section_id ?? '') === String(sectionId ?? ''))
@@ -881,9 +889,9 @@ export function ProjectDetailsPanel({ project, collapsed = false, width = null, 
       </div>
       <div className="project-details-body-scroll">
         {notice && <div className="notice">{notice}</div>}
-        {loading && <div className="loading-line">Ładowanie szczegółów projektu...</div>}
-        {!loading && boardMode === 'status' && !isPhoneBoard && renderStatusBoard()}
-        {!loading && (boardMode !== 'status' || isPhoneBoard) && <div className="project-detail-sections">
+        {showPanelLoading && <div className="loading-line">Ładowanie szczegółów projektu...</div>}
+        {!showPanelLoading && boardMode === 'status' && !isPhoneBoard && renderStatusBoard()}
+        {!showPanelLoading && (boardMode !== 'status' || isPhoneBoard) && <div className="project-detail-sections">
         {sections.map((section) => {
           const sid = String(section.id ?? section.localId);
           const sectionTasks = tasksBySection(sid);
