@@ -27,6 +27,7 @@ Najważniejsze grupy:
 | 053 | Osoba odpowiedzialna: `assignee_id` w zadaniach, `owner_id` w projektach (tylko nowe kolumny) |
 | 054 | Asystent AI: historia zmian i pamięć przypomnień (nowe tabele) |
 | 055 | Kalendarz: rodzaj wpisu (`kind`) i osoba (`person_id`) — urlop, blokada, informacja, dzień wolny firmy |
+| 057 | Powiadomienia push: urządzenia, wybór rodzajów, kolejka, wyzwalacze i zegar co minutę (pg_cron). Po uruchomieniu wpisz adres funkcji `push-send` w `push_config` i wdroż funkcję z wyłączonym „Verify JWT” |
 
 ## Przed wdrożeniem
 

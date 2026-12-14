@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppNotice, ButtonPrimary, ButtonSecondary } from '../../design-system';
-import { DEFAULT_PUSH_PREFERENCES, PUSH_KINDS, fetchPushPreferences, getPushDeviceState, isIphone, savePushPreferences, turnOffPush, turnOnPush } from '../../services/pushService';
+import { DEFAULT_PUSH_PREFERENCES, PUSH_KINDS, fetchPushPreferences, getPushDeviceState, savePushPreferences, turnOffPush, turnOnPush } from '../../services/pushService';
 
 const DEVICE_TEXT = {
   checking: 'Sprawdzam…',
@@ -66,7 +66,6 @@ export function PushNotificationsPanel({ currentUserId }) {
           {deviceState === 'on' && <ButtonSecondary onClick={toggleDevice} disabled={deviceBusy}>Wyłącz powiadomienia</ButtonSecondary>}
           {deviceState === 'off' && <ButtonPrimary onClick={toggleDevice} disabled={deviceBusy}>Włącz powiadomienia</ButtonPrimary>}
         </div>}
-      {deviceState === 'off' && isIphone() && <p className="settings-flat-hint">iPhone pokaże pytanie o zgodę na powiadomienia — wybierz „Pozwól”.</p>}
       {deviceError && <AppNotice variant="error">{deviceError}</AppNotice>}
     </section>
 
