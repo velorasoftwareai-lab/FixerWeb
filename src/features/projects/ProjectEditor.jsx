@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { CheckCheck, Search, Plus, RotateCcw, Save, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, FormField, EmptyState } from '../../design-system';
@@ -22,6 +23,7 @@ import { StatusPill } from '../../shared/statusColors.jsx';
 import { humanizeError } from '../../shared/validation.js';
 
 export function ProjectEditor({ project, clients = [], allProjects = [], documentSettings, workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave, colorTheme = 'dark', permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
+  const { runLocked } = useSaveLock();
   const team = useTeam();
   const isNew = !project;
   const canSaveProject = isNew ? permissions.create === true : permissions.edit === true;
@@ -120,7 +122,8 @@ export function ProjectEditor({ project, clients = [], allProjects = [], documen
 
   useEffect(() => { if (activeTab === 'tasks') loadTasks(); }, [activeTab, projectId]);
 
-  const handleSave = async () => {
+  const handleSave = (...args) => runLocked(() => handleSaveNow(...args));
+  const handleSaveNow = async () => {
     if (!canSaveProject) { setNotice(`Brak uprawnienia ${isNew ? 'projects.create' : 'projects.edit'}.`); return; }
     if (!form.name.trim()) { setNotice('Nazwa projektu jest wymagana.'); return; }
     setBusy(true);

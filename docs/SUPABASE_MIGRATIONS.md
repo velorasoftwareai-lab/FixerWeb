@@ -6,7 +6,7 @@ jeszcze automatycznego rejestru wdrożonych migracji, dlatego stan każdego
 
 ## Kolejność
 
-Uruchamiaj pliki `supabase/001_*.sql`–`supabase/053_*.sql` rosnąco. Numery są
+Uruchamiaj pliki `supabase/001_*.sql`–`supabase/055_*.sql` rosnąco. Numery są
 unikalne i ciągłe; kontroluje to komenda:
 
 ```bash
@@ -25,6 +25,8 @@ Najważniejsze grupy:
 | 047–051 | Realtime organizera, replica identity i ręczne sortowanie |
 | 052 | Pełna kopia zapasowa i bezpieczne przywracanie (tylko admin, bez kasowania) |
 | 053 | Osoba odpowiedzialna: `assignee_id` w zadaniach, `owner_id` w projektach (tylko nowe kolumny) |
+| 054 | Asystent AI: historia zmian i pamięć przypomnień (nowe tabele) |
+| 055 | Kalendarz: rodzaj wpisu (`kind`) i osoba (`person_id`) — urlop, blokada, informacja, dzień wolny firmy |
 
 ## Przed wdrożeniem
 

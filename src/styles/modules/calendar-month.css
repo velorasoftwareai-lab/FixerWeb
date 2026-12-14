@@ -406,3 +406,92 @@
 .app-shell .calendar-surface-panel .calendar-empty-slot {
   color: var(--fw-color-primary);
 }
+
+/* ===== Weekendy, święta, dni wolne firmy i informacje =====
+   Weekend: lekko szare tło. Święto / dzień wolny firmy: czerwone tło i nazwa pod numerem dnia.
+   Informacja: krótka notka pod numerem dnia. Paski wydarzeń przesuwają się o tyle linijek, ile notek ma tydzień. */
+.calendar-surface-panel {
+  --cal-mark-line: 18px;
+}
+
+.app-shell .calendar-surface-panel .calendar-day-cell.is-weekend,
+.app-shell .calendar-surface-panel .calendar-day-cell.is-weekend:hover {
+  background: color-mix(in srgb, var(--fw-color-surface) 93%, var(--fw-color-text-muted));
+}
+
+.app-shell .calendar-surface-panel .calendar-day-cell.is-holiday,
+.app-shell .calendar-surface-panel .calendar-day-cell.is-holiday:hover,
+.app-shell .calendar-surface-panel .calendar-agenda-day.is-holiday {
+  background: color-mix(in srgb, var(--fw-color-danger) 9%, var(--fw-color-surface));
+}
+
+.calendar-day-cell.is-holiday .calendar-day-number:not(.is-today),
+.calendar-agenda-day.is-holiday .calendar-agenda-date strong {
+  color: var(--fw-color-danger);
+}
+
+.calendar-day-marks {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.calendar-day-mark {
+  display: block;
+  min-width: 0;
+  height: var(--cal-mark-line);
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fw-color-text);
+  font: inherit;
+  font-size: var(--fw-text-xs);
+  font-weight: 600;
+  line-height: var(--cal-mark-line);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.calendar-day-mark {
+  cursor: pointer;
+  border-radius: var(--fw-round-sm);
+}
+
+button.calendar-day-mark:hover {
+  background: var(--fw-color-hover);
+}
+
+.calendar-day-mark.is-holiday {
+  color: var(--fw-color-danger);
+}
+
+.calendar-day-mark.is-info {
+  border-left: 3px solid var(--fw-color-info);
+  border-radius: 0;
+  color: var(--fw-color-text-strong);
+  font-weight: 500;
+}
+
+/* Paski poniżej notek dnia */
+.calendar-surface-panel .calendar-grid-month .calendar-event-span,
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-event-span {
+  margin-top: calc(var(--cal-head) + var(--cal-marks, 0) * var(--cal-mark-line) + var(--calendar-event-lane, 0) * var(--cal-lane));
+}
+
+.app-shell .calendar-surface-panel .calendar-grid-week .calendar-day-marks {
+  margin-top: -10px;
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-day-cell {
+  min-height: calc(var(--cal-head) + var(--cal-marks, 0) * var(--cal-mark-line) + var(--cal-lanes) * var(--cal-lane) + 26px);
+}
+
+.calendar-surface-panel .calendar-grid-month .calendar-more-events {
+  top: calc(var(--cal-head) + var(--cal-marks, 0) * var(--cal-mark-line) + var(--cal-lanes) * var(--cal-lane));
+}
+
+.calendar-agenda-events .calendar-day-marks {
+  gap: 2px;
+}
