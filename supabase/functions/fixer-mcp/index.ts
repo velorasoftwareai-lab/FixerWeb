@@ -1568,6 +1568,18 @@ async function ensureAssistantConversation(db, assistantId, recipientId) {
   return conversation.id;
 }
 
+// Kafelek zadania w wiadomości czatu (format src/shared/chatContent.js): dotknięcie otwiera zadanie,
+// a powiadomienie na telefonie prowadzi prosto do niego (funkcja bazy push_chat_link).
+function chatLinkPart(value, limit) {
+  return String(value ?? '').replace(/[\r\n]+/g, ' ').replace(/\|/g, '/').replace(/\[|\]/g, '').replace(/\s+/g, ' ').trim().slice(0, limit);
+}
+
+function taskLinkToken(task) {
+  const id = task.project_id ? `${task.project_id}~${task.id}` : String(task.id);
+  const description = task.due_date ? `Termin: ${task.due_date}` : '';
+  return `[[fixer:task:${id}|${chatLinkPart(task.title || 'Zadanie', 80)}|${chatLinkPart(description, 140)}]]`;
+}
+
 async function sendChatMessage(db, recipientId, message) {
   const assistantId = await ensureAssistantUser(db);
   const conversationId = await ensureAssistantConversation(db, assistantId, recipientId);
@@ -1640,7 +1652,7 @@ export async function runReminders(db, now = new Date()) {
   const nowIso = now.toISOString();
   const [tasks, projectTasks] = await Promise.all([
     q(db.from('organizer_tasks').select('id, title, due_date, reminder_at, status').eq('archived', false).gt('reminder_at', since).lte('reminder_at', nowIso)),
-    q(db.from('project_tasks').select('id, title, due_date, reminder_at, status').eq('archived', false).gt('reminder_at', since).lte('reminder_at', nowIso))
+    q(db.from('project_tasks').select('id, project_id, title, due_date, reminder_at, status').eq('archived', false).gt('reminder_at', since).lte('reminder_at', nowIso))
   ]);
   for (const t of [...tasks, ...projectTasks]) {
     if (DONE_WORK_STATUSES.includes(t.status)) continue;
@@ -1650,7 +1662,7 @@ export async function runReminders(db, now = new Date()) {
     const due = t.due_date ? `\nTermin: ${t.due_date}` : '';
     const ok = await deliver({
       html: `⏰ <b>Przypomnienie</b>\n${escapeHtml(t.title)}${due}`,
-      plain: `⏰ Przypomnienie\n${t.title}${due}`
+      plain: `⏰ Przypomnienie\n${taskLinkToken(t)}`
     });
     if (ok) sent += 1;
   }

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
@@ -17,7 +17,7 @@ import { ServiceOrderEditor } from './ServiceOrderEditor.jsx';
 import { ServiceStatusCell } from './ServiceStatusCell.jsx';
 import { formatServiceMoney, generateServiceNumber } from './serviceHelpers.js';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { ConfirmDialog, SelectStatusDialog } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, MISSING_ITEM_MESSAGE, SelectStatusDialog, showMessage } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { StatusPill } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
@@ -99,15 +99,29 @@ export function ServiceModule({ isActive = false, dashboardIntent, onConsumeDash
 
   useRecordRoute('serwis', editorOpen ? String(editingOrder?.id ?? editingOrder?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
+  // Otwarcie zlecenia (z pulpitu, powiadomienia, czatu). Gdy go nie ma: raz odśwież, potem komunikat.
+  const pendingServiceReloadRef = useRef(null);
   useEffect(() => {
-    if (!pendingOpenServiceId || !rows.length) return;
+    if (!pendingOpenServiceId || loading) return;
     const wantsRelease = String(pendingOpenServiceId).startsWith('release:');
     const orderId = wantsRelease ? String(pendingOpenServiceId).slice(8) : pendingOpenServiceId;
     const order = rows.find((row) => String(row.id) === String(orderId));
-    if (order && wantsRelease && !isClosedServiceOrder(order)) openCloseServiceOrderModal(order);
-    else if (order) openServiceEditor(order);
+    if (!order) {
+      if (pendingServiceReloadRef.current !== pendingOpenServiceId) {
+        pendingServiceReloadRef.current = pendingOpenServiceId;
+        loadServiceData();
+        return;
+      }
+      pendingServiceReloadRef.current = null;
+      setPendingOpenServiceId(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+      return;
+    }
+    pendingServiceReloadRef.current = null;
+    if (wantsRelease && !isClosedServiceOrder(order)) openCloseServiceOrderModal(order);
+    else openServiceEditor(order);
     setPendingOpenServiceId(null);
-  }, [pendingOpenServiceId, rows]);
+  }, [pendingOpenServiceId, rows, loading]);
 
   const todayIso = getLocalIsoDate();
   const resolveClient = (order) => order.clients ?? clients.find((client) => client.id === order.client_id) ?? null;

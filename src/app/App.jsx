@@ -15,6 +15,7 @@ import { SearchPalette } from './SearchPalette.jsx';
 import { PhoneTabBar } from './PhoneTabBar.jsx';
 import { MODULE_VIEW_PERMISSIONS, getFirstAllowedModule, getModuleByPath, modules, normalizeModuleNavigation } from './navigation.js';
 import { parseRouteHash, pushRoute, replaceRoute } from '../shared/useRecordRoute.js';
+import { clearPendingNotificationTarget, takePendingNotificationTarget } from '../shared/notificationOpen.js';
 import { applyAccentToDocument, createUiThemeCssVariables, getInitialUiAppearance, normalizeUiAppearance, saveStoredUiAppearance } from './uiTheme.js';
 import { fetchAccountAppearance, saveAccountAppearance } from '../services/appearancePreferenceService.js';
 import { CalendarModule } from '../features/calendar/CalendarModule.jsx';
@@ -54,11 +55,19 @@ function routeToNavigation(route) {
       if (base.startsWith('zadanie-')) return { moduleId: 'projects', intent: { type: 'projects', taskId: base.slice(8) } };
       return { moduleId: 'projects', intent: null };
     }
+    // Powiadomienie z czatu: #/czat/<rozmowa>~<wiadomość> (rozmowa: conversation:<id>, user:<id> albo all).
+    case 'chat': {
+      const [conversationId, messageId] = key.split('~');
+      return conversationId ? { moduleId: 'chat', intent: { type: 'chat', conversationId, messageId: messageId || null } } : { moduleId: 'chat', intent: null };
+    }
+    case 'calendar':
+      return key.startsWith('wydarzenie-') ? { moduleId: 'calendar', intent: { type: 'calendar', eventId: key.slice(11) } } : { moduleId: 'calendar', intent: null };
     default: return { moduleId: module.id, intent: null };
   }
 }
 
 const initialRoute = typeof window !== 'undefined' ? routeToNavigation(parseRouteHash()) : null;
+const initialHash = typeof window !== 'undefined' ? window.location.hash : '';
 
 export function App() {
   const [activeModule, setActiveModule] = useState(() => initialRoute?.moduleId ?? 'dashboard');
@@ -301,12 +310,57 @@ export function App() {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return undefined;
     const onMessage = (event) => {
       if (event.data?.type !== 'fixer-open') return;
-      const target = routeToNavigation(parseRouteHash(event.data.hash || ''));
-      if (target) navigateToModuleRef.current(target.moduleId, target.intent);
+      clearPendingNotificationTarget();
+      openRouteHashRef.current(event.data.hash || '');
     };
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, []);
+
+  // Przejście do pozycji z powiadomienia (adres #/…). Czat i kalendarz nie trzymają rekordu w adresie,
+  // więc po otwarciu adres wraca do samego modułu (F5 nie otworzy tego samego jeszcze raz).
+  const lastOpenedHashRef = useRef({ hash: initialHash, at: Date.now(), initial: true });
+  const openRouteHash = (hash) => {
+    // To samo dotknięcie może przyjść dwa razy (wiadomość z sw.js i zapis w pamięci) — otwórz raz.
+    const last = lastOpenedHashRef.current;
+    if (hash && last.hash === hash && Date.now() - last.at < (last.initial ? 120000 : 5000)) {
+      lastOpenedHashRef.current = { hash, at: Date.now() };
+      return;
+    }
+    lastOpenedHashRef.current = { hash, at: Date.now() };
+    const route = parseRouteHash(hash);
+    const target = routeToNavigation(route);
+    if (!target) return;
+    navigateToModuleRef.current(target.moduleId, target.intent);
+    if (route.key && (route.path === 'czat' || route.path === 'kalendarz')) replaceRoute(route.path);
+  };
+  const openRouteHashRef = useRef(openRouteHash);
+  openRouteHashRef.current = openRouteHash;
+
+  // Start programu z adresem pozycji (Android, komputer): po wejściu do modułu zostaw sam moduł w adresie.
+  useEffect(() => {
+    const route = parseRouteHash();
+    if (route.key && (route.path === 'czat' || route.path === 'kalendarz')) replaceRoute(route.path);
+  }, []);
+
+  // Dotknięcie powiadomienia zapisane przez public/sw.js (iPhone otwiera wtedy stronę główną):
+  // po zalogowaniu i przy każdym powrocie na ekran przejdź do zapisanej pozycji.
+  useEffect(() => {
+    if (!isAuthenticated || !accessReady) return undefined;
+    let cancelled = false;
+    const check = async () => {
+      const hash = await takePendingNotificationTarget();
+      if (cancelled || !hash) return;
+      openRouteHashRef.current(hash);
+    };
+    check();
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [isAuthenticated, accessReady]);
 
   // Adres zawsze pokazuje bieżący moduł (np. po starcie bez adresu albo po zmianie uprawnień).
   useEffect(() => {
@@ -854,6 +908,7 @@ export function App() {
               visibleMessages={chatMessages}
               readState={chatReadState}
               requestedConversationId={moduleIntent?.type === 'chat' ? moduleIntent.conversationId : null}
+              requestedMessageId={moduleIntent?.type === 'chat' ? moduleIntent.messageId ?? null : null}
               onConsumeConversationRequest={() => setModuleIntent(null)}
               onActiveConversationChange={setChatActiveConversationId}
               onMarkConversationRead={markChatConversationRead}

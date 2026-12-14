@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Check, Copy, FolderOpen, Hash, Link2, MoreHorizontal, Pencil, Plus, Reply, Search, Send, Trash2, UserRound, Wrench, ClipboardList, X } from 'lucide-react';
+import { ArrowLeft, Check, Copy, FolderOpen, Hash, Link2, MoreHorizontal, Pencil, Plus, Reply, Search, Send, Trash2, UserRound, Wrench, ClipboardList, Briefcase, X } from 'lucide-react';
 import { ContextMenu, copyToClipboard } from '../shared/ContextMenu.jsx';
 import { AppButton, AppSearchInput, AppTextarea, EmptyState, IconButton, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 import { useMediaQuery } from '../shared/useMediaQuery.js';
+import { MISSING_ITEM_MESSAGE, showMessage } from '../shared/dialogs.jsx';
 import { searchGlobalRecords } from '../services/globalSearchService';
 import { fetchAiAssistantSettings } from '../services/aiAssistantService';
 import { getMemberInitials } from '../services/teamService';
@@ -146,7 +147,7 @@ function isSameChatGroup(message, previousMessage) {
   return new Date(message.created_at).getTime() - new Date(previousMessage.created_at).getTime() < CHAT_GROUP_GAP_MS;
 }
 
-const CHAT_LINK_ICONS = { service: Wrench, rentals: ClipboardList, clients: UserRound };
+const CHAT_LINK_ICONS = { service: Wrench, rentals: ClipboardList, clients: UserRound, task: Briefcase };
 
 // Kafelek podlinkowanego rekordu: kliknięcie otwiera jego kartę.
 function ChatLinkTile({ link, onOpen }) {
@@ -303,6 +304,7 @@ export default function ChatModule({
   visibleMessages = [],
   readState = {},
   requestedConversationId = null,
+  requestedMessageId = null,
   onConsumeConversationRequest,
   onActiveConversationChange,
   onMarkConversationRead,
@@ -362,6 +364,9 @@ export default function ChatModule({
   const threadRenameInputRef = useRef(null);
   const lastContextRestoreAttemptsRef = useRef(0);
   const [contextRestoreDone, setContextRestoreDone] = useState(false);
+  // Wiadomość z powiadomienia: przewiń do niej i chwilę podświetl.
+  const [focusMessage, setFocusMessage] = useState(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState(null);
   const canCreate = permissions.create === true;
   const chatSidebarStorageKey = useMemo(() => getChatSidebarStorageKey(currentUserId), [currentUserId]);
   const [sidebarWidth, setSidebarWidth] = useState(() => clampChatSidebarWidth(getSavedChatSidebarWidth(getChatSidebarStorageKey(currentUserId))));
@@ -526,9 +531,10 @@ export default function ChatModule({
     setPublicThreadDraft('');
     setSelectedConversationId(requestedConversationId);
     setMobilePane('chat');
+    setFocusMessage(requestedMessageId ? { id: String(requestedMessageId), since: Date.now() } : null);
     onConsumeConversationRequest?.();
     setContextRestoreDone(true);
-  }, [requestedConversationId, onConsumeConversationRequest]);
+  }, [requestedConversationId, requestedMessageId, onConsumeConversationRequest]);
 
   useEffect(() => {
     if (contextRestoreDone || requestedConversationId) return;
@@ -592,6 +598,33 @@ export default function ChatModule({
       });
     }
   }, [isActive, messages, selectedConversationId, markConversationRead]);
+
+  // Przewinięcie do wiadomości z powiadomienia (po wczytaniu rozmowy). Gdy jej nie ma — krótki komunikat.
+  useEffect(() => {
+    if (!focusMessage || !isActive) return undefined;
+    const message = messages.find((item) => String(item.id) === focusMessage.id);
+    if (message && !message.deleted_at) {
+      const timer = window.setTimeout(() => {
+        const element = messagesRef.current?.querySelector(`[data-message-id="${CSS.escape(focusMessage.id)}"]`);
+        if (element) element.scrollIntoView({ block: 'center' });
+        setHighlightedMessageId(focusMessage.id);
+        setFocusMessage(null);
+      }, 80);
+      return () => window.clearTimeout(timer);
+    }
+    const waited = Date.now() - focusMessage.since;
+    const timer = window.setTimeout(() => {
+      setFocusMessage(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+    }, message ? 0 : Math.max(0, 10000 - waited));
+    return () => window.clearTimeout(timer);
+  }, [focusMessage, isActive, messages]);
+
+  useEffect(() => {
+    if (!highlightedMessageId) return undefined;
+    const timer = window.setTimeout(() => setHighlightedMessageId(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [highlightedMessageId]);
 
   const unreadCounts = useMemo(() => {
     const counts = {};
@@ -1402,7 +1435,7 @@ export default function ChatModule({
               </div>
             )}
             {startsGroup && !isOwn && isChannelView && <div className="chat-msg-author">{authorName}</div>}
-            <div className={`chat-msg-row ${isOwn ? 'is-own' : ''} ${startsGroup ? 'is-first' : ''} ${endsGroup ? 'is-last' : ''}`.replace(/\s+/g, ' ').trim()}>
+            <div data-message-id={message.id} className={`chat-msg-row ${isOwn ? 'is-own' : ''} ${startsGroup ? 'is-first' : ''} ${endsGroup ? 'is-last' : ''} ${highlightedMessageId === String(message.id) ? 'is-highlighted' : ''}`.replace(/\s+/g, ' ').trim()}>
               {!isOwn && <span className="chat-msg-avatar">{endsGroup && <ChatAvatar kind={isAssistantMessage ? 'assistant' : 'person'} size="xs" name={authorName} color={resolveChatMessageAuthorColor(message, profilesById)} />}</span>}
               <article
                 className={`chat-msg ${isOwn ? 'is-own' : ''}${message.deleted_at ? ' is-deleted' : ''}${report ? ' is-report' : ''}${content.links.length ? ' has-link' : ''}`}

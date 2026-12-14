@@ -14,7 +14,7 @@ import { CalendarManualEventEditor } from './CalendarManualEventEditor.jsx';
 import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_DAY_MARK_KINDS, CALENDAR_EXPORT_COLUMNS, CALENDAR_EXPORT_TABLE_KEY, CALENDAR_SOURCES, CALENDAR_SOURCE_SETTINGS_STORAGE_KEY, CALENDAR_VIEWS, CALENDAR_VIEW_STORAGE_KEY, DEFAULT_CALENDAR_SOURCE_COLORS, addCalendarDays, buildCalendarEvents, buildCalendarGridEventLayout, formatCalendarRange, getCalendarEventColor, getCalendarRange, getCalendarSettings, getCalendarSourceSettings, getDefaultCalendarSources, isSameCalendarDay, isWeekendDate, toCalendarDate, toIsoDateValue } from './calendarHelpers.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { formatServiceDateTime } from '../service/ServiceOrderEditor.jsx';
-import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, MISSING_ITEM_MESSAGE, showMessage } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { getStatusColors } from '../../shared/statusColors.jsx';
 import { useStoredState } from '../../shared/storage.js';
@@ -110,12 +110,26 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
+  // Otwarcie wydarzenia (z pulpitu, powiadomienia). Gdy go nie ma: raz odśwież, potem komunikat.
+  const pendingEventReloadRef = useRef(null);
   useEffect(() => {
-    if (!pendingOpenCalendarEventId || !manualRows.length) return;
+    if (!pendingOpenCalendarEventId || loading) return;
     const event = manualRows.find((row) => String(row.id ?? row.localId) === String(pendingOpenCalendarEventId));
-    if (event) setEditingManualEvent(event);
+    if (!event) {
+      if (pendingEventReloadRef.current !== pendingOpenCalendarEventId) {
+        pendingEventReloadRef.current = pendingOpenCalendarEventId;
+        loadCalendar();
+        return;
+      }
+      pendingEventReloadRef.current = null;
+      setPendingOpenCalendarEventId(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+      return;
+    }
+    pendingEventReloadRef.current = null;
+    setEditingManualEvent(event);
     setPendingOpenCalendarEventId(null);
-  }, [pendingOpenCalendarEventId, manualRows]);
+  }, [pendingOpenCalendarEventId, manualRows, loading]);
 
   const changeView = (nextView) => {
     setView(nextView);

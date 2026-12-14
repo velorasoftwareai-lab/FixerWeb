@@ -45,6 +45,9 @@ export function askConfirm({ title = 'Potwierdź', message = '', confirmLabel = 
   });
 }
 
+// Pozycja otwierana z powiadomienia (albo z linku) już nie istnieje.
+export const MISSING_ITEM_MESSAGE = 'Tej pozycji już nie ma (mogła zostać usunięta).';
+
 export function showMessage(message, title = 'Uwaga') {
   return new Promise((resolve) => {
     const dialog = { id: ++dialogSeq, kind: 'message', title, message, resolve };

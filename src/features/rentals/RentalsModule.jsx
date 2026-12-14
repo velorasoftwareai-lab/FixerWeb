@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ExportMenu } from '../../shared/ExportMenu.jsx';
 import { useRecordRoute } from '../../shared/useRecordRoute.js';
 import { FilterToggle, PhoneViewSelect } from '../../shared/FilterToggle.jsx';
@@ -17,7 +17,7 @@ import { RENTALS_TABLE_COLUMNS, RENTALS_TABLE_KEY, RENTAL_EXPANDED_ITEMS_TABLE_K
 import { buildManualRentalItems, buildRentalItemsFromEquipmentSelection, getRentalBaseItems, getRentalItemEquipmentId } from './rentalMoney.js';
 import { DataTable } from '../../shared/DataTable.jsx';
 import { formatDashboardDate } from '../dashboard/dashboardHelpers.js';
-import { ConfirmDialog } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, MISSING_ITEM_MESSAGE, showMessage } from '../../shared/dialogs.jsx';
 import { extendBaseDate, shiftIsoDate } from '../../shared/ContextMenu.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { useStoredState } from '../../shared/storage.js';
@@ -94,16 +94,30 @@ export function RentalsModule({ isActive = false, dashboardIntent, onConsumeDash
     onConsumeDashboardIntent?.();
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
+  // Otwarcie wypożyczenia (z pulpitu, powiadomienia, czatu). Gdy go nie ma na liście: raz odśwież,
+  // a jeśli nadal go nie ma — krótki komunikat (mogło zostać usunięte).
+  const pendingRentalReloadRef = useRef(null);
   useEffect(() => {
-    if (!pendingOpenRentalId || !rows.length) return;
+    if (!pendingOpenRentalId || loading) return;
     const wantsReturn = String(pendingOpenRentalId).startsWith('return:');
     const rentalId = wantsReturn ? String(pendingOpenRentalId).slice(7) : pendingOpenRentalId;
     const rental = rows.find((row) => String(row.id) === String(rentalId));
-    if (!rental) return;
+    if (!rental) {
+      if (pendingRentalReloadRef.current !== pendingOpenRentalId) {
+        pendingRentalReloadRef.current = pendingOpenRentalId;
+        loadRentals();
+        return;
+      }
+      pendingRentalReloadRef.current = null;
+      setPendingOpenRentalId(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+      return;
+    }
+    pendingRentalReloadRef.current = null;
     if (wantsReturn && rental.status !== 'returned') setReturningRental(rental);
     else openRentalEditor(rental);
     setPendingOpenRentalId(null);
-  }, [pendingOpenRentalId, rows]);
+  }, [pendingOpenRentalId, rows, loading]);
 
   useRecordRoute('wypozyczenia', editorOpen ? String(editingRental?.id ?? editingRental?.localId ?? 'nowe') : null, () => setEditorOpen(false), isActive);
 
