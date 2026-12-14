@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { Save } from 'lucide-react';
 import { AppInput, AppSelect, AppTextarea, ButtonPrimary, ButtonSecondary, FormField } from '../../design-system';
@@ -7,6 +8,7 @@ import { DEFAULT_WORK_PRIORITIES } from '../../services/workDictionariesService'
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 
 export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave }) {
+  const { saving, runLocked } = useSaveLock();
   const team = useTeam();
   const [form, setForm] = useState(() => ({
     title: task?.title ?? '',
@@ -23,9 +25,10 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
   }));
   const [error, setError] = useState('');
   const update = (key, value) => { setForm((current) => ({ ...current, [key]: value })); if (key === 'title') setError(''); };
-  const submit = () => {
+  const submit = (...args) => runLocked(() => submitNow(...args));
+  const submitNow = () => {
     if (!form.title.trim()) { setError('Wpisz tytuł zadania.'); return; }
-    onSave({ ...form, reminder_at: form.reminder_at ? new Date(form.reminder_at).toISOString() : null, due_date: form.due_date || null });
+    return onSave({ ...form, reminder_at: form.reminder_at ? new Date(form.reminder_at).toISOString() : null, due_date: form.due_date || null });
   };
   return <ResizableModalFrame
     className="organizer-task-modal service-card"
@@ -35,7 +38,7 @@ export function OrganizerTaskEditor({ task, categories, workPriorities = DEFAULT
     eyebrow="Zadanie"
     title={form.title || 'Nowe zadanie'}
     onClose={onClose}
-    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary></>}
+    footer={<><ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={submit} disabled={saving}><Save size={16} />{saving ? 'Zapisywanie…' : 'Zapisz'}</ButtonPrimary></>}
   >
     <div className="service-card-body">
       <div className="service-card-form">

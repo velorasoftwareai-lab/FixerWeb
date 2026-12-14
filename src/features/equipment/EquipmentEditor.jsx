@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { Barcode, CalendarDays, Hash, MapPin, Package, Pencil, Plus, Save, Tag, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, FormField, AppNotice } from '../../design-system';
 import { fetchRentals } from '../../services/rentalsService';
@@ -75,6 +76,7 @@ export function buildEquipmentCardNotes(form) {
 
 
 export function EquipmentEditor({ equipment, equipmentRows = [], categories = getLocalEquipmentDictionaryNames('category'), statuses = getLocalEquipmentDictionaryNames('status'), locations = getLocalEquipmentDictionaryNames('location'), conditions = getActiveConfigDictionaryNames('equipmentConditions'), initialTab, onClose, onSave, onOpenRental }) {
+  const { saving, runLocked } = useSaveLock();
   const cardData = parseEquipmentCardNotes(equipment?.notes);
   const isInitialSetCard = equipment?.category === EQUIPMENT_SET_CATEGORY || Array.isArray(equipment?.set_items) && equipment.set_items.length > 0;
   const isNewRecord = !equipment?.id && !equipment?.localId;
@@ -186,7 +188,8 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
     });
   };
 
-  const saveEquipment = async () => {
+  const saveEquipment = (...args) => runLocked(() => saveEquipmentNow(...args));
+  const saveEquipmentNow = async () => {
     setSaveError('');
     const nextErrors = {};
     if (!form.name.trim()) nextErrors.name = isSetCard ? 'Nazwa zestawu jest wymagana.' : 'Nazwa sprzętu jest wymagana.';
@@ -313,7 +316,7 @@ export function EquipmentEditor({ equipment, equipmentRows = [], categories = ge
   ];
   const isEditTab = activeTab !== 'overview' && activeTab !== 'history';
   const cardFooter = (saveLabel) => isEditTab
-    ? <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment}><Save size={18} />{saveLabel}</AppButton></>
+    ? <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveEquipment} disabled={saving}><Save size={18} />{saving ? 'Zapisywanie…' : saveLabel}</AppButton></>
     : <AppButton variant="secondary" className="phone-hide" onClick={onClose}>Zamknij</AppButton>;
   const subtitle = [form.brand, form.model, form.serial ? `SN ${form.serial}` : ''].filter(Boolean).join(' · ');
   const tabButtons = (items, label) => items.filter((tab) => !(isPhone && tab.phoneHide)).length > 1 && <AppTabs className="record-tabs rentals-view-tabs equipment-card-tabs" aria-label={label}>

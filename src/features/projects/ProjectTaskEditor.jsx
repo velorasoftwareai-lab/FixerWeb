@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { AssigneeSelect, useTeam } from '../../shared/team.jsx';
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, FormField, EmptyState } from '../../design-system';
@@ -34,6 +35,7 @@ export function generateNextProjectNumber(projectsList, documentSettings) {
 }
 
 export function ProjectTaskEditor({ task, projectId, sections = [], workPriorities = DEFAULT_WORK_PRIORITIES, onClose, onSave, permissions = { create: true, edit: true, delete: true }, commentAuthor = { author: 'Operator', user_id: null }, canManageAllComments = false }) {
+  const { runLocked } = useSaveLock();
   const team = useTeam();
   const taskId = task?.id ?? task?.localId;
   const [activeTab, setActiveTab] = useState('data');
@@ -76,7 +78,8 @@ export function ProjectTaskEditor({ task, projectId, sections = [], workPrioriti
 
   useEffect(() => { if (activeTab === 'comments') loadComments(); }, [activeTab, taskId]);
 
-  const handleSave = async () => {
+  const handleSave = (...args) => runLocked(() => handleSaveNow(...args));
+  const handleSaveNow = async () => {
     if (!canSaveTask) { setNotice(`Brak uprawnienia ${isNewTask ? 'projects.create' : 'projects.edit'}.`); return; }
     if (!form.title.trim()) { setNotice('Tytuł zadania jest wymagany.'); return; }
     setBusy(true);
