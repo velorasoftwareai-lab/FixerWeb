@@ -373,7 +373,8 @@ describe('asystent pisze na czacie Fixera', () => {
     const sent = [];
     vi.stubGlobal('fetch', vi.fn(async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ ok: true, result: {} })); }));
     expect((await runReminders(db, new Date('2026-12-09T01:10:00Z'))).sent).toBe(1);
-    expect(db.tables.chat_messages[0].message).toBe('⏰ Przypomnienie\nOdebrać paczkę');
+    // Na czacie: kafelek zadania (otwiera zadanie, także z powiadomienia na telefonie).
+    expect(db.tables.chat_messages[0].message).toBe('⏰ Przypomnienie\n[[fixer:task:t9|Odebrać paczkę|]]');
     expect(sent[0].text).toContain('<b>Przypomnienie</b>');
   });
 

@@ -21,3 +21,14 @@ describe('chatContent', () => {
     expect(chatMessagePreviewText('> A: b\nTreść')).toBe('Treść');
   });
 });
+
+describe('link zadania (przypomnienie asystenta)', () => {
+  it('rozpoznaje zadanie i zadanie w projekcie', async () => {
+    const { parseChatMessageContent, getChatLinkIntent } = await import('../src/shared/chatContent.js');
+    const simple = parseChatMessageContent('⏰ Przypomnienie\n[[fixer:task:t1|Odebrać paczkę|Termin: 2026-12-15]]');
+    expect(simple.text).toBe('⏰ Przypomnienie');
+    expect(getChatLinkIntent(simple.links[0])).toEqual({ moduleId: 'projects', intent: { type: 'projects', taskId: 't1' } });
+    const inProject = parseChatMessageContent('[[fixer:task:p1~t2|Zadanie|]]');
+    expect(getChatLinkIntent(inProject.links[0])).toEqual({ moduleId: 'projects', intent: { type: 'projects', projectId: 'p1', taskId: 't2' } });
+  });
+});
