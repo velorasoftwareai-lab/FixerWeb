@@ -112,3 +112,19 @@
   .app-shell .notes-details-color-control > span{display:none}
   .app-shell .notes-details-color-control .ds-color-picker{gap:6px;flex-wrap:nowrap}
 }
+
+/* Telefon (iPhone): okna na cały ekran i menu „Więcej” omijają pasek stanu u góry
+   i pasek „home” na dole (safe area). Tło pod paskami = tło okna, nic nie jest ucięte. */
+@media (max-width: 640px){
+  .app-shell .modal-backdrop:not(:has(> .confirm-dialog)){background:var(--fw-color-surface)}
+  .app-shell .modal-backdrop > .modal-card:not(.confirm-dialog),
+  .app-shell .modal-backdrop > .ds-modal:not(.confirm-dialog),
+  .app-shell .modal-backdrop > .app-modal:not(.confirm-dialog),
+  .app-shell .modal-backdrop > [role="dialog"]:not(.confirm-dialog){
+    inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0 !important;
+    height:auto !important;
+  }
+  .app-shell .sidebar{padding-top:calc(env(safe-area-inset-top) + var(--fw-gap-3))}
+  /* Powiadomienia są na cały ekran: dolny pasek nie zasłania ostatnich pozycji. */
+  .app-shell:has(.notifications-dropdown) .phone-tab-bar{display:none}
+}
