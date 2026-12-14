@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { CheckCircle2, Barcode } from 'lucide-react';
 import { AppInput, AppSelect, AppTextarea, ButtonPrimary, ButtonSecondary, EmptyState, AppNotice } from '../../design-system';
 import { DEFAULT_CONFIG_DICTIONARIES, getActiveConfigDictionaryNames } from '../../documents/numbering.js';
@@ -9,6 +10,7 @@ import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { StatusPill } from '../../shared/statusColors.jsx';
 
 export function RentalReturnModal({ rental, returnConditions = getActiveConfigDictionaryNames('returnConditions'), onClose, onConfirm, notice = '' }) {
+  const { saving, runLocked } = useSaveLock();
   const returnConditionOptions = returnConditions.length ? returnConditions : DEFAULT_CONFIG_DICTIONARIES.returnConditions;
   const warningConditions = new Set(['Uszkodzony', 'Wymaga kontroli', 'Serwis']);
   const baseItems = getRentalBaseItems(rental);
@@ -94,19 +96,20 @@ export function RentalReturnModal({ rental, returnConditions = getActiveConfigDi
     focusReturnScanner();
   };
 
-  const confirmReturn = () => {
+  const confirmReturn = (...args) => runLocked(() => confirmReturnNow(...args));
+  const confirmReturnNow = () => {
     const newlyReturnedIds = baseItems
       .filter((item) => item.status === 'issued' && returnedItemIds.has(item.id))
       .map((item) => item.id);
     const details = Object.fromEntries(newlyReturnedIds.map((id) => [id, returnDetails[id] ?? { condition: 'Sprawny', notes: '' }]));
-    onConfirm(rental, newlyReturnedIds, returnedCount, totalCount, { details, printProtocol });
+    return onConfirm(rental, newlyReturnedIds, returnedCount, totalCount, { details, printProtocol });
   };
 
   useEffect(() => {
     focusReturnScanner();
   }, []);
 
-  return <ResizableModalFrame className="rental-return-modal rental-return-card" storageKey="fixer-rental-return-modal-v2" defaultSize={{ width: 1000, height: 680 }} minSize={{ width: 680, height: 460 }} eyebrow="Zwrot" title="Rejestracja zwrotu" onClose={onClose} footer={<><ButtonSecondary className="rental-return-all" onClick={markAllReturned} disabled={allReturned}><CheckCircle2 size={16} />Zaznacz wszystkie</ButtonSecondary><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={confirmReturn} disabled={!hasIssuedSelection && !allReturned}><CheckCircle2 size={16} />Zatwierdź zwrot</ButtonPrimary></>}>
+  return <ResizableModalFrame className="rental-return-modal rental-return-card" storageKey="fixer-rental-return-modal-v2" defaultSize={{ width: 1000, height: 680 }} minSize={{ width: 680, height: 460 }} eyebrow="Zwrot" title="Rejestracja zwrotu" onClose={onClose} footer={<><ButtonSecondary className="rental-return-all" onClick={markAllReturned} disabled={allReturned}><CheckCircle2 size={16} />Zaznacz wszystkie</ButtonSecondary><ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary><ButtonPrimary onClick={confirmReturn} disabled={saving || (!hasIssuedSelection && !allReturned)}><CheckCircle2 size={16} />Zatwierdź zwrot</ButtonPrimary></>}>
     {notice && <AppNotice variant="error" className="service-form-notice">{notice}</AppNotice>}
     <div className="rental-return-summary">
       <strong>{rental.rental_number}</strong>

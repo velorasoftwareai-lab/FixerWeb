@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { Mail, MapPin, Pencil, Phone, Plus, Save, UserRound, Wrench } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, FormField, AppNotice } from '../../design-system';
 import { fetchClientTypes } from '../../services/clientTypesService';
@@ -13,6 +14,7 @@ import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 import { humanizeError, validateClientForm } from '../../shared/validation.js';
 
 export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onNavigate }) {
+  const { saving, runLocked } = useSaveLock();
   const [activeTab, setActiveTab] = useState(() => (client?.id && (!initialTab || initialTab === 'data') ? 'overview' : (initialTab === 'notes' ? 'data' : initialTab)));
   const [clientTypes, setClientTypes] = useState(DEFAULT_CLIENT_TYPES);
   const [clientHistoryRows, setClientHistoryRows] = useState([]);
@@ -45,7 +47,8 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
     setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
-  const saveClient = async () => {
+  const saveClient = (...args) => runLocked(() => saveClientNow(...args));
+  const saveClientNow = async () => {
     setSaveError('');
     const nextErrors = validateClientForm(form);
     setErrors(nextErrors);
@@ -125,7 +128,7 @@ export function ClientEditor({ client, initialTab = 'data', onClose, onSave, onN
   const openHistoryRow = (row) => onNavigate?.(row._targetModule, row._targetModule === 'rentals' ? { type: 'rentals', filter: 'all', rentalId: row._targetId } : { type: 'service', serviceOrderId: row._targetId });
   const footer = activeTab !== 'data'
     ? <AppButton variant="secondary" className="phone-hide" onClick={onClose}>Zamknij</AppButton>
-    : <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveClient}><Save size={18} />Zapisz</AppButton></>;
+    : <><AppButton variant="secondary" className="phone-hide" onClick={onClose}>Anuluj</AppButton><AppButton variant="primary" onClick={saveClient} disabled={saving}><Save size={18} />{saving ? 'Zapisywanie…' : 'Zapisz'}</AppButton></>;
 
   return (
     <ResizableModalFrame

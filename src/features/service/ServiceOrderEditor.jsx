@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { CheckCircle2, FileText, Link2, Pencil, Plus, Save, Trash2, Unlink, X } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, FormField, EmptyState, AppNotice } from '../../design-system';
 import { StatusPill } from '../../shared/statusColors.jsx';
@@ -48,6 +49,7 @@ export function buildServiceEstimateItems(order) {
 }
 
 export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows, serviceStatuses = SERVICE_STATUSES, servicePriorities = SERVICE_PRIORITIES, serviceDeviceCategories = DEFAULT_SERVICE_DEVICE_CATEGORIES, serviceIntakeConditions = DEFAULT_SERVICE_INTAKE_CONDITIONS, serviceExternalServices = DEFAULT_SERVICE_EXTERNAL_SERVICES, serviceProgressTemplates = DEFAULT_SERVICE_PROGRESS_TEMPLATES, currentUserName = '', initialTab = 'basic', onClose, onSave, onDocument, onRelease }) {
+  const { saving, runLocked } = useSaveLock();
   const [activeTab, setActiveTab] = useState(initialTab || 'basic');
   // Telefon: tylko podstawowe pola i przyciski. Pełny zestaw zostaje na komputerze.
   const isPhone = useIsPhone();
@@ -208,7 +210,8 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
 
   const clearEquipmentLink = () => update('equipment_id', '');
 
-  const submit = async () => {
+  const submit = (...args) => runLocked(() => submitNow(...args));
+  const submitNow = async () => {
     setFormError('');
     if (!String(form.service_number ?? '').trim()) {
       setFormError('Numer zlecenia jest wymagany.');
@@ -228,7 +231,8 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
     }
   };
 
-  const addProgress = async () => {
+  const addProgress = (...args) => runLocked(() => addProgressNow(...args));
+  const addProgressNow = async () => {
     if (!orderId) {
       setProgressNotice('Najpierw zapisz zlecenie, potem dodaj wpis postępu.');
       return;
@@ -346,7 +350,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
       ]} />}
       {isSaved && !isClosed && onRelease && <ButtonSecondary onClick={() => onRelease(currentRecord())}><CheckCircle2 size={15} />{isPhone ? 'Wydaj' : 'Wydaj klientowi'}</ButtonSecondary>}
       {!isPhone && <ButtonSecondary onClick={onClose}>Anuluj</ButtonSecondary>}
-      <ButtonPrimary onClick={submit}><Save size={16} />Zapisz</ButtonPrimary>
+      <ButtonPrimary onClick={submit} disabled={saving}><Save size={16} />{saving ? 'Zapisywanie…' : 'Zapisz'}</ButtonPrimary>
     </>}
   >
     {formError && <AppNotice variant="error" className="service-form-notice">{formError}</AppNotice>}
@@ -418,7 +422,7 @@ export function ServiceOrderEditor({ order, clients, equipmentRows, existingRows
         <section className="service-card-section">
           <div className="service-progress-compose">
             <AppTextarea rows={2} value={newProgressText} onChange={(event) => setNewProgressText(event.target.value)} placeholder={orderId ? 'Co zostało zrobione? Wpis zapisze się z Twoim nazwiskiem i godziną.' : 'Zapisz zlecenie, aby dodawać postępy.'} disabled={!orderId} aria-label="Nowy wpis postępu" />
-            <ButtonPrimary onClick={addProgress} disabled={!orderId || !newProgressText.trim()}><Plus size={15} />Dodaj wpis</ButtonPrimary>
+            <ButtonPrimary onClick={addProgress} disabled={saving || !orderId || !newProgressText.trim()}><Plus size={15} />Dodaj wpis</ButtonPrimary>
           </div>
           {orderId && serviceProgressTemplates.length > 0 && <div className="service-progress-templates"><span>Szybki wpis:</span>{serviceProgressTemplates.map((template) => <button key={template} type="button" className="service-chip" onClick={() => addProgressTemplate(template)}>{template}</button>)}</div>}
         </section>

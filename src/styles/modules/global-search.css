@@ -11,8 +11,8 @@
   width:100%;
 }
 .global-search.active{
-  border-color:rgba(107, 134, 217,.52);
-  box-shadow:0 0 0 3px rgba(107, 134, 217,.12);
+  border-color:rgba(var(--fw-accent-400-rgb),.52);
+  box-shadow:0 0 0 3px rgba(var(--fw-accent-400-rgb),.12);
 }
 .global-search-dropdown{
   position:absolute;
@@ -65,11 +65,11 @@
 }
 .global-search-result:hover,
 .global-search-result.active{
-  background:rgba(107, 134, 217,.12);
-  border-color:rgba(107, 134, 217,.28);
+  background:rgba(var(--fw-accent-400-rgb),.12);
+  border-color:rgba(var(--fw-accent-400-rgb),.28);
 }
 .global-search-type{
-  color:#93a9ea;
+  color:rgb(var(--fw-accent-300-rgb));
   font-size:var(--fw-text-xs);
   font-weight:900;
   text-transform:uppercase;
