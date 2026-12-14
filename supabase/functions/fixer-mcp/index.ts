@@ -1477,12 +1477,14 @@ function escapeHtml(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function formatSummary(s) {
-  const lines = [`<b>Fixer — ${s.dzien}</b>`];
+export function formatSummary(s, { plain = false } = {}) {
+  const bold = (value) => (plain ? value : `<b>${value}</b>`);
+  const clean = (value) => (plain ? String(value ?? '') : escapeHtml(value));
+  const lines = [bold(`Fixer — ${s.dzien}`)];
   const section = (title, rows, fmt) => {
     if (!rows.length) return;
-    lines.push('', `<b>${title} (${rows.length})</b>`);
-    rows.slice(0, 10).forEach((r) => lines.push(`• ${escapeHtml(fmt(r))}`));
+    lines.push('', bold(`${title} (${rows.length})`));
+    rows.slice(0, 10).forEach((r) => lines.push(`• ${clean(fmt(r))}`));
     if (rows.length > 10) lines.push(`… i ${rows.length - 10} więcej`);
   };
   section('Wydarzenia dziś', s.wydarzenia_dzis, (e) => `${e.godzina} ${e.tytul}`);
@@ -1495,21 +1497,143 @@ export function formatSummary(s) {
   return lines.join('\n');
 }
 
+// ---------------------------------------------------------------------------
+// Wiadomości na czacie Fixera (migracja 058)
+// ---------------------------------------------------------------------------
+
+export const ASSISTANT_CHAT_NAME = 'Fixer';
+const ASSISTANT_CHAT_EMAIL = 'asystent@fixerweb.pl';
+const ASSISTANT_CHAT_COLOR = '#1E3A8A';
+export const DEFAULT_REPORT_TIME = '08:30';
+const AI_SETTINGS_KEY = 'ai_assistant';
+
+// Ustawienia widoczne w programie (Ustawienia → Asystent AI): godzina raportu.
+async function readAiSettings(db) {
+  const row = await q(db.from('app_settings').select('setting_value').eq('setting_key', AI_SETTINGS_KEY).maybeSingle());
+  return row?.setting_value && typeof row.setting_value === 'object' ? row.setting_value : {};
+}
+
+export function normalizeReportTime(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
+  if (!match) return DEFAULT_REPORT_TIME;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return DEFAULT_REPORT_TIME;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
+
+function minutesOf(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// Konto asystenta: nieaktywne (bez logowania, poza listami osób), widoczne tylko w rozmowie.
+async function ensureAssistantUser(db) {
+  const saved = await getState(db, 'assistant_user_id');
+  if (saved) return String(saved);
+  const password = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+  const { data, error } = await db.auth.admin.createUser({
+    email: ASSISTANT_CHAT_EMAIL,
+    password,
+    email_confirm: true,
+    user_metadata: { full_name: ASSISTANT_CHAT_NAME },
+    ban_duration: '876000h'
+  });
+  if (error || !data?.user?.id) throw new Error(`Konto asystenta: ${error?.message ?? 'brak id'}`);
+  const userId = data.user.id;
+  await q(db.from('profiles').upsert({ id: userId, email: ASSISTANT_CHAT_EMAIL, full_name: ASSISTANT_CHAT_NAME, role: 'user', is_active: false, user_color: ASSISTANT_CHAT_COLOR }));
+  await setState(db, 'assistant_user_id', userId);
+  return userId;
+}
+
+// Prywatna rozmowa asystent ↔ odbiorca. Jeśli ktoś ją usunął, zakłada nową.
+async function ensureAssistantConversation(db, assistantId, recipientId) {
+  const saved = await getState(db, 'assistant_conversation_id');
+  if (saved) {
+    const exists = await q(db.from('chat_conversations').select('id').eq('id', String(saved)).maybeSingle());
+    if (exists?.id) {
+      const members = await q(db.from('chat_conversation_members').select('user_id, deleted_at').eq('conversation_id', exists.id));
+      const missing = [assistantId, recipientId].filter((id) => !members.some((m) => m.user_id === id));
+      if (missing.length) await q(db.from('chat_conversation_members').insert(missing.map((id) => ({ conversation_id: exists.id, user_id: id }))));
+      if (members.some((m) => m.deleted_at)) await q(db.from('chat_conversation_members').update({ deleted_at: null }).eq('conversation_id', exists.id));
+      return exists.id;
+    }
+  }
+  const conversation = await q(db.from('chat_conversations').insert({ created_by: assistantId, title: null, conversation_type: 'private' }).select('id').single());
+  await q(db.from('chat_conversation_members').insert([
+    { conversation_id: conversation.id, user_id: assistantId },
+    { conversation_id: conversation.id, user_id: recipientId }
+  ]));
+  await setState(db, 'assistant_conversation_id', conversation.id);
+  return conversation.id;
+}
+
+async function sendChatMessage(db, recipientId, message) {
+  const assistantId = await ensureAssistantUser(db);
+  const conversationId = await ensureAssistantConversation(db, assistantId, recipientId);
+  const body = message.length > 3990 ? `${message.slice(0, 3989)}…` : message;
+  await q(db.from('chat_messages').insert({ conversation_id: conversationId, sender_user_id: assistantId, recipient_user_id: null, message: body }));
+}
+
 export async function runReminders(db, now = new Date()) {
   // Wyłączenie przypomnień: w tabeli ai_assistant_state klucz reminders_enabled = false.
   if ((await getState(db, 'reminders_enabled')) === false) return { sent: 0, note: 'Przypomnienia wyłączone.' };
-  if (!(await config(db, 'TELEGRAM_BOT_TOKEN'))) return { sent: 0, note: 'Brak tokenu bota Telegram.' };
-  const chatId = await telegramChatId(db);
-  if (!chatId) return { sent: 0, note: 'Brak czatu: napisz cokolwiek do bota w Telegramie.' };
+
+  // Kanały: czat Fixera (odbiorca w chat_recipient_user_id) i Telegram (jeśli jest token i czat).
+  const chatOn = (await getState(db, 'chat_reports_enabled')) !== false;
+  const recipientId = chatOn ? String((await getState(db, 'chat_recipient_user_id')) ?? '') : '';
+  const telegramOn = (await getState(db, 'telegram_enabled')) !== false && Boolean(await config(db, 'TELEGRAM_BOT_TOKEN'));
+  let chatId = null;
+  let telegramNote = '';
+  if (telegramOn) {
+    try {
+      chatId = await telegramChatId(db);
+      if (!chatId) telegramNote = 'Brak czatu: napisz cokolwiek do bota w Telegramie.';
+    } catch (err) {
+      console.error('[fixer-mcp] telegram', err);
+      telegramNote = `Telegram: ${err?.message ?? err}`;
+    }
+  }
+  if (!recipientId && !chatId) {
+    if (telegramNote) return { sent: 0, note: telegramNote };
+    return { sent: 0, note: telegramOn ? 'Brak odbiorcy.' : 'Brak tokenu bota Telegram.' };
+  }
+
+  const errors = [];
+  const deliver = async ({ html, plain }) => {
+    let ok = false;
+    if (recipientId) {
+      try {
+        await sendChatMessage(db, recipientId, plain);
+        ok = true;
+      } catch (err) {
+        console.error('[fixer-mcp] czat', err);
+        errors.push(`czat: ${err?.message ?? err}`);
+      }
+    }
+    if (chatId) {
+      try {
+        await telegram(db, 'sendMessage', { chat_id: chatId, text: html, parse_mode: 'HTML' });
+        ok = true;
+      } catch (err) {
+        console.error('[fixer-mcp] telegram', err);
+        errors.push(`telegram: ${err?.message ?? err}`);
+      }
+    }
+    return ok;
+  };
+
   let sent = 0;
   const today = localDate(now);
-  const summaryHour = Number(env('SUMMARY_HOUR') || 7);
-  const hour = Number(localTime(now).slice(0, 2));
+  const settings = await readAiSettings(db);
+  const reportTime = normalizeReportTime(settings.report_time);
+  const nowMinutes = minutesOf(localTime(now));
+  const startMinutes = minutesOf(reportTime);
   const summaryKey = `daily_summary_${today}`;
-  if (hour >= summaryHour && hour < summaryHour + 3 && !(await getState(db, summaryKey))) {
+  if (nowMinutes >= startMinutes && nowMinutes < startMinutes + 180 && !(await getState(db, summaryKey))) {
     await setState(db, summaryKey, now.toISOString());
-    await telegram(db, 'sendMessage', { chat_id: chatId, text: formatSummary(await daySummary(db, today)), parse_mode: 'HTML' });
-    sent += 1;
+    const summary = await daySummary(db, today);
+    if (await deliver({ html: formatSummary(summary), plain: formatSummary(summary, { plain: true }) })) sent += 1;
   }
   // Pojedyncze przypomnienia z zadań (organizer i projekty) z ostatnich 24 godzin.
   const since = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
@@ -1523,10 +1647,17 @@ export async function runReminders(db, now = new Date()) {
     const key = `reminder_${t.id}_${t.reminder_at}`;
     if (await getState(db, key)) continue;
     await setState(db, key, nowIso);
-    await telegram(db, 'sendMessage', { chat_id: chatId, text: `⏰ <b>Przypomnienie</b>\n${escapeHtml(t.title)}${t.due_date ? `\nTermin: ${t.due_date}` : ''}`, parse_mode: 'HTML' });
-    sent += 1;
+    const due = t.due_date ? `\nTermin: ${t.due_date}` : '';
+    const ok = await deliver({
+      html: `⏰ <b>Przypomnienie</b>\n${escapeHtml(t.title)}${due}`,
+      plain: `⏰ Przypomnienie\n${t.title}${due}`
+    });
+    if (ok) sent += 1;
   }
-  return { sent };
+  const result = { sent };
+  if (errors.length) result.errors = errors;
+  if (telegramNote) result.note = telegramNote;
+  return result;
 }
 
 // ---------------------------------------------------------------------------

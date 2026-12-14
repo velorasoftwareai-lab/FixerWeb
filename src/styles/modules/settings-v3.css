@@ -74,6 +74,7 @@
 .settings-v3 .settings-action-line{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-4)}
 .settings-v3 .settings-action-line p{margin:0;font-size:var(--fw-text-sm);color:var(--fw-color-text-soft);max-width:680px}
 .settings-v3 .settings-action-line .app-button{flex:0 0 auto}
+.settings-v3 .settings-action-line .app-select{flex:0 0 auto;width:auto}
 .settings-v3 .settings-inline-details summary{cursor:pointer;font-size:var(--fw-text-xs);color:var(--fw-color-primary);width:max-content}
 .settings-v3 .settings-inline-details[open] summary{margin-bottom:var(--fw-gap-2)}
 .settings-v3 .settings-subblock{display:flex;flex-direction:column;gap:var(--fw-gap-1)}

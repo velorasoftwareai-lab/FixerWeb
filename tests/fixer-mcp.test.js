@@ -9,6 +9,7 @@ import {
   htmlToText,
   localDate,
   runReminders,
+  normalizeReportTime,
   searchTerm,
   textToHtml,
   toTimestamp
@@ -288,12 +289,13 @@ describe('przypomnienia na Telegram', () => {
   it('łączy się z czatem, wysyła poranne podsumowanie raz dziennie', async () => {
     const db = seed();
     const sent = stubTelegram();
-    const first = await runReminders(db, new Date('2026-12-09T06:05:00Z')); // 7:05
+    expect((await runReminders(db, new Date('2026-12-09T06:05:00Z'))).sent).toBe(0); // 7:05 — przed 8:30
+    const first = await runReminders(db, new Date('2026-12-09T07:35:00Z')); // 8:35
     expect(first.sent).toBe(1);
     expect(sent[0].text).toContain('połączono');
     expect(sent[1].text).toContain('<b>Fixer — 2026-12-09</b>');
     expect(sent[1].chat_id).toBe('42');
-    const again = await runReminders(db, new Date('2026-12-09T06:20:00Z'));
+    const again = await runReminders(db, new Date('2026-12-09T07:50:00Z'));
     expect(again.sent).toBe(0);
   });
 
@@ -316,7 +318,7 @@ describe('przypomnienia na Telegram', () => {
 
   it('bez wiadomości do bota prosi o jej wysłanie', async () => {
     stubTelegram([]);
-    const r = await runReminders(seed(), new Date('2026-12-09T06:05:00Z'));
+    const r = await runReminders(seed(), new Date('2026-12-09T07:35:00Z'));
     expect(r.sent).toBe(0);
     expect(r.note).toContain('napisz');
   });
@@ -324,6 +326,73 @@ describe('przypomnienia na Telegram', () => {
   it('adres przypomnień wymaga sekretu', async () => {
     const res = await handleRequest(new Request('https://x/functions/v1/fixer-mcp/cron/zly', { method: 'POST' }), seed());
     expect(res.status).toBe(404);
+  });
+});
+
+describe('asystent pisze na czacie Fixera', () => {
+  const MIKE = 'u-mike';
+  function seedChat({ telegram = false, reportTime } = {}) {
+    const db = seed();
+    db.tables.ai_assistant_state.push({ key: 'chat_recipient_user_id', value: MIKE });
+    if (reportTime) db.tables.app_settings = [{ setting_key: 'ai_assistant', setting_value: { report_time: reportTime } }];
+    if (!telegram) db.tables.ai_assistant_state.push({ key: 'telegram_enabled', value: false });
+    db.created = [];
+    db.auth = { admin: { createUser: async (payload) => { db.created.push(payload); return { data: { user: { id: 'u-fixer' } }, error: null }; } } };
+    return db;
+  }
+
+  it('zakłada konto „Fixer” i rozmowę, wysyła raport o 8:30 raz dziennie', async () => {
+    const db = seedChat();
+    expect((await runReminders(db, new Date('2026-12-09T07:20:00Z'))).sent).toBe(0); // 8:20
+    expect((await runReminders(db, new Date('2026-12-09T07:30:00Z'))).sent).toBe(1); // 8:30
+    expect(db.created).toHaveLength(1);
+    expect(db.created[0].user_metadata.full_name).toBe('Fixer');
+    const profile = db.tables.profiles.find((p) => p.id === 'u-fixer');
+    expect(profile).toMatchObject({ full_name: 'Fixer', is_active: false });
+    const [conversation] = db.tables.chat_conversations;
+    expect(conversation).toMatchObject({ created_by: 'u-fixer', conversation_type: 'private' });
+    expect(db.tables.chat_conversation_members.map((m) => m.user_id).sort()).toEqual(['u-fixer', MIKE]);
+    const [message] = db.tables.chat_messages;
+    expect(message).toMatchObject({ conversation_id: conversation.id, sender_user_id: 'u-fixer', recipient_user_id: null });
+    expect(message.message).toContain('Fixer — 2026-12-09');
+    expect(message.message).not.toContain('<b>');
+    expect((await runReminders(db, new Date('2026-12-09T07:45:00Z'))).sent).toBe(0);
+    expect(db.created).toHaveLength(1);
+  });
+
+  it('godzina raportu z Ustawień', async () => {
+    const db = seedChat({ reportTime: '06:15' });
+    expect((await runReminders(db, new Date('2026-12-09T05:00:00Z'))).sent).toBe(0); // 6:00
+    expect((await runReminders(db, new Date('2026-12-09T05:15:00Z'))).sent).toBe(1); // 6:15
+  });
+
+  it('przypomnienie z zadania trafia na czat i na Telegram', async () => {
+    const db = seedChat({ telegram: true });
+    db.tables.ai_assistant_state.push({ key: 'telegram_chat_id', value: '42' });
+    db.tables.organizer_tasks.push({ id: 't9', title: 'Odebrać paczkę', status: 'Do zrobienia', archived: false, reminder_at: '2026-12-09T01:00:00.000Z' });
+    const sent = [];
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => { sent.push(JSON.parse(init.body)); return new Response(JSON.stringify({ ok: true, result: {} })); }));
+    expect((await runReminders(db, new Date('2026-12-09T01:10:00Z'))).sent).toBe(1);
+    expect(db.tables.chat_messages[0].message).toBe('⏰ Przypomnienie\nOdebrać paczkę');
+    expect(sent[0].text).toContain('<b>Przypomnienie</b>');
+  });
+
+  it('usunięta rozmowa jest zakładana od nowa', async () => {
+    const db = seedChat();
+    await runReminders(db, new Date('2026-12-09T07:30:00Z'));
+    db.tables.chat_conversations = [];
+    db.tables.chat_conversation_members = [];
+    db.tables.organizer_tasks.push({ id: 't9', title: 'Paczka', status: 'Do zrobienia', archived: false, reminder_at: '2026-12-09T07:40:00.000Z' });
+    expect((await runReminders(db, new Date('2026-12-09T07:45:00Z'))).sent).toBe(1);
+    expect(db.tables.chat_conversations).toHaveLength(1);
+    expect(db.tables.chat_messages.at(-1).conversation_id).toBe(db.tables.chat_conversations[0].id);
+  });
+
+  it('poprawia błędną godzinę na 08:30', () => {
+    expect(normalizeReportTime('7:5')).toBe('08:30');
+    expect(normalizeReportTime('7:05')).toBe('07:05');
+    expect(normalizeReportTime('25:00')).toBe('08:30');
+    expect(normalizeReportTime(undefined)).toBe('08:30');
   });
 });
 
