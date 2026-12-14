@@ -5,6 +5,8 @@ import { ContextMenu, copyToClipboard } from '../shared/ContextMenu.jsx';
 import { AppButton, AppSearchInput, AppTextarea, EmptyState, IconButton, buildUiResizeStorageKey, readPersistedUiSize, writePersistedUiSize } from '../design-system';
 import { useMediaQuery } from '../shared/useMediaQuery.js';
 import { searchGlobalRecords } from '../services/globalSearchService';
+import { fetchAiAssistantSettings } from '../services/aiAssistantService';
+import { getMemberInitials } from '../services/teamService';
 import { CHAT_LINK_TYPES, buildChatQuoteLine, chatMessagePreviewText, composeChatMessage, getChatLinkIntent, parseChatMessageContent } from '../shared/chatContent.js';
 import {
   CHAT_ALL_CONVERSATION_ID,
@@ -158,6 +160,65 @@ function ChatLinkTile({ link, onOpen }) {
   </button>;
 }
 
+// Znaczek rozmowy: kółko z inicjałami w kolorze osoby, # dla kanału, logo dla asystenta „Fixer”.
+function ChatAvatar({ kind = 'person', name = '', color = '', size = 'md' }) {
+  if (kind === 'assistant') {
+    return <span className={`chat-avatar chat-avatar-${size} is-assistant`} aria-hidden="true"><img src="/brand/fixer-mark.png" alt="" draggable="false" /></span>;
+  }
+  if (kind === 'channel') {
+    return <span className={`chat-avatar chat-avatar-${size} is-channel`} aria-hidden="true"><Hash size={size === 'sm' ? 14 : 18} /></span>;
+  }
+  return <span className={`chat-avatar chat-avatar-${size}`} style={{ background: color || undefined }} aria-hidden="true">{getMemberInitials({ full_name: name })}</span>;
+}
+
+// Raport poranny asystenta („Fixer — RRRR-MM-DD”, potem sekcje „Tytuł (n)” i linie „• …”) jako czytelna karta.
+const ASSISTANT_REPORT_HEAD = /^Fixer — (\d{4}-\d{2}-\d{2})\s*$/;
+export function parseAssistantReport(text) {
+  const lines = String(text ?? '').split('\n');
+  const head = lines[0]?.trim().match(ASSISTANT_REPORT_HEAD);
+  if (!head) return null;
+  const sections = [];
+  const notes = [];
+  lines.slice(1).forEach((rawLine) => {
+    const line = rawLine.trim();
+    if (!line) return;
+    const section = line.match(/^(.+?) \((\d+)\)$/);
+    if (section && !line.startsWith('•')) {
+      sections.push({ title: section[1], count: Number(section[2]), items: [] });
+      return;
+    }
+    const item = line.replace(/^•\s*/, '');
+    if (sections.length && (line.startsWith('•') || line.startsWith('…'))) sections[sections.length - 1].items.push(item);
+    else notes.push(line);
+  });
+  return { day: head[1], sections, notes };
+}
+
+function formatReportDay(day) {
+  const date = new Date(`${day}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return day;
+  return date.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'long' });
+}
+
+function ChatAssistantReport({ report }) {
+  const isToday = report.day === getChatLocalDayKey(new Date());
+  return <div className="chat-report">
+    <div className="chat-report-head">
+      <img src="/brand/fixer-mark.png" alt="" draggable="false" />
+      <strong>{isToday ? 'Plan na dziś' : 'Plan dnia'}</strong>
+      <span>{formatReportDay(report.day)}</span>
+    </div>
+    {report.sections.map((section) => <div key={section.title} className="chat-report-section">
+      <div className="chat-report-title"><strong>{section.title}</strong><span>{section.count}</span></div>
+      <ul>{section.items.map((item, index) => {
+        const [number, ...rest] = item.split(' — ');
+        return <li key={index}>{rest.length ? <><b>{number}</b> {rest.join(' — ')}</> : item}</li>;
+      })}</ul>
+    </div>)}
+    {report.notes.map((note, index) => <p key={index} className="chat-report-note">{note}</p>)}
+  </div>;
+}
+
 const CHAT_LINK_MODULES = ['service', 'rentals', 'clients'];
 
 // Wybór rekordu do podlinkowania: szukanie w Serwisie, Wypożyczeniach i Klientach.
@@ -277,6 +338,7 @@ export default function ChatModule({
   const [pendingLinks, setPendingLinks] = useState([]);
   const [linkPickerOpen, setLinkPickerOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState('list');
+  const [assistantSettings, setAssistantSettings] = useState({});
   const isNarrow = useMediaQuery('(max-width: 760px)');
   const [creatingPublicThread, setCreatingPublicThread] = useState(false);
   const [publicThreadDraft, setPublicThreadDraft] = useState('');
@@ -352,6 +414,29 @@ export default function ChatModule({
     : '';
   const canEditConversationTitle = Boolean(selectedConversationUuid && activeConversationUuid && !selectedPublicThread);
   const contacts = useMemo(() => users.filter((user) => user.id !== currentUserId), [currentUserId, users]);
+  const assistantUserId = assistantSettings.assistant_user_id ?? null;
+
+  // Konto asystenta („Fixer”): inny znaczek i podpis „Asystent”.
+  useEffect(() => {
+    let cancelled = false;
+    fetchAiAssistantSettings().then(({ data }) => { if (!cancelled) setAssistantSettings(data ?? {}); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Pole wiadomości rośnie z tekstem (do 140 px), dalej przewija się w środku.
+  useEffect(() => {
+    const field = draftRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${Math.min(field.scrollHeight, 140)}px`;
+  }, [draft]);
+
+  // Telefon: otwarta rozmowa zajmuje cały ekran (jak w komunikatorach), strzałka wraca do listy.
+  useEffect(() => {
+    const fullScreen = Boolean(isActive && isNarrow && mobilePane === 'chat');
+    document.documentElement.classList.toggle('chat-conversation-open', fullScreen);
+    return () => document.documentElement.classList.remove('chat-conversation-open');
+  }, [isActive, isNarrow, mobilePane]);
 
   const messages = useMemo(() => sortChatMessages(visibleMessages.filter((message) => {
     if (selectedPublicThread) {
@@ -628,13 +713,17 @@ export default function ChatModule({
   }, [titleEditing]);
 
   // Wiadomości prywatne: każda osoba zawsze na liście, z ostatnią wiadomością i licznikiem.
-  const privateRows = useMemo(() => {
-    const lastByKey = {};
+  const lastByKey = useMemo(() => {
+    const result = {};
     visibleMessages.forEach((message) => {
       const key = getChatMessageConversationId(message, currentUserId);
-      const current = lastByKey[key];
-      if (!current || new Date(message.created_at).getTime() > new Date(current.created_at).getTime()) lastByKey[key] = message;
+      const current = result[key];
+      if (!current || new Date(message.created_at).getTime() > new Date(current.created_at).getTime()) result[key] = message;
     });
+    return result;
+  }, [currentUserId, visibleMessages]);
+
+  const privateRows = useMemo(() => {
     const latestOf = (keys) => keys.reduce((latest, key) => {
       const candidate = lastByKey[key];
       if (!candidate) return latest;
@@ -657,6 +746,8 @@ export default function ChatModule({
         user,
         conversation,
         name: getChatUserDisplayName(user),
+        color: user.user_color,
+        isAssistant: Boolean(assistantUserId && user.id === assistantUserId),
         lastMessage: latestOf(keys),
         unread: (conversation ? unreadCounts[conversation.conversation_key] ?? 0 : 0) + (unreadCounts[getChatConversationId(user.id)] ?? 0),
         isActive: isSelected(conversation, user.id)
@@ -670,6 +761,8 @@ export default function ChatModule({
         user: null,
         conversation,
         name: conversation.partner_name || 'Rozmowa',
+        color: conversation.partner_color,
+        isAssistant: Boolean(assistantUserId && conversation.partner_user_id === assistantUserId),
         lastMessage: latestOf(keys),
         unread: unreadCounts[conversation.conversation_key] ?? 0,
         isActive: isSelected(conversation, null)
@@ -680,7 +773,7 @@ export default function ChatModule({
       const rightTime = right.lastMessage ? new Date(right.lastMessage.created_at).getTime() : 0;
       return rightTime - leftTime || left.name.localeCompare(right.name, 'pl');
     });
-  }, [contacts, conversations, currentUserId, selectedConversationId, selectedConversationUuid, unreadCounts, visibleMessages]);
+  }, [assistantUserId, contacts, conversations, lastByKey, selectedConversationId, selectedConversationUuid, unreadCounts]);
 
   const closeContextMenu = () => setContextMenu(null);
 
@@ -1119,6 +1212,44 @@ export default function ChatModule({
   const visibleHeaderMenuItems = headerMenuItems.filter((item) => item.visible !== false);
   const isChannelView = Boolean(selectedPublicThread) || selectedConversationId === CHAT_ALL_CONVERSATION_ID;
 
+  // Podgląd ostatniej wiadomości na liście: „Ty: …”, w kanale „Imię: …”.
+  const listPreview = (message, withAuthor) => {
+    if (!message) return '';
+    const text = message.deleted_at ? 'Wiadomość usunięta' : chatMessagePreviewText(message.message);
+    if (message.sender_user_id === currentUserId) return `Ty: ${text}`;
+    return withAuthor ? `${resolveChatMessageAuthor(message, profilesById)}: ${text}` : text;
+  };
+
+  const renderChannelRow = ({ key, title, thread = null }) => {
+    const unread = unreadCounts[key] ?? 0;
+    const lastMessage = lastByKey[key] ?? null;
+    return <button
+      key={key}
+      type="button"
+      className={`chat-nav-row chat-nav-person ${selectedConversationId === key ? 'active' : ''} ${unread > 0 ? 'is-unread' : ''}`.trim()}
+      onClick={() => openFromList(key)}
+      onContextMenu={thread ? (event) => openPublicThreadContextMenu(event, thread) : undefined}
+    >
+      <ChatAvatar kind="channel" />
+      <span className="chat-nav-lines">
+        <span className="chat-nav-top">
+          <span className="chat-nav-name">{title}</span>
+          {lastMessage && <time>{formatChatListTime(lastMessage.created_at)}</time>}
+        </span>
+        <span className="chat-nav-bottom">
+          <span className="chat-nav-preview">{listPreview(lastMessage, true)}</span>
+          {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
+        </span>
+      </span>
+    </button>;
+  };
+
+  const headerPartnerId = selectedConversation?.partner_user_id ?? selectedRecipientId ?? null;
+  const headerIsAssistant = Boolean(assistantUserId && headerPartnerId === assistantUserId);
+  const headerAvatar = isChannelView
+    ? <ChatAvatar kind="channel" size="sm" />
+    : <ChatAvatar kind={headerIsAssistant ? 'assistant' : 'person'} size="sm" name={conversationTitle} color={profilesById.get(headerPartnerId)?.user_color} />;
+
   return <div className={`chat-module ${isNarrow ? `is-narrow chat-pane-${mobilePane}` : ''}`.trim()} ref={chatModuleRef} style={{ '--chat-sidebar-width': `${sidebarWidth}px` }}>
     <aside className="chat-sidebar">
       <div className="chat-nav-section">
@@ -1143,13 +1274,8 @@ export default function ChatModule({
             <AppButton type="button" variant="secondary" size="sm" onClick={cancelCreatePublicThread} disabled={creatingPublicThreadBusy}>Anuluj</AppButton>
           </form>
         )}
-        <button type="button" className={`chat-nav-row ${selectedConversationId === CHAT_ALL_CONVERSATION_ID ? 'active' : ''}`} onClick={() => openFromList(CHAT_ALL_CONVERSATION_ID)}>
-          <Hash size={15} className="chat-nav-hash" />
-          <span className="chat-nav-name">{CHAT_GENERAL_LABEL}</span>
-          {unreadCounts[CHAT_ALL_CONVERSATION_ID] > 0 && <span className="chat-unread-badge">{unreadCounts[CHAT_ALL_CONVERSATION_ID]}</span>}
-        </button>
+        {renderChannelRow({ key: CHAT_ALL_CONVERSATION_ID, title: CHAT_GENERAL_LABEL })}
         {publicThreads.map((thread) => {
-          const unread = unreadCounts[thread.conversation_key] ?? 0;
           if (renamingThreadId === thread.id) {
             return <input
               key={thread.id}
@@ -1164,32 +1290,31 @@ export default function ChatModule({
               disabled={savingThreadRename}
             />;
           }
-          return <button key={thread.id} type="button" className={`chat-nav-row ${selectedConversationId === thread.conversation_key ? 'active' : ''}`} onClick={() => openFromList(thread.conversation_key)} onContextMenu={(event) => openPublicThreadContextMenu(event, thread)}>
-            <Hash size={15} className="chat-nav-hash" />
-            <span className="chat-nav-name">{thread.title}</span>
-            {unread > 0 && <span className="chat-unread-badge">{unread}</span>}
-          </button>;
+          return renderChannelRow({ key: thread.conversation_key, title: thread.title, thread });
         })}
       </div>
       <div className="chat-nav-section">
         <div className="chat-nav-heading"><span>Wiadomości prywatne</span></div>
         {privateRows.map((row) => {
-          const preview = row.lastMessage ? chatMessagePreviewText(row.lastMessage.message) : '';
           return <button
             key={row.rowKey}
             type="button"
-            className={`chat-nav-row chat-nav-person ${row.isActive ? 'active' : ''}`}
+            className={`chat-nav-row chat-nav-person ${row.isActive ? 'active' : ''} ${row.unread > 0 ? 'is-unread' : ''}`.trim()}
             onClick={() => openPrivateRow(row)}
             onContextMenu={row.conversation ? (event) => openPrivateConversationContextMenu(event, row.conversation) : undefined}
           >
+            <ChatAvatar kind={row.isAssistant ? 'assistant' : 'person'} name={row.name} color={row.color} />
             <span className="chat-nav-lines">
               <span className="chat-nav-top">
                 <span className="chat-nav-name">{row.name}</span>
+                {row.isAssistant && <span className="chat-nav-tag">Asystent</span>}
                 {row.lastMessage && <time>{formatChatListTime(row.lastMessage.created_at)}</time>}
               </span>
-              {preview && <span className="chat-nav-preview">{row.lastMessage.sender_user_id === currentUserId ? `Ty: ${preview}` : preview}</span>}
+              <span className="chat-nav-bottom">
+                <span className="chat-nav-preview">{listPreview(row.lastMessage, false)}</span>
+                {row.unread > 0 && <span className="chat-unread-badge">{row.unread}</span>}
+              </span>
             </span>
-            {row.unread > 0 && <span className="chat-unread-badge">{row.unread}</span>}
           </button>;
         })}
         {!privateRows.length && <p className="chat-sidebar-empty">Brak innych użytkowników.</p>}
@@ -1199,6 +1324,7 @@ export default function ChatModule({
     <section className="chat-panel">
       <div className="chat-header">
         <IconButton className="chat-back-button" label="Wróć do listy" onClick={() => setMobilePane('list')}><ArrowLeft size={18} /></IconButton>
+        {headerEdit !== 'thread' && headerAvatar}
         <div className="chat-header-title-block">
           {headerEdit === 'thread'
             ? <input
@@ -1213,7 +1339,8 @@ export default function ChatModule({
               disabled={savingTitle}
               aria-label="Nazwa kanału"
             />
-            : <h2>{isChannelView && <Hash size={18} className="chat-nav-hash" />}<span>{conversationTitle}</span></h2>}
+            : <h2><span>{conversationTitle}</span></h2>}
+          {headerIsAssistant && headerEdit === null && <p className="chat-header-subtitle-line">Asystent · raport o {assistantSettings.report_time || '08:30'}</p>}
           {selectedPublicThread && publicThreadAuthorLine && headerEdit !== 'thread' && <p className="chat-header-subtitle-line">{publicThreadAuthorLine}</p>}
           {headerEdit === 'topic'
             ? <input
@@ -1260,32 +1387,40 @@ export default function ChatModule({
           const previousMessage = index > 0 ? messages[index - 1] : null;
           const showDateSeparator = shouldShowChatDateSeparator(message, previousMessage);
           const dateSeparatorLabel = showDateSeparator ? formatChatDateSeparator(message.created_at) : '';
+          const nextMessage = messages[index + 1] ?? null;
           const isOwn = message.sender_user_id === currentUserId;
           const startsGroup = showDateSeparator || !isSameChatGroup(message, previousMessage);
+          const endsGroup = !nextMessage || shouldShowChatDateSeparator(nextMessage, message) || !isSameChatGroup(nextMessage, message);
           const content = message.deleted_at ? { quote: '', text: message.message, links: [] } : parseChatMessageContent(message.message);
+          const isAssistantMessage = Boolean(assistantUserId && message.sender_user_id === assistantUserId);
+          const report = isAssistantMessage && !message.deleted_at && !content.quote && !content.links.length ? parseAssistantReport(content.text) : null;
+          const authorName = resolveChatMessageAuthor(message, profilesById);
           return <React.Fragment key={message.id}>
             {showDateSeparator && dateSeparatorLabel && (
               <div className="chat-date-separator" role="separator" aria-label={dateSeparatorLabel}>
                 <span>{dateSeparatorLabel}</span>
               </div>
             )}
-            {startsGroup && <div className={`chat-msg-meta ${isOwn ? 'is-own' : ''}`.trim()}>
-              {!isOwn && <strong>{resolveChatMessageAuthor(message, profilesById)}</strong>}
-              <span>{formatChatClock(message.created_at)}</span>
-            </div>}
-            <article
-              className={`chat-msg ${isOwn ? 'is-own' : ''}${message.deleted_at ? ' is-deleted' : ''}`}
-              onContextMenu={(event) => openMessageContextMenu(event, message)}
-              onClick={isNarrow ? (event) => openMessageContextMenu(event, message) : undefined}
-            >
-              {content.quote && <div className="chat-msg-quote">{content.quote}</div>}
-              {content.text && <p>{content.text}</p>}
-              {content.links.map((link) => <ChatLinkTile key={`${link.type}:${link.id}`} link={link} onOpen={openLinkedRecord} />)}
-              {!message.deleted_at && !isNarrow && <span className="chat-msg-actions">
-                {canCreate && <IconButton label="Odpowiedz" onClick={(event) => { event.stopPropagation(); replyToMessage(message); }}><Reply size={14} /></IconButton>}
-                {isOwn && <IconButton label="Usuń wiadomość" onClick={(event) => { event.stopPropagation(); removeMessage(message); }}><Trash2 size={14} /></IconButton>}
-              </span>}
-            </article>
+            {startsGroup && !isOwn && isChannelView && <div className="chat-msg-author">{authorName}</div>}
+            <div className={`chat-msg-row ${isOwn ? 'is-own' : ''} ${startsGroup ? 'is-first' : ''} ${endsGroup ? 'is-last' : ''}`.replace(/\s+/g, ' ').trim()}>
+              {!isOwn && <span className="chat-msg-avatar">{endsGroup && <ChatAvatar kind={isAssistantMessage ? 'assistant' : 'person'} size="xs" name={authorName} color={resolveChatMessageAuthorColor(message, profilesById)} />}</span>}
+              <article
+                className={`chat-msg ${isOwn ? 'is-own' : ''}${message.deleted_at ? ' is-deleted' : ''}${report ? ' is-report' : ''}${content.links.length ? ' has-link' : ''}`}
+                onContextMenu={(event) => openMessageContextMenu(event, message)}
+                onClick={isNarrow ? (event) => openMessageContextMenu(event, message) : undefined}
+              >
+                {report ? <ChatAssistantReport report={report} /> : <>
+                  {content.quote && <div className="chat-msg-quote">{content.quote}</div>}
+                  {content.text && <p>{content.text}</p>}
+                  {content.links.map((link) => <ChatLinkTile key={`${link.type}:${link.id}`} link={link} onOpen={openLinkedRecord} />)}
+                </>}
+                <time className="chat-msg-time" dateTime={message.created_at}>{formatChatClock(message.created_at)}</time>
+                {!message.deleted_at && !isNarrow && <span className="chat-msg-actions">
+                  {canCreate && <IconButton label="Odpowiedz" onClick={(event) => { event.stopPropagation(); replyToMessage(message); }}><Reply size={14} /></IconButton>}
+                  {isOwn && <IconButton label="Usuń wiadomość" onClick={(event) => { event.stopPropagation(); removeMessage(message); }}><Trash2 size={14} /></IconButton>}
+                </span>}
+              </article>
+            </div>
           </React.Fragment>;
         })}
         {!messages.length && <EmptyState title="Brak wiadomości" description="Napisz pierwszą wiadomość poniżej." />}
@@ -1305,7 +1440,8 @@ export default function ChatModule({
         </div>}
         {linkPickerOpen && <ChatLinkPicker onPick={addPendingLink} onClose={() => setLinkPickerOpen(false)} allowedModuleIds={allowedModuleIds} />}
         <div className="chat-composer-row">
-          {canCreate && <IconButton className="chat-link-button" label="Podlinkuj zlecenie, wypożyczenie lub klienta" onClick={() => setLinkPickerOpen((current) => !current)} disabled={sending}><Link2 size={16} /></IconButton>}
+          <div className="chat-composer-field">
+          {canCreate && <IconButton className="chat-link-button" label="Podlinkuj zlecenie, wypożyczenie lub klienta" onClick={() => setLinkPickerOpen((current) => !current)} disabled={sending}><Link2 size={18} /></IconButton>}
           <AppTextarea
             ref={draftRef}
             className="chat-composer-input"
@@ -1316,7 +1452,8 @@ export default function ChatModule({
             disabled={!canCreate || sending}
             rows={1}
           />
-          <AppButton variant="primary" className="chat-send-button" onClick={sendMessage} disabled={!canCreate || sending || (!draft.trim() && !pendingLinks.length)} aria-label="Wyślij"><Send size={15} /><span className="chat-send-label">Wyślij</span></AppButton>
+          </div>
+          <AppButton variant="primary" className="chat-send-button" onClick={sendMessage} disabled={!canCreate || sending || (!draft.trim() && !pendingLinks.length)} aria-label="Wyślij" title="Wyślij"><Send size={18} /></AppButton>
         </div>
       </div>
     </section>
