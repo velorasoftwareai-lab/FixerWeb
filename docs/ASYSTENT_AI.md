@@ -17,7 +17,8 @@ Funkcja to jeden plik, żeby dało się go wkleić w edytorze funkcji w panelu S
   - klienci: dodaj, zmień.
 - **Brak usuwania** i brak dostępu do ustawień, użytkowników, uprawnień i kopii zapasowych.
 - Każda zmiana trafia do tabeli `ai_activity_log` (stan przed i po). W programie: Ustawienia → Asystent AI (tylko administrator, tylko odczyt).
-- Przypomnienia na Telegram: poranne podsumowanie (domyślnie od 7:00 czasu polskiego) i przypomnienia z pola „przypomnienie” w zadaniach i zadaniach projektów.
+- Przypomnienia: poranne podsumowanie (godzina w Ustawieniach → Asystent AI, domyślnie 8:30 czasu polskiego) i przypomnienia z pola „przypomnienie” w zadaniach i zadaniach projektów.
+- Gdzie trafiają: na czat Fixera (prywatna rozmowa z kontem „Fixer” do osoby z `chat_recipient_user_id` w `ai_assistant_state`; migracja 058) i na Telegram (dopóki jest token; wyłączenie: `telegram_enabled` = false). Wiadomość na czacie wysyła też powiadomienie „czat” na telefon. Konto „Fixer” zakłada funkcja sama: jest nieaktywne (bez logowania, poza listami osób). Osoba z raportem na czacie nie dostaje powiadomienia „Plan na dziś” (push_tick).
 
 ## Adresy
 
