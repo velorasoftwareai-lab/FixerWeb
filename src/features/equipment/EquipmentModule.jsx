@@ -279,7 +279,8 @@ export function EquipmentModule({ isActive = false, dashboardIntent, onConsumeDa
                 variant: 'danger',
                 onConfirm: async () => {
                   setConfirmDialog(null);
-                  await updateEquipmentRecord(item.id, { ...item, status: 'Wycofany' });
+                  const { error: retireError } = await updateEquipmentRecord(item.id, { status: 'Wycofany' });
+                  if (retireError) { setNotice(humanizeError(retireError, 'equipment')); return; }
                   await loadEquipment();
                 }
               });
