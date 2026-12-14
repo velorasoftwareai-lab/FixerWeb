@@ -854,8 +854,9 @@ export default function ChatModule({
     window.clearTimeout(longPressRef.current.timer);
     longPressRef.current.timer = null;
   };
-  const startMessageLongPress = (event, message) => {
-    if (message.deleted_at || event.touches?.length !== 1) return;
+  // menu = { type, ...dane }: przytrzymanie wiadomości albo pozycji na liście rozmów (telefon nie ma prawego kliku).
+  const startLongPress = (event, menu) => {
+    if (event.touches?.length !== 1) return;
     const touch = event.touches[0];
     const target = event.currentTarget;
     cancelLongPress();
@@ -866,9 +867,21 @@ export default function ChatModule({
       longPressRef.current.timer = null;
       longPressRef.current.opened = true;
       navigator.vibrate?.(10);
-      setContextMenu({ type: 'message', x: longPressRef.current.x, y: longPressRef.current.y, target, message });
+      setContextMenu({ ...menu, x: longPressRef.current.x, y: longPressRef.current.y, target });
     }, 500);
   };
+  const startMessageLongPress = (event, message) => {
+    if (message.deleted_at) return;
+    startLongPress(event, { type: 'message', message });
+  };
+  // Telefon: przytrzymanie pozycji na liście (kanał lub rozmowa prywatna) otwiera to samo menu co prawy klik.
+  const listLongPressHandlers = (menu) => (isNarrow && menu ? {
+    onTouchStart: (event) => startLongPress(event, menu),
+    onTouchMove: moveMessageLongPress,
+    onTouchEnd: endMessageLongPress,
+    onTouchCancel: cancelLongPress
+  } : {});
+  const longPressJustOpened = () => longPressRef.current.opened;
   const moveMessageLongPress = (event) => {
     if (!longPressRef.current.timer) return;
     const touch = event.touches?.[0];
@@ -1300,8 +1313,9 @@ export default function ChatModule({
       key={key}
       type="button"
       className={`chat-nav-row chat-nav-person ${selectedConversationId === key ? 'active' : ''} ${unread > 0 ? 'is-unread' : ''}`.trim()}
-      onClick={() => openFromList(key)}
+      onClick={() => { if (!longPressJustOpened()) openFromList(key); }}
       onContextMenu={thread ? (event) => openPublicThreadContextMenu(event, thread) : undefined}
+      {...listLongPressHandlers(thread ? { type: 'thread', thread } : null)}
     >
       <ChatAvatar kind="channel" />
       <span className="chat-nav-lines">
@@ -1373,8 +1387,9 @@ export default function ChatModule({
             key={row.rowKey}
             type="button"
             className={`chat-nav-row chat-nav-person ${row.isActive ? 'active' : ''} ${row.unread > 0 ? 'is-unread' : ''}`.trim()}
-            onClick={() => openPrivateRow(row)}
+            onClick={() => { if (!longPressJustOpened()) openPrivateRow(row); }}
             onContextMenu={row.conversation ? (event) => openPrivateConversationContextMenu(event, row.conversation) : undefined}
+            {...listLongPressHandlers(row.conversation ? { type: 'private', conversation: row.conversation } : null)}
           >
             <ChatAvatar kind={row.isAssistant ? 'assistant' : 'person'} name={row.name} color={row.color} />
             <span className="chat-nav-lines">

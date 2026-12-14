@@ -777,6 +777,10 @@
 
 .chat-module.is-narrow .chat-nav-row {
   min-height: 44px;
+  /* Przytrzymanie pozycji na liście otwiera menu (Otwórz, Usuń rozmowę…) zamiast zaznaczania tekstu iPhone'a */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .chat-module.is-narrow .chat-send-label {
