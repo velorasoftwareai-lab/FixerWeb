@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette, Bot, Check } from 'lucide-react';
+import { Building2, DatabaseBackup, CalendarDays, MoreHorizontal, SlidersHorizontal, Copy, Download, FileText, FolderOpen, RotateCcw, Save, ShieldCheck, Trash2, Sun, Moon, SunMoon, List, Palette, Bot, Check, Bell } from 'lucide-react';
 import { AppButton, AppInput, AppSelect, AppTabs, AppTextarea, ButtonPrimary, ButtonSecondary, ModalFrame, AppNotice } from '../../design-system';
 
 const DOCUMENT_PANELS = [
@@ -13,6 +13,7 @@ import { addEquipmentDictionaryRecord, deleteEquipmentDictionaryRecord, fetchEqu
 import { addServiceDictionaryRecord, deleteServiceDictionaryRecord, fetchServiceDictionary, reorderServiceDictionaryRecords, resetServiceDictionaryRecords, SERVICE_DICTIONARY_TYPES, updateServiceDictionaryRecord } from '../../services/serviceDictionariesService';
 import { addOrganizerCategory, deleteOrganizerCategory, fetchOrganizerCategories, resetOrganizerCategories, updateOrganizerCategory } from '../../services/organizerService';
 import UsersPermissionsPanel from '../../components/UsersPermissionsPanel.jsx';
+import { PushNotificationsPanel } from './PushNotificationsPanel.jsx';
 import { WORK_STATUSES } from '../../services/projectsService';
 import { addWorkDictionaryRecord, deleteWorkDictionaryRecord, fetchWorkDictionary, reorderWorkDictionaryRecords, resetWorkDictionaryRecords, toggleWorkDictionaryRecordActive, updateWorkDictionaryRecord, WORK_DICTIONARY_TYPES } from '../../services/workDictionariesService';
 import { BACKUP_FULL_ERROR_MESSAGE, BACKUP_INCLUDED_TABLES, createBackupArchive, createCsvExport, downloadBackupSnapshot, listBackupSnapshots, parseBackupText, restoreBackupArchive } from '../../services/backupService';
@@ -75,6 +76,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       { id: 'documents', group: 'Firma', label: 'Dokumenty', icon: FileText, description: 'Wygląd i treść umów, protokołów i dokumentów serwisu, numeracja.' },
       { id: 'dictionaries', group: 'Praca', label: 'Słowniki', icon: List, description: 'Listy wyboru w modułach: statusy, kategorie, priorytety, lokalizacje.' },
       { id: 'integrations', group: 'Praca', label: 'Kalendarz', icon: CalendarDays, description: 'Co pokazuje kalendarz i w jakim kolorze.' },
+      { id: 'notifications', group: 'Praca', label: 'Powiadomienia', icon: Bell, description: 'Powiadomienia na telefonie i komputerze, także przy zamkniętym programie. Ty wybierasz, o czym.' },
       { id: 'interface', group: 'Wygląd', label: 'Motyw i kolory', icon: SlidersHorizontal, description: 'Jasny, pośredni lub ciemny motyw i kolor akcentu. Zapisywane na Twoim koncie.' },
       { id: 'styleguide', group: 'Wygląd', label: 'Wzornik', icon: Palette, phoneHide: true, description: 'Standard wyglądu: czcionki, przyciski, pola, kolory. Wszystkie moduły używają tylko tych elementów.' },
       { id: 'system', group: 'Dane i dostęp', label: 'Kopie i eksport', icon: DatabaseBackup, description: 'Kopia zapasowa całego programu, przywracanie z pliku i eksport tabel do arkusza.' },
@@ -595,6 +597,7 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       archive: { section: 'documents', documentPanel: 'agreement' },
       pdfArchive: { section: 'documents', documentPanel: 'agreement' },
       interface: { section: 'interface' },
+      notifications: { section: 'notifications' },
       clients: { section: 'dictionaries', sub: 'clients' },
       equipment: { section: 'dictionaries', sub: 'equipment' },
       service: { section: 'dictionaries', sub: 'service' },
@@ -1388,6 +1391,8 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       </div></DictionariesSettingsPanel>}
 
       {activeSection === 'styleguide' && <StyleGuidePanel />}
+
+      {activeSection === 'notifications' && <PushNotificationsPanel currentUserId={currentUser?.id ?? null} />}
 
       {activeSection === 'integrations' && <IntegrationsSettingsPanel><div className="settings-flat-sections">
         <section className="settings-flat-section">

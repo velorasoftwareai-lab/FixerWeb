@@ -48,7 +48,8 @@ function routeToNavigation(route) {
     case 'clients': return { moduleId: 'clients', intent: isNew ? { type: 'clients', action: 'create' } : { type: 'clients', clientId: key } };
     case 'equipment': return { moduleId: 'equipment', intent: isNew ? { type: 'equipment', action: 'create' } : { type: 'equipment', equipmentId: key } };
     case 'projects': {
-      const [base] = key.split('~');
+      const [base, taskKey] = key.split('~');
+      if (base.startsWith('projekt-') && taskKey) return { moduleId: 'projects', intent: { type: 'projects', projectId: base.slice(8), taskId: taskKey } };
       if (base.startsWith('projekt-')) return { moduleId: 'projects', intent: { type: 'projects', projectId: base.slice(8) } };
       if (base.startsWith('zadanie-')) return { moduleId: 'projects', intent: { type: 'projects', taskId: base.slice(8) } };
       return { moduleId: 'projects', intent: null };
@@ -278,6 +279,9 @@ export function App() {
     setActiveModule(next.moduleId);
   };
 
+  const navigateToModuleRef = useRef(navigateToModule);
+  navigateToModuleRef.current = navigateToModule;
+
   // Wstecz / Dalej w przeglądarce: przełącz moduł według adresu.
   useEffect(() => {
     const onPopState = () => {
@@ -291,6 +295,18 @@ export function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, [hasPermission]);
+
+  // Dotknięcie powiadomienia na telefonie, gdy program jest już otwarty (public/sw.js): przejdź do ekranu.
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return undefined;
+    const onMessage = (event) => {
+      if (event.data?.type !== 'fixer-open') return;
+      const target = routeToNavigation(parseRouteHash(event.data.hash || ''));
+      if (target) navigateToModuleRef.current(target.moduleId, target.intent);
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
 
   // Adres zawsze pokazuje bieżący moduł (np. po starcie bez adresu albo po zmianie uprawnień).
   useEffect(() => {

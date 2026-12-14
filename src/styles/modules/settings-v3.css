@@ -205,3 +205,14 @@
   .settings-v3 .ai-activity-row{grid-template-columns:minmax(0,1fr)}
   .settings-v3 .ai-activity-details{grid-column:1}
 }
+
+/* Powiadomienia — rodzaje (Ustawienia › Powiadomienia) */
+.settings-v3 .settings-push-list{display:flex;flex-direction:column;border:1px solid var(--fw-color-border);border-radius:var(--fw-round-md);max-width:640px}
+.settings-v3 .settings-push-row{display:flex;align-items:center;justify-content:space-between;gap:var(--fw-gap-3);padding:var(--fw-gap-2) var(--fw-gap-3);cursor:pointer}
+.settings-v3 .settings-push-row + .settings-push-row{border-top:1px solid var(--fw-color-border)}
+.settings-v3 .settings-push-row.is-child{padding-left:var(--fw-gap-6)}
+.settings-v3 .settings-push-row.is-disabled{cursor:default;opacity:.55}
+.settings-v3 .settings-push-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.settings-v3 .settings-push-text strong{font-size:var(--fw-text-sm);font-weight:500;color:var(--fw-color-text-strong)}
+.settings-v3 .settings-push-text small{font-size:var(--fw-text-xs);color:var(--fw-color-text-muted)}
+.settings-v3 .settings-push-row input{width:18px;height:18px;min-height:0;margin:0;flex:0 0 auto;accent-color:var(--fw-color-primary)}
