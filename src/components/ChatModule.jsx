@@ -834,12 +834,53 @@ export default function ChatModule({
     });
   };
 
-  // Menu prawego kliku wiadomości: Odpowiedz (cytat w polu pisania), Kopiuj tekst, Usuń (tylko własne).
+  // Usunąć wiadomość może jej autor, a administrator każdą (w bazie: soft_delete_chat_message, 060).
+  const canDeleteChatMessage = (message) => Boolean(message && !message.deleted_at && (message.sender_user_id === currentUserId || isAdmin));
+
+  // Menu prawego kliku wiadomości: Odpowiedz (cytat w polu pisania), Kopiuj tekst, Usuń (własne; administrator każdą).
   const openMessageContextMenu = (event, message) => {
     if (message.deleted_at) return;
     event.preventDefault();
     event.stopPropagation();
+    cancelLongPress();
+    if (longPressRef.current.opened) return;
     setContextMenu({ type: 'message', x: event.clientX, y: event.clientY, target: event.currentTarget, message });
+  };
+
+  // Telefon: dłuższe przytrzymanie wiadomości (0,5 s) otwiera to samo menu.
+  // Przesunięcie palca (przewijanie) anuluje przytrzymanie; po otwarciu menu kolejne „kliknięcie” jest pomijane.
+  const longPressRef = useRef({ timer: null, opened: false, x: 0, y: 0 });
+  const cancelLongPress = () => {
+    window.clearTimeout(longPressRef.current.timer);
+    longPressRef.current.timer = null;
+  };
+  const startMessageLongPress = (event, message) => {
+    if (message.deleted_at || event.touches?.length !== 1) return;
+    const touch = event.touches[0];
+    const target = event.currentTarget;
+    cancelLongPress();
+    longPressRef.current.opened = false;
+    longPressRef.current.x = touch.clientX;
+    longPressRef.current.y = touch.clientY;
+    longPressRef.current.timer = window.setTimeout(() => {
+      longPressRef.current.timer = null;
+      longPressRef.current.opened = true;
+      navigator.vibrate?.(10);
+      setContextMenu({ type: 'message', x: longPressRef.current.x, y: longPressRef.current.y, target, message });
+    }, 500);
+  };
+  const moveMessageLongPress = (event) => {
+    if (!longPressRef.current.timer) return;
+    const touch = event.touches?.[0];
+    if (!touch || Math.abs(touch.clientX - longPressRef.current.x) > 10 || Math.abs(touch.clientY - longPressRef.current.y) > 10) cancelLongPress();
+  };
+  const endMessageLongPress = (event) => {
+    cancelLongPress();
+    if (longPressRef.current.opened) {
+      // Menu już otwarte: nie przepuszczaj stuknięcia, które by je od razu zamknęło.
+      if (event.cancelable) event.preventDefault();
+      window.setTimeout(() => { longPressRef.current.opened = false; }, 400);
+    }
   };
 
   const replyToMessage = (message) => {
@@ -1170,8 +1211,7 @@ export default function ChatModule({
   };
 
   const removeMessage = async (message) => {
-    const canDeleteMessage = message.sender_user_id === currentUserId && !message.deleted_at;
-    if (!canDeleteMessage) return;
+    if (!canDeleteChatMessage(message)) return;
     const result = await deleteChatMessage(message.id);
     if (result.error) setNotice('Nie udało się usunąć wiadomości.');
     if (!result.error && result.data) onMessageCreated?.(normalizeChatMessage(result.data, profilesById));
@@ -1441,6 +1481,10 @@ export default function ChatModule({
                 className={`chat-msg ${isOwn ? 'is-own' : ''}${message.deleted_at ? ' is-deleted' : ''}${report ? ' is-report' : ''}${content.links.length ? ' has-link' : ''}`}
                 onContextMenu={(event) => openMessageContextMenu(event, message)}
                 onClick={isNarrow ? (event) => openMessageContextMenu(event, message) : undefined}
+                onTouchStart={isNarrow ? (event) => startMessageLongPress(event, message) : undefined}
+                onTouchMove={isNarrow ? moveMessageLongPress : undefined}
+                onTouchEnd={isNarrow ? endMessageLongPress : undefined}
+                onTouchCancel={isNarrow ? cancelLongPress : undefined}
               >
                 {report ? <ChatAssistantReport report={report} /> : <>
                   {content.quote && <div className="chat-msg-quote">{content.quote}</div>}
@@ -1450,7 +1494,7 @@ export default function ChatModule({
                 <time className="chat-msg-time" dateTime={message.created_at}>{formatChatClock(message.created_at)}</time>
                 {!message.deleted_at && !isNarrow && <span className="chat-msg-actions">
                   {canCreate && <IconButton label="Odpowiedz" onClick={(event) => { event.stopPropagation(); replyToMessage(message); }}><Reply size={14} /></IconButton>}
-                  {isOwn && <IconButton label="Usuń wiadomość" onClick={(event) => { event.stopPropagation(); removeMessage(message); }}><Trash2 size={14} /></IconButton>}
+                  {canDeleteChatMessage(message) && <IconButton label="Usuń wiadomość" onClick={(event) => { event.stopPropagation(); removeMessage(message); }}><Trash2 size={14} /></IconButton>}
                 </span>}
               </article>
             </div>
@@ -1536,7 +1580,7 @@ export default function ChatModule({
       items={[
         { key: 'reply', label: 'Odpowiedz', icon: Reply, visible: canCreate, onClick: () => replyToMessage(contextMenu.message) },
         { key: 'copy', label: 'Kopiuj tekst', icon: Copy, onClick: () => copyToClipboard(parseChatMessageContent(contextMenu.message.message).text || contextMenu.message.message) },
-        { key: 'delete', label: 'Usuń wiadomość', icon: Trash2, separator: true, danger: true, visible: contextMenu.message.sender_user_id === currentUserId && !contextMenu.message.deleted_at, onClick: () => removeMessage(contextMenu.message) }
+        { key: 'delete', label: 'Usuń wiadomość', icon: Trash2, separator: true, danger: true, visible: canDeleteChatMessage(contextMenu.message), onClick: () => removeMessage(contextMenu.message) }
       ]}
     />}
   </div>;

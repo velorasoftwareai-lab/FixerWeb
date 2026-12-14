@@ -769,6 +769,10 @@
 
 .chat-module.is-narrow .chat-msg {
   max-width: 86%;
+  /* Przytrzymanie wiadomości otwiera menu (Odpowiedz, Kopiuj tekst, Usuń) zamiast zaznaczania tekstu iPhone'a */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .chat-module.is-narrow .chat-nav-row {
