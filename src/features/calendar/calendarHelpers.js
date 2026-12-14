@@ -2,6 +2,7 @@ import { List, Columns3, Grid3X3, Clock } from 'lucide-react';
 import { formatRentalStatus, getRentalOverdueDays } from '../rentals/rentalHelpers.jsx';
 import { getStatusColors } from '../../shared/statusColors.jsx';
 import { getStoredJson } from '../../shared/storage.js';
+import { getMemberDisplayName } from '../../services/teamService.js';
 
 export const CALENDAR_VIEW_STORAGE_KEY = 'fixer-calendar-view';
 export const CALENDAR_SOURCES_STORAGE_KEY = 'fixer-calendar-sources';
@@ -46,6 +47,25 @@ export const CALENDAR_EVENT_COLORS = [
   { id: 'orange', label: 'Pomarańczowy', value: '#f97316', color: '#f97316' },
   { id: 'red', label: 'Czerwony', value: '#ef4444', color: '#ef4444' }
 ];
+
+// Rodzaje wpisów ręcznych. Informacja i dzień wolny firmy nie są paskami: pokazują się w nagłówku dnia.
+export const CALENDAR_MANUAL_KINDS = [
+  { id: 'event', label: 'Wydarzenie', typeLabel: 'Wydarzenie ręczne', color: '#14b8a6' },
+  { id: 'info', label: 'Informacja', typeLabel: 'Informacja', color: '#0ea5e9' },
+  { id: 'vacation', label: 'Urlop', typeLabel: 'Urlop', color: '#f59e0b' },
+  { id: 'block', label: 'Blokada czasu', typeLabel: 'Blokada czasu', color: '#64748b' },
+  { id: 'day_off', label: 'Dzień wolny firmy', typeLabel: 'Dzień wolny firmy', color: '#ef4444' }
+];
+export const CALENDAR_DAY_MARK_KINDS = ['info', 'day_off'];
+
+export function getManualEventKind(row) {
+  return CALENDAR_MANUAL_KINDS.some((item) => item.id === row?.kind) ? row.kind : 'event';
+}
+
+export function isWeekendDate(date) {
+  const day = date?.getDay?.();
+  return day === 0 || day === 6;
+}
 
 export function getCalendarSettings() {
   const defaultSources = getDefaultCalendarSources();
@@ -168,6 +188,7 @@ export function formatCalendarRange(anchorDate, view) {
 }
 
 export function getCalendarEventColor(event, statusColors = getStatusColors(), sourceSettings = getCalendarSourceSettings()) {
+  if (event.source === 'manual' && event.kind && event.kind !== 'event') return event.color;
   const statusKey = String(event.statusLabel ?? '').toLowerCase();
   if (statusColors[statusKey]) return statusColors[statusKey];
   if (event.source === 'rentals') return statusColors['aktywne'] ?? sourceSettings?.rentals?.color ?? '#3b82f6';
@@ -177,7 +198,7 @@ export function getCalendarEventColor(event, statusColors = getStatusColors(), s
   return event.color || sourceSettings?.[event.source]?.color || '#14b8a6';
 }
 
-export function buildCalendarEvents({ organizerRows = [], projectRows = [], projectTaskRows = [], rentalsRows = [], serviceRows = [], manualRows = [] }) {
+export function buildCalendarEvents({ organizerRows = [], projectRows = [], projectTaskRows = [], rentalsRows = [], serviceRows = [], manualRows = [], teamMembers = [] }) {
   const push = (events, event) => {
     const start = toCalendarDate(event.start);
     if (!start) return;
@@ -334,20 +355,32 @@ export function buildCalendarEvents({ organizerRows = [], projectRows = [], proj
     });
   });
 
-  manualRows.forEach((event) => push(events, {
-    id: `manual:${event.id ?? event.localId}`,
-    source: 'manual',
-    sourceId: event.id ?? event.localId,
-    sourceRecord: event,
-    sourceLabel: 'Ręczne',
-    title: event.title,
-    subtitle: event.location || event.description || '',
-    start: event.start_at,
-    end: event.end_at,
-    color: event.color,
-    statusLabel: 'Ręczne',
-    typeLabel: 'Wydarzenie ręczne'
-  }));
+  manualRows.forEach((event) => {
+    const kind = getManualEventKind(event);
+    const kindInfo = CALENDAR_MANUAL_KINDS.find((item) => item.id === kind) ?? CALENDAR_MANUAL_KINDS[0];
+    const person = event.person_id ? teamMembers.find((member) => String(member.id) === String(event.person_id)) : null;
+    const personName = person ? getMemberDisplayName(person) : '';
+    const title = kind === 'vacation'
+      ? ['Urlop', personName].filter(Boolean).join(': ')
+      : kind === 'block'
+        ? `Blokada: ${[personName, event.title].filter(Boolean).join(' · ')}`
+        : event.title;
+    push(events, {
+      id: `manual:${event.id ?? event.localId}`,
+      source: 'manual',
+      kind,
+      sourceId: event.id ?? event.localId,
+      sourceRecord: event,
+      sourceLabel: 'Ręczne',
+      title,
+      subtitle: kind === 'vacation' ? (event.description || '') : (event.location || event.description || ''),
+      start: event.start_at,
+      end: event.end_at,
+      color: kind === 'event' ? event.color : kindInfo.color,
+      statusLabel: 'Ręczne',
+      typeLabel: kindInfo.typeLabel
+    });
+  });
 
   return events.sort((left, right) => left.start - right.start || left.title.localeCompare(right.title, 'pl'));
 }
