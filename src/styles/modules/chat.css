@@ -1283,3 +1283,13 @@ html.chat-conversation-open .app-shell .chat-module.is-narrow .chat-panel {
 html.chat-conversation-open .app-shell .chat-module.is-narrow .chat-composer {
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--fw-gap-2));
 }
+
+/* Wiadomość otwarta z powiadomienia: chwilowe podświetlenie (ok. 2,5 s). */
+.chat-module .chat-msg-row.is-highlighted .chat-msg {
+  animation: chat-msg-highlight 2.6s ease-out;
+}
+
+@keyframes chat-msg-highlight {
+  0%, 55% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--fw-color-text-strong) 45%, transparent); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}

@@ -9,10 +9,12 @@
 export const CHAT_LINK_TYPES = {
   service: { label: 'Zlecenie serwisowe', module: 'service' },
   rentals: { label: 'Wypożyczenie', module: 'rentals' },
-  clients: { label: 'Klient', module: 'clients' }
+  clients: { label: 'Klient', module: 'clients' },
+  // Zadanie (przypomnienie od asystenta). id: <zadanie> albo <projekt>~<zadanie projektu>.
+  task: { label: 'Zadanie', module: 'projects' }
 };
 
-const LINK_PATTERN = /^\[\[fixer:(service|rentals|clients):([^|\]]+)\|([^|\]]*)\|([^\]]*)\]\]$/;
+const LINK_PATTERN = /^\[\[fixer:(service|rentals|clients|task):([^|\]]+)\|([^|\]]*)\|([^\]]*)\]\]$/;
 const QUOTE_PREFIX = '> ';
 const QUOTE_MAX_LENGTH = 160;
 
@@ -90,5 +92,9 @@ export function getChatLinkIntent(link) {
   if (link.type === 'service') return { moduleId: 'service', intent: { type: 'service', serviceOrderId: link.id } };
   if (link.type === 'rentals') return { moduleId: 'rentals', intent: { type: 'rentals', filter: 'open', rentalId: link.id } };
   if (link.type === 'clients') return { moduleId: 'clients', intent: { type: 'clients', clientId: link.id } };
+  if (link.type === 'task') {
+    const [first, second] = String(link.id).split('~');
+    return { moduleId: 'projects', intent: second ? { type: 'projects', projectId: first, taskId: second } : { type: 'projects', taskId: first } };
+  }
   return null;
 }

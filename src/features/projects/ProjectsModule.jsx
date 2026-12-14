@@ -29,7 +29,7 @@ import { buildWorkRowActions } from './workMenu.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { ServiceStatusCell } from '../service/ServiceStatusCell.jsx';
 import { DataTable } from '../../shared/DataTable.jsx';
-import { ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
+import { ConfirmDialog, MISSING_ITEM_MESSAGE, showMessage } from '../../shared/dialogs.jsx';
 import { exportTableToCsv, exportTableToPdf } from '../../shared/exportTable.js';
 import { removeRecordById, upsertRecordById } from '../../shared/records.js';
 import { StatusPill } from '../../shared/statusColors.jsx';
@@ -94,6 +94,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   const projectTaskAutosaveCacheRef = useRef(new Map());
   const workspaceRestoreStartedRef = useRef(false);
   const pendingMiddleTaskIdRef = useRef(null);
+  const [projectTaskOpenNonce, setProjectTaskOpenNonce] = useState(0);
   const documentSettings = getDocumentSettings();
   const workView = ['mine', 'all', 'task', 'project', 'overdue', 'done'].includes(filters.type) ? filters.type : 'all';
   const isTasksOnlyView = workView === 'task';
@@ -268,7 +269,11 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
   useEffect(() => {
     if (!['projects', 'organizer'].includes(dashboardIntent?.type)) return;
     if (dashboardIntent.projectId) setPendingOpenProjectId(dashboardIntent.projectId);
-    if (dashboardIntent.taskId) setPendingOpenSimpleTaskId(dashboardIntent.taskId);
+    // Zadanie w projekcie (projectId + taskId): otwórz projekt, a w nim to zadanie.
+    if (dashboardIntent.projectId && dashboardIntent.taskId) {
+      pendingMiddleTaskIdRef.current = { taskId: String(dashboardIntent.taskId), projectId: String(dashboardIntent.projectId), openDetails: true, fromIntent: true };
+      setProjectTaskOpenNonce((value) => value + 1);
+    } else if (dashboardIntent.taskId) setPendingOpenSimpleTaskId(dashboardIntent.taskId);
     if (dashboardIntent.filter === 'tasks') setFilters((current) => ({ ...current, type: 'task' }));
     if (dashboardIntent.filter === 'overdue') setFilters((current) => ({ ...current, type: 'overdue' }));
     if (dashboardIntent.action === 'create-task') openNewSimpleTask(dashboardIntent.dueDate ? { due_date: dashboardIntent.dueDate } : null);
@@ -276,9 +281,24 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     setWorkspaceRestoreDone(true);
   }, [dashboardIntent, onConsumeDashboardIntent]);
 
+  // Gdy projektu/zadania nie ma na liście: raz odśwież, a jeśli nadal go nie ma — krótki komunikat.
+  const pendingProjectReloadRef = useRef(null);
   useEffect(() => {
-    if (!pendingOpenProjectId || !rows.length) return;
+    if (!pendingOpenProjectId || loading || !projectsDataReady) return;
     const project = rows.find((r) => String(r.id ?? r.localId) === String(pendingOpenProjectId));
+    if (!project) {
+      if (pendingProjectReloadRef.current !== pendingOpenProjectId) {
+        pendingProjectReloadRef.current = pendingOpenProjectId;
+        loadData();
+        return;
+      }
+      pendingProjectReloadRef.current = null;
+      if (pendingMiddleTaskIdRef.current?.fromIntent) pendingMiddleTaskIdRef.current = null;
+      setPendingOpenProjectId(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+      return;
+    }
+    pendingProjectReloadRef.current = null;
     if (project) {
       setSelectedProjectKey(`project:${project.id ?? project.localId}`);
       setStackOpen(true);
@@ -289,11 +309,24 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
       setDetailsCollapsed(false);
     }
     setPendingOpenProjectId(null);
-  }, [pendingOpenProjectId, rows]);
+  }, [pendingOpenProjectId, rows, loading, projectsDataReady]);
 
+  const pendingSimpleTaskReloadRef = useRef(null);
   useEffect(() => {
-    if (!pendingOpenSimpleTaskId || !organizerRows.length) return;
+    if (!pendingOpenSimpleTaskId || loading || !projectsDataReady) return;
     const task = organizerRows.find((r) => String(r.id ?? r.localId) === String(pendingOpenSimpleTaskId));
+    if (!task) {
+      if (pendingSimpleTaskReloadRef.current !== pendingOpenSimpleTaskId) {
+        pendingSimpleTaskReloadRef.current = pendingOpenSimpleTaskId;
+        loadData();
+        return;
+      }
+      pendingSimpleTaskReloadRef.current = null;
+      setPendingOpenSimpleTaskId(null);
+      showMessage(MISSING_ITEM_MESSAGE);
+      return;
+    }
+    pendingSimpleTaskReloadRef.current = null;
     if (task) {
       const taskRow = mapTaskRow(task);
       setSelectedProjectKey(`task:${task.id ?? task.localId}`);
@@ -306,7 +339,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
       setDetailsCollapsed(false);
     }
     setPendingOpenSimpleTaskId(null);
-  }, [pendingOpenSimpleTaskId, organizerRows]);
+  }, [pendingOpenSimpleTaskId, organizerRows, loading, projectsDataReady]);
 
   const orderedProjectRows = [...rows].sort((a, b) => {
     const aOrder = a?.sort_order !== null && a?.sort_order !== undefined && Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : Number.MAX_SAFE_INTEGER;
@@ -1016,10 +1049,13 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
     let cancelled = false;
     const projectId = selectedProject.id ?? selectedProject.localId;
     if (!projectId) return undefined;
+    // Zadanie z powiadomienia: czekaj, aż otworzy się właściwy projekt.
+    if (typeof pendingTask === 'object' && pendingTask?.projectId && String(pendingTask.projectId) !== String(projectId)) return undefined;
     fetchProjectTasks(projectId).then((result) => {
       if (cancelled) return;
       pendingMiddleTaskIdRef.current = null;
       const task = (result.data ?? []).find((row) => String(row.id ?? row.localId) === String(middleTaskId));
+      if (!task && typeof pendingTask === 'object' && pendingTask?.fromIntent) showMessage(MISSING_ITEM_MESSAGE);
       if (task) {
         if (typeof pendingTask === 'object' && pendingTask.openDetails) {
           applyOpenProjectTaskState(task, projectId);
@@ -1031,7 +1067,7 @@ export function ProjectsModule({ isActive = false, dashboardIntent, onConsumeDas
       }
     });
     return () => { cancelled = true; };
-  }, [workspaceRestoreDone, selectedProject?.id, selectedProject?.localId]);
+  }, [workspaceRestoreDone, selectedProject?.id, selectedProject?.localId, projectTaskOpenNonce]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || permissions.view !== true) return undefined;
