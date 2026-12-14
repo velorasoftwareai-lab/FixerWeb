@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, ShieldCheck, Trash2, UserCheck } from 'lucide-react';
+import { fetchAiAssistantSettings } from '../services/aiAssistantService';
 import {
   AppButton,
   AppInput,
@@ -92,12 +93,15 @@ export default function UsersPermissionsPanel({ isActive = false, currentUser = 
     setLoading(true);
     setError('');
     try {
-      const result = await listAdminUsers();
-      setProfiles(result.profiles);
+      const [result, aiSettings] = await Promise.all([listAdminUsers(), fetchAiAssistantSettings({ force: true })]);
+      // Konto asystenta („Fixer”) nie jest osobą: nie pokazujemy go na liście użytkowników.
+      const assistantUserId = aiSettings.data?.assistant_user_id ?? null;
+      const visibleProfiles = result.profiles.filter((profile) => !assistantUserId || profile.id !== assistantUserId);
+      setProfiles(visibleProfiles);
       setPermissions(result.permissions);
-      const nextSelected = selectedUserId && result.profiles.some((profile) => profile.id === selectedUserId)
+      const nextSelected = selectedUserId && visibleProfiles.some((profile) => profile.id === selectedUserId)
         ? selectedUserId
-        : result.profiles[0]?.id ?? '';
+        : visibleProfiles[0]?.id ?? '';
       setSelectedUserId(nextSelected);
     } catch (loadError) {
       setError(loadError.message || 'Nie udało się pobrać użytkowników.');

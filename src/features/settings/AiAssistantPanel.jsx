@@ -1,12 +1,32 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { AppButton, AppNotice } from '../../design-system';
-import { describeAiChange, fetchAiActivity } from '../../services/aiAssistantService';
+import { AppButton, AppNotice, AppSelect } from '../../design-system';
+import { DEFAULT_REPORT_TIME, REPORT_TIME_OPTIONS, describeAiChange, fetchAiActivity, fetchAiAssistantSettings, saveAiReportTime } from '../../services/aiAssistantService';
 
 // Ustawienia → Asystent AI: co asystent zmienił w Fixerze (tylko do odczytu).
 export function AiAssistantPanel({ isActive = true }) {
   const [rows, setRows] = useState([]);
   const [state, setState] = useState({ loading: true, error: '', missingTable: false, local: false });
+  const [reportTime, setReportTime] = useState(DEFAULT_REPORT_TIME);
+  const [reportState, setReportState] = useState({ saving: false, error: '' });
+
+  useEffect(() => {
+    if (!isActive) return undefined;
+    let active = true;
+    fetchAiAssistantSettings({ force: true }).then(({ data }) => {
+      if (active && data?.report_time) setReportTime(data.report_time);
+    });
+    return () => { active = false; };
+  }, [isActive]);
+
+  const changeReportTime = async (value) => {
+    const previous = reportTime;
+    setReportTime(value);
+    setReportState({ saving: true, error: '' });
+    const { error } = await saveAiReportTime(value);
+    if (error) setReportTime(previous);
+    setReportState({ saving: false, error: error ? 'Nie udało się zapisać godziny. Spróbuj ponownie.' : '' });
+  };
 
   const load = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true, error: '' }));
@@ -24,6 +44,17 @@ export function AiAssistantPanel({ isActive = true }) {
       <section className="settings-flat-section">
         <h3 className="settings-flat-title">Jak to działa</h3>
         <p className="ai-activity-intro">Asystent AI (Claude) może sprawdzać dane i dodawać lub zmieniać wpisy w modułach: zadania, wypożyczenia, serwis, kalendarz, klienci, notatki i projekty. Magazyn tylko podgląda. Nie może niczego usuwać ani zmieniać ustawień. Każda jego zmiana jest zapisana poniżej.</p>
+      </section>
+
+      <section className="settings-flat-section">
+        <h3 className="settings-flat-title">Poranny raport</h3>
+        <div className="settings-action-line">
+          <p>Godzina, o której asystent wysyła poranny raport na czacie Fixera.</p>
+          <AppSelect aria-label="Godzina porannego raportu" value={reportTime} disabled={reportState.saving} onChange={(event) => changeReportTime(event.target.value)}>
+            {(REPORT_TIME_OPTIONS.includes(reportTime) ? REPORT_TIME_OPTIONS : [...REPORT_TIME_OPTIONS, reportTime].sort()).map((time) => <option key={time} value={time}>{time}</option>)}
+          </AppSelect>
+        </div>
+        {reportState.error && <AppNotice variant="error">{reportState.error}</AppNotice>}
       </section>
 
       <section className="settings-flat-section">

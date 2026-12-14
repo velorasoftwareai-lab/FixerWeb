@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppNotice, ButtonPrimary, ButtonSecondary } from '../../design-system';
+import { fetchAiAssistantSettings } from '../../services/aiAssistantService';
 import { DEFAULT_PUSH_PREFERENCES, PUSH_KINDS, fetchPushPreferences, getPushDeviceState, savePushPreferences, turnOffPush, turnOnPush } from '../../services/pushService';
 
 const DEVICE_TEXT = {
@@ -17,6 +18,8 @@ export function PushNotificationsPanel({ currentUserId }) {
   const [deviceError, setDeviceError] = useState('');
   const [preferences, setPreferences] = useState(DEFAULT_PUSH_PREFERENCES);
   const [preferencesError, setPreferencesError] = useState('');
+  // Kto dostaje poranny raport od asystenta na czacie, nie dostaje „Plan na dziś” (żeby się nie dublowało).
+  const [hasAssistantReport, setHasAssistantReport] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -28,8 +31,13 @@ export function PushNotificationsPanel({ currentUserId }) {
       setPreferences(data);
       if (error) setPreferencesError('Nie udało się odczytać wybranych rodzajów powiadomień.');
     });
+    fetchAiAssistantSettings().then(({ data }) => {
+      if (active) setHasAssistantReport(Boolean(currentUserId) && data?.recipient_user_id === currentUserId);
+    });
     return () => { active = false; };
   }, [currentUserId]);
+
+  const visibleKinds = hasAssistantReport ? PUSH_KINDS.filter((kind) => kind.id !== 'summary' && kind.parent !== 'summary') : PUSH_KINDS;
 
   const toggleDevice = async () => {
     setDeviceBusy(true);
@@ -73,7 +81,7 @@ export function PushNotificationsPanel({ currentUserId }) {
       <h3 className="settings-flat-title">Rodzaje powiadomień</h3>
       <p className="settings-flat-hint">Wybór dotyczy Twojego konta na wszystkich urządzeniach.</p>
       <div className="settings-push-list">
-        {PUSH_KINDS.map((kind) => {
+        {visibleKinds.map((kind) => {
           const disabled = kind.parent ? preferences[kind.parent] === false : false;
           return <label key={kind.id} className={`settings-push-row ${kind.parent ? 'is-child' : ''} ${disabled ? 'is-disabled' : ''}`}>
             <span className="settings-push-text">
