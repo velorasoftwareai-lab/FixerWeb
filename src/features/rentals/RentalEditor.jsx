@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { CheckCircle2, Barcode, Plus, Save } from 'lucide-react';
 import { AppInput, AppSelect, ButtonPrimary, ButtonSecondary, FormField, SectionPanel, EmptyState, AppNotice } from '../../design-system';
 import { isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -65,6 +66,7 @@ export function RentalItemPriceInput({ value, onChange, disabled = false }) {
 }
 
 export function RentalEditor({ rental, nextRentalNumber = '', clients, equipmentRows, rentalTypes = getActiveConfigDictionaryNames('rentalTypes'), rentalSettings = getRentalNumberingSettings(), onClose, onSave, onDocument, onRegisterReturn = null }) {
+  const { saving, runLocked } = useSaveLock();
   const selectedBaseItems = getRentalBaseItems(rental);
   const initialManualItems = selectedBaseItems
     .filter((item) => !item.equipment_id)
@@ -343,7 +345,8 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
   };
 
 
-  const submit = async () => {
+  const submit = (...args) => runLocked(() => submitNow(...args));
+  const submitNow = async () => {
     setEditorError('');
     if (!form.client_id) {
       setEditorError('Wybierz klienta.');
@@ -444,7 +447,7 @@ export function RentalEditor({ rental, nextRentalNumber = '', clients, equipment
           { key: 'return', label: 'Protokół zwrotu', disabled: !getRentalBaseItems(rental).some((item) => item.status && item.status !== 'issued'), hint: 'Dostępny po zarejestrowaniu zwrotu', onClick: () => onDocument('returnProtocol', rental) }
         ]} />}
         <ButtonSecondary className="phone-hide" onClick={onClose}>Anuluj</ButtonSecondary>
-        <ButtonPrimary onClick={submit}><Save size={17} />Zapisz</ButtonPrimary>
+        <ButtonPrimary onClick={submit} disabled={saving}><Save size={17} />{saving ? 'Zapisywanie…' : 'Zapisz'}</ButtonPrimary>
       </>}
     >
       {editorError && <AppNotice variant="error" className="service-form-notice">{editorError}</AppNotice>}

@@ -16,6 +16,7 @@ const rentalSelectColumns = `
   total_deposit,
   total_price,
   vat_rate,
+  rental_type,
   created_at,
   updated_at,
   clients(id, name, type, client_kind, phone, email, street, building_number, apartment_number, postal_code, city, country, nip, regon),
@@ -44,7 +45,14 @@ const rentalSelectColumns = `
   )
 `;
 
-const rentalSelectColumnsLegacy = rentalSelectColumns.replace(/\n\s*vat_rate,\n/, '\n');
+const rentalSelectColumnsWithoutType = rentalSelectColumns.replace(/\n\s*rental_type,\n/, '\n');
+const rentalSelectColumnsLegacy = rentalSelectColumnsWithoutType.replace(/\n\s*vat_rate,\n/, '\n');
+
+// Kolumna rentals.rental_type przychodzi z migracji 056. Dopóki jej nie ma w bazie, lista działa jak dawniej.
+function isMissingRentalTypeColumnError(error) {
+  const message = String(error?.message ?? '').toLocaleLowerCase('pl');
+  return message.includes('rental_type') && (message.includes('does not exist') || message.includes('could not find'));
+}
 
 function isMissingVatRateColumnError(error) {
   const message = String(error?.message ?? '').toLocaleLowerCase('pl');
@@ -65,6 +73,9 @@ async function queryRentals(selectColumns, options = {}) {
 
 async function fetchRentalsDataset(options = {}) {
   let result = await queryRentals(rentalSelectColumns, options);
+  if (result.error && isMissingRentalTypeColumnError(result.error)) {
+    result = await queryRentals(rentalSelectColumnsWithoutType, options);
+  }
   if (result.error && isMissingVatRateColumnError(result.error)) {
     result = await queryRentals(rentalSelectColumnsLegacy, options);
     if (!result.error && result.data) {
@@ -137,7 +148,8 @@ function normalizeRentalPayload(rental) {
     notes: rental.notes ?? '',
     total_deposit: normalizeMoneyValue(rental.total_deposit, 'total_deposit'),
     total_price: normalizeMoneyValue(rental.total_price, 'total_price'),
-    vat_rate: normalizeVatRate(rental.vat_rate)
+    vat_rate: normalizeVatRate(rental.vat_rate),
+    rental_type: String(rental.rental_type ?? '').trim() || null
   };
 }
 

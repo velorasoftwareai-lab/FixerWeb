@@ -10,8 +10,8 @@
   padding:0;
 }
 .notifications-trigger.active{
-  border-color:rgba(107, 134, 217,.48);
-  background:rgba(74, 103, 199,.16);
+  border-color:rgba(var(--fw-accent-400-rgb),.48);
+  background:rgba(var(--fw-accent-500-rgb),.16);
 }
 .notifications-count{
   position:absolute;
@@ -87,8 +87,8 @@
   cursor:pointer;
 }
 .notifications-header button:hover:not(:disabled){
-  border-color:rgba(107, 134, 217,.46);
-  background:rgba(107, 134, 217,.16);
+  border-color:rgba(var(--fw-accent-400-rgb),.46);
+  background:rgba(var(--fw-accent-400-rgb),.16);
   color:#f8fbff;
 }
 .notifications-header button svg{
@@ -140,8 +140,8 @@
 }
 .notification-item:hover,
 .notification-item.unread{
-  border-color:rgba(107, 134, 217,.32);
-  background:rgba(74, 103, 199,.12);
+  border-color:rgba(var(--fw-accent-400-rgb),.32);
+  background:rgba(var(--fw-accent-500-rgb),.12);
 }
 .notification-marker{
   width:24px;
@@ -149,8 +149,8 @@
   display:grid;
   place-items:center;
   border-radius:var(--fw-round-pill);
-  background:rgba(107, 134, 217,.18);
-  color:#bccbf5;
+  background:rgba(var(--fw-accent-400-rgb),.18);
+  color:rgb(var(--fw-accent-200-rgb));
   font-weight:900;
 }
 .notification-item.tone-danger .notification-marker{
@@ -240,7 +240,7 @@
 }
 .app-shell.theme-light .notifications-header button:hover:not(:disabled){
   background:var(--fw-color-primary-soft);
-  border-color:rgba(30, 58, 138,.24);
+  border-color:rgba(var(--fw-accent-700-rgb),.24);
   color:var(--fw-color-primary-2);
 }
 .app-shell.theme-light .notifications-header button.danger-action{
@@ -261,7 +261,7 @@
 .app-shell.theme-light .notification-item:hover,
 .app-shell.theme-light .notification-item.unread{
   background:#eef4ff;
-  border-color:rgba(30, 58, 138,.20);
+  border-color:rgba(var(--fw-accent-700-rgb),.20);
 }
 .app-shell.theme-light .notification-copy em{
   color:var(--fw-color-text-soft);

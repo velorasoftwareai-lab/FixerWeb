@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useSaveLock } from '../../shared/useSaveLock.js';
 import { AppTextarea, ButtonPrimary, ButtonSecondary, FormField, AppNotice } from '../../design-system';
 import { ResizableModalFrame } from '../../shared/floatingModal.jsx';
 
 export function ServiceOrderCloseModal({ order, onClose, onConfirm, notice = '' }) {
+  const { saving, runLocked } = useSaveLock();
   const [workPerformed, setWorkPerformed] = useState(order?.work_performed || '');
   const [finalNote, setFinalNote] = useState(order?.notes || '');
   const equipment = order?.equipment ?? null;
@@ -27,7 +29,8 @@ export function ServiceOrderCloseModal({ order, onClose, onConfirm, notice = '' 
     ['Nr seryjny / ID', displayField(serialOrId)]
   ];
 
-  const submit = (withPrint) => onConfirm({
+  const submit = (...args) => runLocked(() => submitNow(...args));
+  const submitNow = (withPrint) => onConfirm({
     workPerformed: workPerformed.trim(),
     notes: finalNote.trim(),
     withPrint
@@ -40,7 +43,7 @@ export function ServiceOrderCloseModal({ order, onClose, onConfirm, notice = '' 
     minSize={{ width: 520, height: 420 }}
     title="Zamknij zlecenie serwisowe"
     onClose={onClose}
-    footer={<><ButtonSecondary size="sm" onClick={onClose}>Anuluj</ButtonSecondary><ButtonSecondary size="sm" onClick={() => submit(false)}>Zamknij zlecenie</ButtonSecondary><ButtonPrimary size="sm" onClick={() => submit(true)}>Zamknij i drukuj dokument</ButtonPrimary></>}
+    footer={<><ButtonSecondary size="sm" onClick={onClose}>Anuluj</ButtonSecondary><ButtonSecondary size="sm" onClick={() => submit(false)} disabled={saving}>Zamknij zlecenie</ButtonSecondary><ButtonPrimary size="sm" onClick={() => submit(true)} disabled={saving}>Zamknij i drukuj dokument</ButtonPrimary></>}
   >
     <div className="service-close-modal-body">
       {notice && <AppNotice variant="error" className="service-form-notice">{notice}</AppNotice>}

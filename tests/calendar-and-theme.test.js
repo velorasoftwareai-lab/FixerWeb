@@ -26,3 +26,22 @@ describe('kolory motywu', () => {
     expect(calculateContrastRatio('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
   });
 });
+
+import { THEME_MODE_BASE, UI_ACCENTS, getThemeTokens, normalizeUiAppearance } from '../src/app/uiTheme.js';
+
+describe('akcenty motywu', () => {
+  for (const mode of Object.keys(THEME_MODE_BASE)) {
+    for (const accent of UI_ACCENTS) {
+      it(`${accent.label} / ${mode}: czytelny kontrast`, () => {
+        const t = getThemeTokens(mode, accent.id);
+        expect(calculateContrastRatio(t.primaryButton, '#FFFFFF')).toBeGreaterThanOrEqual(4.5);
+        expect(calculateContrastRatio(t.panelBg, t.accent)).toBeGreaterThanOrEqual(4.5);
+        expect(calculateContrastRatio(t.panelBg, t.menuActive)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
+  it('nieznane wartości wracają do domyślnych', () => {
+    expect(normalizeUiAppearance({ colorTheme: 'x', accent: 'y' })).toEqual({ colorTheme: 'light', accent: 'navy' });
+  });
+});

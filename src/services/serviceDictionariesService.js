@@ -111,7 +111,9 @@ function reorderLocal(type, rows) {
 
 function resetLocal(type) {
   const current = readLocal();
-  writeLocal({ ...current, [type]: defaultsByType(type) });
+  const list = current[type] ?? [];
+  const lower = new Set(list.map((item) => item.toLocaleLowerCase('pl')));
+  writeLocal({ ...current, [type]: [...list, ...defaultsByType(type).filter((item) => !lower.has(item.toLocaleLowerCase('pl')))] });
 }
 
 export async function fetchServiceDictionary(type) {
@@ -191,6 +193,7 @@ export async function reorderServiceDictionaryRecords(type, rows) {
   return { error: failed?.error ?? null, local: false };
 }
 
+// „Domyślne” dodaje brakujące pozycje domyślne na koniec listy, niczego nie usuwa.
 export async function resetServiceDictionaryRecords(type) {
   const names = defaultsByType(type);
   if (!isSupabaseConfigured) {
@@ -198,13 +201,18 @@ export async function resetServiceDictionaryRecords(type) {
     return { error: null, local: true };
   }
 
-  const { error: deleteError } = await supabase
+  const { data, error: fetchError } = await supabase
     .from('service_dictionaries')
-    .delete()
+    .select('name, sort_order')
     .eq('dictionary_type', type);
-  if (deleteError) return { error: deleteError, local: false };
+  if (fetchError) return { error: fetchError, local: false };
 
-  const rows = names.map((name, index) => ({ dictionary_type: type, name, sort_order: index + 1 }));
+  const existing = new Set((data ?? []).map((row) => String(row.name ?? '').trim().toLocaleLowerCase('pl')));
+  const maxOrder = (data ?? []).reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0);
+  const missing = names.filter((name) => !existing.has(name.toLocaleLowerCase('pl')));
+  if (!missing.length) return { error: null, local: false };
+
+  const rows = missing.map((name, index) => ({ dictionary_type: type, name, sort_order: maxOrder + index + 1 }));
   const { error } = await supabase.from('service_dictionaries').insert(rows);
   return { error, local: false };
 }

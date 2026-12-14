@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
+import { useSaveLock } from './useSaveLock.js';
 import { AppButton, AppSelect, ButtonPrimary, ButtonSecondary, ModalFrame, FormField } from '../design-system';
 
 export function ConfirmDialog({ title, message, confirmLabel = 'Tak', cancelLabel = 'Anuluj', variant = 'danger', onConfirm, onCancel }) {
+  const { saving, runLocked } = useSaveLock();
   return <ModalFrame
     className="confirm-dialog"
     title={title}
     onClose={onCancel}
-    footer={<><ButtonSecondary size="sm" onClick={onCancel}>{cancelLabel}</ButtonSecondary><AppButton variant={variant === 'warning' ? 'primary' : variant} size="sm" onClick={onConfirm}>{confirmLabel}</AppButton></>}
+    footer={<><ButtonSecondary size="sm" onClick={onCancel}>{cancelLabel}</ButtonSecondary><AppButton variant={variant === 'warning' ? 'primary' : variant} size="sm" onClick={(event) => runLocked(() => onConfirm?.(event))} disabled={saving}>{confirmLabel}</AppButton></>}
   >
     {message && <p className="confirm-dialog-message">{message}</p>}
   </ModalFrame>;
@@ -14,12 +16,13 @@ export function ConfirmDialog({ title, message, confirmLabel = 'Tak', cancelLabe
 
 export function SelectStatusDialog({ order, statuses, onConfirm, onCancel }) {
   const [selected, setSelected] = useState(order?.status ?? '');
+  const { saving, runLocked } = useSaveLock();
   return <ModalFrame
     className="select-status-dialog"
     eyebrow="Serwis"
     title="Zmień status zlecenia"
     onClose={onCancel}
-    footer={<><ButtonSecondary size="sm" onClick={onCancel}>Anuluj</ButtonSecondary><ButtonPrimary size="sm" onClick={() => onConfirm(selected)} disabled={selected === order?.status}>Zmień status</ButtonPrimary></>}
+    footer={<><ButtonSecondary size="sm" onClick={onCancel}>Anuluj</ButtonSecondary><ButtonPrimary size="sm" onClick={() => runLocked(() => onConfirm(selected))} disabled={saving || selected === order?.status}>Zmień status</ButtonPrimary></>}
   >
     <FormField label="Nowy status">
       <AppSelect value={selected} onChange={(event) => setSelected(event.target.value)}>

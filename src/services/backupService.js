@@ -83,6 +83,7 @@ const SETTINGS_KEYS = [
   'fixer.calendar.activeSources',
   'fixer-density',
   'fixer-color-theme',
+  'fixer:appearance',
   'fixer-sidebar'
 ];
 

@@ -6,8 +6,22 @@ export const APP_SETTING_KEYS = {
   rentalNumbering: 'rental_numbering',
   documentTemplates: 'document_templates',
   documentDesigner: 'document_designer',
-  printDocuments: 'print_documents'
+  printDocuments: 'print_documents',
+  configDictionaries: 'config_dictionaries',
+  equipmentDictionaries: 'equipment_dictionaries',
+  workDictionaries: 'work_dictionaries',
+  statusColors: 'status_colors'
 };
+
+// Słowniki, które wcześniej były zapisywane tylko w przeglądarce. Przy pierwszym
+// wczytaniu, gdy w bazie ich jeszcze nie ma, lista z tej przeglądarki trafia do bazy
+// (zamiast zostać wyczyszczona), żeby nic nie zginęło.
+const MIGRATE_FROM_LOCAL_KEYS = new Set([
+  'config_dictionaries',
+  'equipment_dictionaries',
+  'work_dictionaries',
+  'status_colors'
+]);
 
 const LOCAL_STORAGE_KEYS = {
   [APP_SETTING_KEYS.companyProfile]: 'fixer-company-profile',
@@ -15,7 +29,11 @@ const LOCAL_STORAGE_KEYS = {
   [APP_SETTING_KEYS.rentalNumbering]: 'fixer-rental-numbering',
   [APP_SETTING_KEYS.documentTemplates]: 'fixer:document-templates',
   [APP_SETTING_KEYS.documentDesigner]: 'fixer:document-designer',
-  [APP_SETTING_KEYS.printDocuments]: 'fixer:print-documents'
+  [APP_SETTING_KEYS.printDocuments]: 'fixer:print-documents',
+  [APP_SETTING_KEYS.configDictionaries]: 'fixer-config-dictionaries',
+  [APP_SETTING_KEYS.equipmentDictionaries]: 'fixer-equipment-dictionaries',
+  [APP_SETTING_KEYS.workDictionaries]: 'fixer-work-dictionaries',
+  [APP_SETTING_KEYS.statusColors]: 'fixer-status-colors'
 };
 
 const cache = {};
@@ -239,6 +257,15 @@ export async function hydrateAppSettings({ force = false } = {}) {
     await Promise.all(keys.map(async (settingKey) => {
       try {
         const resolved = await resolveSettingValue(settingKey);
+        if (resolved.value === undefined && MIGRATE_FROM_LOCAL_KEYS.has(settingKey)) {
+          const localValue = readLocal(settingKey);
+          if (isAuthoritativeSettingValue(settingKey, localValue)) {
+            await upsertRemoteSetting(settingKey, localValue);
+            cache[settingKey] = localValue;
+            hydrationSources[settingKey] = 'supabase';
+            return;
+          }
+        }
         if (resolved.value !== undefined) {
           cache[settingKey] = resolved.value;
           hydrationSources[settingKey] = resolved.source;
