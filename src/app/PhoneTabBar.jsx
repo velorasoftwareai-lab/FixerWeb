@@ -3,7 +3,7 @@ import { Menu } from 'lucide-react';
 
 // Dolny pasek na telefonie: najczęściej używane moduły + „Więcej” (pełne menu).
 export function PhoneTabBar({ modules, activeModule, onNavigate, onOpenMore, moreOpen = false, badges = {} }) {
-  const tabs = modules.filter((module) => module.phoneTab);
+  const tabs = modules.filter((module) => module.phoneTab).sort((a, b) => a.phoneTab - b.phoneTab);
   const inTabs = tabs.some((module) => module.id === activeModule);
   const moreCount = modules.filter((module) => !module.phoneTab).reduce((total, module) => total + Number(badges[module.id]?.count ?? 0), 0);
   return <nav className="phone-tab-bar" aria-label="Główne moduły">
