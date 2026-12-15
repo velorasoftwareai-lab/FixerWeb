@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck, Eraser, LogOut, Trash2, X } from 'lucide-react';
 import { AppButton } from '../design-system';
-import { buildOperatorNotifications, readNotificationDeletedMap, readNotificationReadMap, saveNotificationDeletedMap, saveNotificationReadMap } from './notifications.js';
+import { buildOperatorNotifications, persistNotificationState, readNotificationDeletedMap, readNotificationReadMap, syncNotificationState } from './notifications.js';
 import { NOTIFICATIONS_BACKUP_FAILURE_KEY, NOTIFICATIONS_DELETED_STORAGE_KEY, NOTIFICATIONS_READ_STORAGE_KEY } from './storageKeys.js';
 import { COMPANY_PROFILE_STORAGE_KEY } from '../features/settings/companyProfile.js';
 import { ConfirmDialog } from '../shared/dialogs.jsx';
@@ -34,9 +34,11 @@ export function NotificationsBell({ onNavigate }) {
     setLoadError('');
     try {
       const rows = await buildOperatorNotifications();
+      // Stan „przeczytane / wyczyszczone” z konta użytkownika (ten sam na każdym urządzeniu).
+      const state = await syncNotificationState({ currentIds: rows.allIds, complete: rows.complete });
+      setReadMap(state.read);
+      setDeletedMap(state.deleted);
       setNotifications(rows);
-      setReadMap(readNotificationReadMap());
-      setDeletedMap(readNotificationDeletedMap());
     } catch (error) {
       console.warn('Notifications failed', error);
       setLoadError('Nie udało się odświeżyć powiadomień.');
@@ -80,14 +82,15 @@ export function NotificationsBell({ onNavigate }) {
   const visibleNotifications = activeNotifications.slice(0, 18);
   const readVisibleCount = activeNotifications.filter((item) => readMap[item.id]).length;
   const markRead = (id) => {
-    const next = saveNotificationReadMap({ ...readNotificationReadMap(), [id]: new Date().toISOString() });
-    setReadMap(next);
+    const state = persistNotificationState({ read: { ...readNotificationReadMap(), [id]: new Date().toISOString() }, deleted: readNotificationDeletedMap() });
+    setReadMap(state.read);
   };
   const markAllRead = () => {
     const timestamp = new Date().toISOString();
     const next = { ...readNotificationReadMap() };
     activeNotifications.forEach((item) => { next[item.id] = timestamp; });
-    setReadMap(saveNotificationReadMap(next));
+    const state = persistNotificationState({ read: next, deleted: readNotificationDeletedMap() });
+    setReadMap(state.read);
   };
   const deleteReadNotifications = () => {
     const readIds = activeNotifications.filter((item) => readMap[item.id]).map((item) => item.id);
@@ -105,8 +108,9 @@ export function NotificationsBell({ onNavigate }) {
         readIds.forEach((id) => { nextDeleted[id] = timestamp; });
         const nextRead = { ...readNotificationReadMap() };
         readIds.forEach((id) => { delete nextRead[id]; });
-        setDeletedMap(saveNotificationDeletedMap(nextDeleted));
-        setReadMap(saveNotificationReadMap(nextRead));
+        const state = persistNotificationState({ read: nextRead, deleted: nextDeleted });
+        setDeletedMap(state.deleted);
+        setReadMap(state.read);
       }
     });
   };
@@ -123,8 +127,11 @@ export function NotificationsBell({ onNavigate }) {
         const timestamp = new Date().toISOString();
         const nextDeleted = { ...readNotificationDeletedMap() };
         activeNotifications.forEach((item) => { nextDeleted[item.id] = timestamp; });
-        setDeletedMap(saveNotificationDeletedMap(nextDeleted));
-        setReadMap(saveNotificationReadMap({}));
+        const nextRead = { ...readNotificationReadMap() };
+        activeNotifications.forEach((item) => { delete nextRead[item.id]; });
+        const state = persistNotificationState({ read: nextRead, deleted: nextDeleted });
+        setDeletedMap(state.deleted);
+        setReadMap(state.read);
       }
     });
   };
