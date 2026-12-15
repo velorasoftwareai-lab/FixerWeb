@@ -10,6 +10,7 @@ import { addDaysIso, getLocalIsoDate, getRentalOverdueDays } from '../features/r
 import { formatServiceDateTime } from '../features/service/ServiceOrderEditor.jsx';
 import { getCompanyProfile } from '../features/settings/companyProfile.js';
 import { getStoredJson } from '../shared/storage.js';
+import { fetchAccountNotificationState, normalizeNotificationState, saveAccountNotificationState } from '../services/notificationStateService.js';
 
 export function readNotificationReadMap() {
   const threshold = Date.now() - NOTIFICATIONS_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -40,6 +41,100 @@ export function readNotificationDeletedMap() {
 export function saveNotificationDeletedMap(map) {
   localStorage.setItem(NOTIFICATIONS_DELETED_STORAGE_KEY, JSON.stringify(map));
   return map;
+}
+
+// Wyczyszczone powiadomienia pamiętamy dłużej niż listę (30 dni), a usuwamy z pamięci
+// tylko te, których program już w ogóle nie pokazuje — żeby nie wróciły.
+const NOTIFICATIONS_DELETED_KEEP_DAYS = 90;
+
+function mergeStampMaps(...maps) {
+  const result = {};
+  maps.forEach((map) => {
+    Object.entries(map ?? {}).forEach(([id, stamp]) => {
+      if (!result[id] || String(stamp) > String(result[id])) result[id] = stamp;
+    });
+  });
+  return result;
+}
+
+function sameStampMap(left, right) {
+  const leftKeys = Object.keys(left ?? {});
+  return leftKeys.length === Object.keys(right ?? {}).length && leftKeys.every((id) => right[id] === left[id]);
+}
+
+/** Łączy stan z tego urządzenia ze stanem z konta: wyczyszczone gdziekolwiek = wyczyszczone wszędzie. */
+export function mergeNotificationStates(...states) {
+  const normalized = states.map(normalizeNotificationState);
+  const deleted = mergeStampMaps(...normalized.map((state) => state.deleted));
+  const read = mergeStampMaps(...normalized.map((state) => state.read));
+  Object.keys(deleted).forEach((id) => { delete read[id]; });
+  return { read, deleted };
+}
+
+export function pruneDeletedNotifications(deleted, currentIds, now = Date.now()) {
+  const threshold = now - NOTIFICATIONS_DELETED_KEEP_DAYS * 24 * 60 * 60 * 1000;
+  const result = {};
+  Object.entries(deleted ?? {}).forEach(([id, stamp]) => {
+    const timestamp = Date.parse(stamp);
+    const keep = currentIds.has(id) || id.startsWith('assigned:') || Number.isNaN(timestamp) || timestamp >= threshold;
+    if (keep) result[id] = stamp;
+  });
+  return result;
+}
+
+let accountSaveQueue = Promise.resolve();
+
+function queueAccountSave(localState) {
+  accountSaveQueue = accountSaveQueue.then(async () => {
+    try {
+      const remote = await fetchAccountNotificationState();
+      if (remote.error) return;
+      const merged = mergeNotificationStates(remote.data, localState);
+      if (remote.data && sameStampMap(merged.read, remote.data.read) && sameStampMap(merged.deleted, remote.data.deleted)) return;
+      const { error } = await saveAccountNotificationState(merged);
+      if (error) console.warn('Notifications state save failed', error);
+    } catch (error) {
+      console.warn('Notifications state save failed', error);
+    }
+  });
+  return accountSaveQueue;
+}
+
+/** Zapisuje stan na tym urządzeniu i na koncie użytkownika (w tle). */
+export function persistNotificationState({ read, deleted }) {
+  const state = { read: saveNotificationReadMap(read), deleted: saveNotificationDeletedMap(deleted) };
+  queueAccountSave(state);
+  return state;
+}
+
+/**
+ * Wczytuje stan z konta i łączy go z tym urządzeniem. currentIds/complete (z pełnej listy)
+ * pozwalają bezpiecznie zapomnieć bardzo stare, nieistniejące już powiadomienia.
+ */
+export async function syncNotificationState({ currentIds = null, complete = false } = {}) {
+  const local = { read: readNotificationReadMap(), deleted: readNotificationDeletedMap() };
+  let remote = null;
+  try {
+    const result = await fetchAccountNotificationState();
+    if (result.error) console.warn('Notifications state load failed', result.error);
+    else remote = result.data;
+  } catch (error) {
+    console.warn('Notifications state load failed', error);
+  }
+  const merged = mergeNotificationStates(local, remote);
+  if (complete && currentIds) merged.deleted = pruneDeletedNotifications(merged.deleted, currentIds);
+  saveNotificationReadMap(merged.read);
+  saveNotificationDeletedMap(merged.deleted);
+  const remoteState = remote ? normalizeNotificationState(remote) : null;
+  if (remoteState && !(sameStampMap(merged.read, remoteState.read) && sameStampMap(merged.deleted, remoteState.deleted))) {
+    accountSaveQueue = accountSaveQueue.then(async () => {
+      const { error } = await saveAccountNotificationState(merged);
+      if (error) console.warn('Notifications state save failed', error);
+    }).catch((error) => console.warn('Notifications state save failed', error));
+  } else if (!remoteState && Object.keys(merged.deleted).length + Object.keys(merged.read).length) {
+    queueAccountSave(merged);
+  }
+  return merged;
 }
 
 export function notificationDateTime(value) {
@@ -304,8 +399,12 @@ export async function buildOperatorNotifications() {
   const errors = [rentalsResult.error ? 'wypożyczenia' : '', serviceResult.error ? 'serwis' : '', organizerResult.error ? 'zadania' : '', projectsResult.error ? 'projekty' : '', calendarResult.error ? 'kalendarz' : ''].filter(Boolean);
   if (errors.length) console.warn(`Notifications incomplete: ${errors.join(', ')}`);
 
-  return notifications
+  const result = notifications
     .filter((item) => Date.parse(item.createdAt ?? new Date().toISOString()) >= retentionStart || item.source !== 'calendar')
     .sort((left, right) => (left.priority - right.priority) || (Date.parse(right.createdAt ?? '') - Date.parse(left.createdAt ?? '')))
     .slice(0, 60);
+  // Pełna lista identyfikatorów (przed obcięciem do 60) — do bezpiecznego porządkowania pamięci.
+  Object.defineProperty(result, 'allIds', { value: new Set(notifications.map((item) => item.id)), enumerable: false });
+  Object.defineProperty(result, 'complete', { value: errors.length === 0, enumerable: false });
+  return result;
 }
