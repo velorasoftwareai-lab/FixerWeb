@@ -461,12 +461,15 @@
   min-width:0;
   resize:none;
   overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
   min-height:0;
   height:auto;
   display:flex;
   flex-direction:column;
 }
 .notes-rich-text-toolbar{
+  flex:0 0 auto;
   display:flex;
   flex-wrap:wrap;
   align-items:center;
@@ -512,13 +515,19 @@
   opacity:.4;
   cursor:not-allowed;
 }
+/* Edytor rośnie z treścią, a przewija się ramka wokół niego
+   (.notes-rich-text-editor-wrap). Wcześniej edytor kurczył się do wysokości
+   ramki i ucinał nadmiar (overflow:hidden), więc kółkiem myszy ani palcem
+   nie dało się przewinąć dłuższej notatki. */
 .notes-rich-text-editor{
-  flex:1 1 auto;
+  flex:1 0 auto;
   width:100%;
   min-width:0;
-  min-height:0;
-  overflow:hidden;
-  overscroll-behavior:contain;
+  display:flex;
+  flex-direction:column;
+}
+.notes-rich-text-editor > .ProseMirror{
+  flex:1 0 auto;
 }
 .notes-rich-text-editor .ProseMirror{
   width:100%;
