@@ -5,6 +5,7 @@ import { getStoredJson } from '../../shared/storage.js';
 import { getMemberDisplayName } from '../../services/teamService.js';
 
 export const CALENDAR_VIEW_STORAGE_KEY = 'fixer-calendar-view';
+export const CALENDAR_PHONE_VIEW_STORAGE_KEY = 'fixer-calendar-view-phone';
 export const CALENDAR_SOURCES_STORAGE_KEY = 'fixer-calendar-sources';
 export const CALENDAR_ACTIVE_SOURCES_STORAGE_KEY = 'fixer.calendar.activeSources';
 export const CALENDAR_SOURCE_SETTINGS_STORAGE_KEY = 'fixer.calendar.sourceSettings';
