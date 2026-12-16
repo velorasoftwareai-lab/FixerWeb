@@ -36,7 +36,7 @@ import { DEFAULT_COMPANY_PROFILE, getCompanyProfile, isEmptyCompanyProfile, pers
 import { CompanySettingsPanel, DictionariesSettingsPanel, DocumentsSettingsPanel, IntegrationsSettingsPanel, InterfaceSettingsPanel, SettingsNavigation, SettingsSearch, SettingsSectionShell, SystemSettingsPanel } from './settingsLayout.jsx';
 import { askConfirm, ConfirmDialog, showMessage } from '../../shared/dialogs.jsx';
 import { downloadTextFile } from '../../shared/exportTable.js';
-import { getStoredJson } from '../../shared/storage.js';
+import { getStoredJson, useStoredState } from '../../shared/storage.js';
 
 
 export function DocumentTemplateRowActions({ type, menuOpen, onToggleMenu, onEdit, onPreview, onDuplicate, onResetDefault }) {
@@ -83,11 +83,15 @@ export function SettingsV2({ isActive = false, mode = 'settings', dashboardInten
       ...(isAdmin ? [{ id: 'users', group: 'Dane i dostęp', label: 'Użytkownicy', icon: ShieldCheck, description: 'Konta, role i uprawnienia osób korzystających z programu.' }] : []),
       ...(isAdmin ? [{ id: 'assistant', group: 'Dane i dostęp', label: 'Asystent AI', icon: Bot, description: 'Co asystent AI (Claude) może robić w Fixerze i historia jego zmian.' }] : [])
     ];
-  const [activeSection, setActiveSection] = useState(isDocumentsMode ? 'documents' : 'company');
+  // Ustawienia otwierają się na ostatnio wybranej sekcji i zakładce (zapamiętane w tej przeglądarce).
+  const [storedSection, setStoredSection] = useStoredState('fixer-settings-section', 'company');
+  const storedSectionAllowed = sections.some((section) => section.id === storedSection);
+  const activeSection = isDocumentsMode ? 'documents' : (storedSectionAllowed ? storedSection : 'company');
+  const setActiveSection = (sectionId) => { if (!isDocumentsMode) setStoredSection(sectionId); };
   // Telefon: najpierw lista sekcji, po wybraniu jedna sekcja na cały ekran z „‹ Ustawienia”.
   const [phoneSectionOpen, setPhoneSectionOpen] = useState(false);
   useEffect(() => { if (!isActive) setPhoneSectionOpen(false); }, [isActive]);
-  const [activeSubs, setActiveSubs] = useState({});
+  const [activeSubs, setActiveSubs] = useStoredState('fixer-settings-subsections', {});
   const subSectionsMap = {
     company: [],
     dictionaries: [

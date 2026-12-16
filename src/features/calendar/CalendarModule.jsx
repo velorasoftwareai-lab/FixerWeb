@@ -11,7 +11,7 @@ import { fetchTeamMembers } from '../../services/teamService.js';
 import { polishHoliday } from './holidays.js';
 import { fetchAllProjectTasks, fetchProjects } from '../../services/projectsService';
 import { CalendarManualEventEditor } from './CalendarManualEventEditor.jsx';
-import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_DAY_MARK_KINDS, CALENDAR_EXPORT_COLUMNS, CALENDAR_EXPORT_TABLE_KEY, CALENDAR_SOURCES, CALENDAR_SOURCE_SETTINGS_STORAGE_KEY, CALENDAR_VIEWS, CALENDAR_VIEW_STORAGE_KEY, DEFAULT_CALENDAR_SOURCE_COLORS, addCalendarDays, buildCalendarEvents, buildCalendarGridEventLayout, formatCalendarRange, getCalendarEventColor, getCalendarRange, getCalendarSettings, getCalendarSourceSettings, getDefaultCalendarSources, isSameCalendarDay, isWeekendDate, toCalendarDate, toIsoDateValue } from './calendarHelpers.js';
+import { CALENDAR_ACTIVE_SOURCES_STORAGE_KEY, CALENDAR_DAY_MARK_KINDS, CALENDAR_EXPORT_COLUMNS, CALENDAR_EXPORT_TABLE_KEY, CALENDAR_SOURCES, CALENDAR_SOURCE_SETTINGS_STORAGE_KEY, CALENDAR_PHONE_VIEW_STORAGE_KEY, CALENDAR_VIEWS, CALENDAR_VIEW_STORAGE_KEY, DEFAULT_CALENDAR_SOURCE_COLORS, addCalendarDays, buildCalendarEvents, buildCalendarGridEventLayout, formatCalendarRange, getCalendarEventColor, getCalendarRange, getCalendarSettings, getCalendarSourceSettings, getDefaultCalendarSources, isSameCalendarDay, isWeekendDate, toCalendarDate, toIsoDateValue } from './calendarHelpers.js';
 import { getLocalIsoDate } from '../rentals/rentalHelpers.jsx';
 import { formatServiceDateTime } from '../service/ServiceOrderEditor.jsx';
 import { ConfirmDialog, MISSING_ITEM_MESSAGE, showMessage } from '../../shared/dialogs.jsx';
@@ -26,8 +26,14 @@ const MONTH_EVENT_LANES = 3;
 export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDashboardIntent, onNavigate }) {
   const settings = getCalendarSettings();
   const isPhone = useIsPhone();
-  // Na telefonie kalendarz zawsze startuje od Agendy (lista dni), na komputerze od zapamiętanego widoku.
-  const [view, setView] = useState(() => (isPhone ? 'agenda' : CALENDAR_VIEWS.some((item) => item.id === settings.view) ? settings.view : 'week'));
+  // Kalendarz otwiera się w widoku, który użytkownik ostatnio wybrał (osobno telefon i komputer).
+  // Domyślnie: telefon Agenda, komputer Tydzień.
+  const viewStorageKey = isPhone ? CALENDAR_PHONE_VIEW_STORAGE_KEY : CALENDAR_VIEW_STORAGE_KEY;
+  const [view, setView] = useState(() => {
+    const stored = localStorage.getItem(viewStorageKey);
+    if (CALENDAR_VIEWS.some((item) => item.id === stored)) return stored;
+    return isPhone ? 'agenda' : 'week';
+  });
   const [anchorDate, setAnchorDate] = useState(getLocalIsoDate());
   const [sources, setSources] = useState(settings.sources);
   const [sourceSettings, setSourceSettings] = useState(settings.sourceSettings);
@@ -78,6 +84,13 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   useEffect(() => {
     if (isActive) loadCalendar();
   }, [isActive]);
+
+  // Po wejściu do kalendarza wraca zapamiętany widok (np. po podejrzeniu jednego dnia z Miesiąca).
+  useEffect(() => {
+    if (!isActive) return;
+    const stored = localStorage.getItem(viewStorageKey);
+    if (CALENDAR_VIEWS.some((item) => item.id === stored)) setView(stored);
+  }, [isActive, viewStorageKey]);
 
   useEffect(() => {
     const onStorage = (event) => {
@@ -133,7 +146,7 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
 
   const changeView = (nextView) => {
     setView(nextView);
-    if (!isPhone) localStorage.setItem(CALENDAR_VIEW_STORAGE_KEY, nextView);
+    localStorage.setItem(viewStorageKey, nextView);
   };
   const toggleSource = (sourceId) => {
     setSources((current) => {
@@ -213,7 +226,8 @@ export function CalendarModule({ isActive = false, dashboardIntent, onConsumeDas
   };
   const openDay = (day) => {
     setAnchorDate(toIsoDateValue(day));
-    changeView('day');
+    // Kliknięcie dnia to tylko podgląd: nie nadpisuje zapamiętanego widoku (np. Miesiąc).
+    setView('day');
   };
 
   // Drugie zabezpieczenie przed dublami: póki jeden zapis trwa, następny nie wysyła niczego do bazy.
