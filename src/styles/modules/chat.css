@@ -1182,7 +1182,10 @@
   min-height: var(--fw-control-lg);
   padding: 3px var(--fw-gap-1);
   border: 1px solid var(--fw-color-border-strong);
-  border-radius: var(--fw-round-pill);
+  /* Stały promień rogów: przy wielu liniach pole jest prostokątem
+     z zaokrąglonymi rogami (wcześniej „pigułka” robiła się owalem,
+     a tekst wchodził w zaokrąglenia). */
+  border-radius: var(--fw-round-xl);
   background: var(--fw-color-section);
 }
 

@@ -1754,6 +1754,18 @@ body.resizing-project-task-inspector *{
 .projects-module-page.projects-stacked .project-details-header .project-icon-action[aria-label="Zwiń panel"]{
   display:none!important;
 }
+/* Lista zadań i projektów: wypełnia ekran, a przewija się sama tabela
+   (jak w Wypożyczeniach). Wcześniej lista rosła ponad ekran i dolne
+   wiersze były ucięte bez możliwości przewinięcia. */
+.projects-module-page.projects-stacked.projects-stack-list .projects-workspace{
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.projects-module-page.projects-stacked.projects-stack-list .projects-list-pane{
+  flex:1 1 auto;
+  min-height:0;
+}
 .projects-module-page .projects-stack-back{
   display:flex;
   margin-bottom:var(--fw-gap-2);
