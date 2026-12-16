@@ -414,7 +414,7 @@ export function SimpleTaskComments({ task, onChanged, collapsed = false, onColla
           onDoubleClick={() => !isEditing && startCommentEdit(comment)}
           onContextMenu={(event) => !isEditing && openCommentContextMenu(event, comment)}
         >
-          <div><strong>{comment.author || 'Operator'}</strong><span>{comment.type} · {formatServiceDateTime(comment.created_at)}</span></div>
+          <div className="project-comment-header"><strong>{comment.author || 'Operator'}</strong><span>{comment.type} · {formatServiceDateTime(comment.created_at)}</span></div>
           {isEditing
             ? <div className="project-comment-edit">
               <AppTextarea value={editingCommentText} onChange={(event) => setEditingCommentText(event.target.value)} rows={3} autoFocus onKeyDown={(event) => handleCommentEditKeyDown(event, comment)} placeholder="Ctrl+Enter — zapisz, Esc — anuluj" />

@@ -74,6 +74,11 @@
   .modal-card.rental-card .ds-modal-content,.modal-card.rental-card .rental-card-layout{overflow:auto}
   .modal-card.rental-card .rental-card-head-grid,.modal-card.rental-card .rental-card-terms-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .modal-card.rental-card .rental-card-items{min-height:320px}
+  /* Telefon: lista sprzętu rośnie z liczbą pozycji, przewija się całe okno.
+     Wcześniej lista kurczyła się do ok. 2 pozycji, a reszta była ucięta. */
+  .modal-card.rental-card .rental-card-items,
+  .modal-card.rental-card .rental-card-table,
+  .modal-card.rental-card .rental-card-table > .table-shell{flex:0 0 auto}
   .modal-card.rental-card .rental-card-items-actions{width:100%;margin:0}
   .modal-card.rental-card .rental-card-items-actions > *{flex:1}
   .modal-card.rental-card .rental-card-footer-summary{width:100%;justify-content:space-between}
